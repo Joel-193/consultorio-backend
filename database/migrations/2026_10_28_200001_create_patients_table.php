@@ -13,19 +13,20 @@ return new class extends Migration
     {
         Schema::create('patients', function (Blueprint $table) {
             $table->id();
-            $table->string('cedula')->unique();
+            $table->string('numero_historia', 20)->unique();
+            $table->string('cedula', 10)->unique();
             $table->string('nombres');
             $table->string('apellidos');
-            $table->date('fecha_nacimiento')->nullable();
-            $table->string('sexo')->nullable();
-            $table->string('telefono')->nullable();
+            $table->date('fecha_nacimiento');
+            $table->string('telefono', 20)->nullable();
             $table->string('email')->nullable();
-            $table->text('direccion')->nullable();
+            $table->string('direccion')->nullable();
             $table->string('ocupacion')->nullable();
-            $table->string('estado_civil')->nullable();
-            $table->date('fecha_registro');
-            $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->string('estado_civil', 20)->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+
+            $table->index(['apellidos', 'nombres']);
         });
     }
 

@@ -2,37 +2,56 @@
 
 namespace App\Models;
 
+use App\Enums\AppointmentStatus;
+use Database\Factories\AppointmentFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
+#[Fillable(['patient_id', 'registrado_por', 'fecha', 'hora', 'motivo', 'estado', 'observaciones'])]
 class Appointment extends Model
 {
-    protected $fillable = [
-        'patient_id', 'doctor_id', 'service_id',
-        'fecha', 'hora', 'motivo', 'estado', 'observaciones'
-    ];
+    /** @use HasFactory<AppointmentFactory> */
+    use HasFactory;
 
-    public function patient()
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'fecha' => 'date:Y-m-d',
+            'estado' => AppointmentStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Patient, $this>
+     */
+    public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
     }
 
-    public function doctor()
+    /**
+     * Get the user who scheduled the appointment.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function registradoPor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'doctor_id');
+        return $this->belongsTo(User::class, 'registrado_por');
     }
 
-    public function service()
+    /**
+     * @return HasOne<Consultation, $this>
+     */
+    public function consultation(): HasOne
     {
-        return $this->belongsTo(Service::class);
-    }
-
-    public function payments()
-    {
-        return $this->hasMany(Payment::class);
-    }
-
-    public function medicalRecord()
-    {
-        return $this->hasOne(MedicalRecord::class);
+        return $this->hasOne(Consultation::class);
     }
 }

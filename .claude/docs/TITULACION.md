@@ -92,7 +92,8 @@ Revisado el 2026-10-28.
 - [x] Base de datos PostgreSQL creada (BD `tesis`; las 10 migraciones existentes ya se ejecutaron)
 - [~] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, sin vistas. Falta: `routes/api.php`, controladores, FormRequests, Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
-- [~] Migraciones alineadas con las entidades de arriba: existen `patients`, `services`, `appointments`, `payments` (con diferencias) y `medical_records` (mezcla historia + consulta). Faltan `medical_histories`, `consultations`, `pregnancies`, `prenatal_controls` y `audit_logs`; también faltan soft deletes y los FKs tienen `cascade` peligroso
+- [x] Migraciones alineadas con las entidades de arriba: reescritas y aplicadas con `migrate:fresh`. FKs `restrictOnDelete`, soft deletes en datos clínicos, estados con CHECK + Enums PHP, FPP y semanas de gestación calculadas en el modelo. ⚠ Los campos gineco-obstétricos siguen pendientes de validar con el doctor
+- [x] Modelos con relaciones tipadas, casts y factories (con states por rol y estado)
 - [~] Autenticación (Sanctum) + roles/policies: Sanctum instalado (`install:api`), tokens de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. Falta: login/logout/me, columna `role` y policies
 - [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
 - [ ] CRUD pacientes + historia
@@ -101,7 +102,7 @@ Revisado el 2026-10-28.
 - [ ] Pagos + recibo PDF + cierre de caja
 - [ ] Reportes + dashboard
 - [ ] Auditoría (audit_logs)
-- [ ] Seeders con datos ficticios de prueba (nunca datos reales de pacientes)
+- [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, 30 pacientes con historia, citas, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
 - [ ] Pruebas (Feature tests por RF) + colección Bruno
 - [ ] Despliegue (hosting por definir) + backups
@@ -123,7 +124,7 @@ Revisado el 2026-10-28.
   (rutas → FormRequest → Controller → Model/Service), no como MVC clásico con vistas.
 - Auth: **Laravel Sanctum con API tokens Bearer** (no cookie SPA), expiración de **8 horas**.
   React es un proyecto separado → CORS habilitado para `http://localhost:5173`.
-- Roles: columna `role` en `users` casteada a un Enum PHP `UserRole` (`admin`, `medico`, `secretaria`).
+- Roles: columna `rol` en `users` (en español por la regla de nombres) casteada a un Enum PHP `UserRole` (`admin`, `medico`, `secretaria`).
   **Un usuario = un rol**. Sin tablas `roles`/`role_user`. Autorización con Policies.
 - Nombres: **tablas en inglés, columnas en español**, de forma consistente
   (p. ej. `medico_id` en lugar de `doctor_id`, `registrado_por` en lugar de `created_by`).

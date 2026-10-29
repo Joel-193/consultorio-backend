@@ -13,16 +13,17 @@ return new class extends Migration
     {
         Schema::create('appointments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('patient_id')->constrained()->onDelete('cascade');
-            $table->foreignId('doctor_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('service_id')->constrained()->onDelete('cascade');
+            $table->foreignId('patient_id')->constrained()->restrictOnDelete();
+            $table->foreignId('registrado_por')->constrained('users')->restrictOnDelete();
             $table->date('fecha');
             $table->time('hora');
             $table->text('motivo')->nullable();
-            $table->string('estado');
+            $table->enum('estado', ['programada', 'atendida', 'cancelada', 'no_asistio'])->default('programada');
             $table->text('observaciones')->nullable();
-            $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->timestamps();
+
+            $table->index(['fecha', 'estado']);
+            $table->index('patient_id');
         });
     }
 
