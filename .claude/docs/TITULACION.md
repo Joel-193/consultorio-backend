@@ -93,7 +93,8 @@ Revisado el 2026-10-28.
 - [~] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, sin vistas. Falta: `routes/api.php`, controladores, FormRequests, Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
 - [~] Migraciones alineadas con las entidades de arriba: existen `patients`, `services`, `appointments`, `payments` (con diferencias) y `medical_records` (mezcla historia + consulta). Faltan `medical_histories`, `consultations`, `pregnancies`, `prenatal_controls` y `audit_logs`; también faltan soft deletes y los FKs tienen `cascade` peligroso
-- [ ] Autenticación (Sanctum) + roles/policies (Sanctum no está instalado; hay tablas `roles`/`role_user`, distinto de la decisión de usar una columna `role`)
+- [~] Autenticación (Sanctum) + roles/policies: Sanctum instalado (`install:api`), tokens de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. Falta: login/logout/me, columna `role` y policies
+- [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
 - [ ] CRUD pacientes + historia
 - [ ] Citas / agenda
 - [ ] Consultas, embarazos y controles prenatales
