@@ -90,7 +90,8 @@ payments >──1 services                    (catálogo: consulta, ecografía, 
 ## Estado actual
 Revisado el 2026-10-28.
 - [x] Base de datos PostgreSQL creada (BD `tesis`; las 10 migraciones existentes ya se ejecutaron)
-- [~] Backend Laravel básico: Laravel 13 + Pest + Boost instalados y `.env` apunta a pgsql. Falta: `routes/api.php`, controladores, FormRequests, Resources, timezone/locale (siguen en `UTC`/`en`) y repositorio git
+- [~] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, sin vistas. Falta: `routes/api.php`, controladores, FormRequests, Resources
+- [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
 - [~] Migraciones alineadas con las entidades de arriba: existen `patients`, `services`, `appointments`, `payments` (con diferencias) y `medical_records` (mezcla historia + consulta). Faltan `medical_histories`, `consultations`, `pregnancies`, `prenatal_controls` y `audit_logs`; también faltan soft deletes y los FKs tienen `cascade` peligroso
 - [ ] Autenticación (Sanctum) + roles/policies (Sanctum no está instalado; hay tablas `roles`/`role_user`, distinto de la decisión de usar una columna `role`)
 - [ ] CRUD pacientes + historia
@@ -119,11 +120,21 @@ Revisado el 2026-10-28.
 - Arquitectura: **SPA React + TypeScript** que consume **API REST Laravel**.
   Laravel no tiene vistas: se describe en la tesis como API en capas
   (rutas → FormRequest → Controller → Model/Service), no como MVC clásico con vistas.
-- Auth: **Laravel Sanctum** (pendiente de confirmar cookie SPA vs token).
-- Roles: columna `role` en `users` + Policies (o spatie/laravel-permission si se necesita más granularidad).
+- Auth: **Laravel Sanctum con API tokens Bearer** (no cookie SPA), expiración de **8 horas**.
+  React es un proyecto separado → CORS habilitado para `http://localhost:5173`.
+- Roles: columna `role` en `users` casteada a un Enum PHP `UserRole` (`admin`, `medico`, `secretaria`).
+  **Un usuario = un rol**. Sin tablas `roles`/`role_user`. Autorización con Policies.
+- Nombres: **tablas en inglés, columnas en español**, de forma consistente
+  (p. ej. `medico_id` en lugar de `doctor_id`, `registrado_por` en lugar de `created_by`).
+  Se mantienen en inglés las columnas propias del framework (`id`, `email`, `password`,
+  `created_at`, `updated_at`, `deleted_at`, `remember_token`).
+- Migraciones: como no hay datos reales, se reescriben y se aplican con `migrate:fresh`
+  (hasta el primer despliegue; después, solo migraciones nuevas).
+- Tests: Pest sobre **PostgreSQL** (BD `tesis_test`) con `RefreshDatabase` activo.
 - Validación con FormRequest y respuestas con API Resources; mensajes en español.
 - PDF: barryvdh/laravel-dompdf (recibos y reportes).
 - Fechas en zona `America/Guayaquil`; moneda USD.
+- Flujo de trabajo: tras cada paso se ejecutan los tests, se actualiza el checklist y se hace commit.
 - Repositorio en GitLab; pruebas de API con Bruno.
 - Prioridad: funcional y estable antes que bonito. No agregar módulos fuera del alcance.
 - Coherencia con la tesis: si cambia un RF o el alcance, actualizar también el documento.
