@@ -127,8 +127,8 @@ Revisado el 2026-10-28 (actualizado con citas, horario y días no laborables).
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.
-2. Revisar el backend existente y ajustar las migraciones al modelo de arriba.
-3. Auth con Sanctum + roles + policies (base de todo lo demás).
+2. ~~Revisar el backend existente y ajustar las migraciones al modelo de arriba.~~
+3. ~~Auth con Sanctum + roles + policies (base de todo lo demás).~~
 4. ~~Pacientes + historia → citas~~ → consultas y controles prenatales.
 5. Pagos + recibo PDF → reportes y dashboard.
 6. Frontend React por módulo, en paralelo a cada módulo del backend.
