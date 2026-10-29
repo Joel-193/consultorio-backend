@@ -89,12 +89,13 @@ payments >──1 services                    (catálogo: consulta, ecografía, 
 
 ## Estado actual
 Revisado el 2026-10-28.
-- [x] Base de datos PostgreSQL creada (BD `tesis`; las 10 migraciones existentes ya se ejecutaron)
-- [~] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, sin vistas. Falta: `routes/api.php`, controladores, FormRequests, Resources
+- [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
+- [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
 - [x] Migraciones alineadas con las entidades de arriba: reescritas y aplicadas con `migrate:fresh`. FKs `restrictOnDelete`, soft deletes en datos clínicos, estados con CHECK + Enums PHP, FPP y semanas de gestación calculadas en el modelo. ⚠ Los campos gineco-obstétricos siguen pendientes de validar con el doctor
 - [x] Modelos con relaciones tipadas, casts y factories (con states por rol y estado)
-- [~] Autenticación (Sanctum) + roles/policies: Sanctum instalado (`install:api`), tokens de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. Falta: login/logout/me, columna `role` y policies
+- [x] Autenticación (Sanctum) + roles/policies (RF01–04): `POST /login` (límite de 5 intentos/min), `POST /logout`, `GET /me`, tokens Bearer de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. `apiResource users` solo para admin (`UserPolicy`); `DELETE` desactiva al usuario y revoca sus tokens. Middleware `role:...` listo para los módulos siguientes
+- [ ] Mensajes de validación en español: solo existe `lang/es/auth.php`; falta `lang/es/validation.php`
 - [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
 - [ ] CRUD pacientes + historia
 - [ ] Citas / agenda

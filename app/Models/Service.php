@@ -15,6 +15,15 @@ class Service extends Model
     use HasFactory;
 
     /**
+     * Mirrors the database default so new instances report it before being refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'activo' => true,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
