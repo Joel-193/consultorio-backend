@@ -20,6 +20,18 @@ class MedicalHistory extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * Mirrors the database defaults so an empty history reports zero pregnancies.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'gestas' => 0,
+        'partos' => 0,
+        'abortos' => 0,
+        'cesareas' => 0,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

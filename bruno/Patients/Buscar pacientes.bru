@@ -1,0 +1,26 @@
+meta {
+  name: Buscar pacientes
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/patients?search=pin&per_page=15
+  body: none
+  auth: inherit
+}
+
+params:query {
+  search: pin
+  per_page: 15
+}
+
+tests {
+  test("responde 200 con los resultados", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Busca sin distinguir mayúsculas (ilike) cada palabra en nombres, apellidos, cédula o n.º de historia.
+}

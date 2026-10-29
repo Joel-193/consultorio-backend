@@ -1,0 +1,21 @@
+meta {
+  name: Eliminar paciente
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/patients/{{patientId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 204 (soft delete)", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Soft delete: el paciente deja de listarse pero su historia clínica se conserva.
+}

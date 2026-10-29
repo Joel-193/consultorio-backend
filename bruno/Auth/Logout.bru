@@ -1,0 +1,23 @@
+meta {
+  name: Logout
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.getStatus() === 204) {
+    bru.setEnvVar("token", "");
+  }
+}
+
+tests {
+  test("responde 204 y revoca el token", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

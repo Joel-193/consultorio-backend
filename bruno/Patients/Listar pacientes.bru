@@ -1,0 +1,21 @@
+meta {
+  name: Listar pacientes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/patients
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la lista paginada", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Secretaria y médico. Parámetros opcionales: `search`, `per_page` (máx. 100).
+}

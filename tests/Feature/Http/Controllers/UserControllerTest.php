@@ -21,15 +21,16 @@ it('returns 403 when a non-admin user lists users', function () {
 
 describe('index', function () {
     it('lists users paginated and ordered by name', function () {
+        $this->admin->update(['nombre' => 'Mónica']);
         User::factory()->create(['nombre' => 'Zoila']);
         User::factory()->create(['nombre' => 'Ana']);
         Sanctum::actingAs($this->admin);
 
-        $this->getJson('/api/users')
+        $response = $this->getJson('/api/users')
             ->assertOk()
-            ->assertJsonCount(3, 'data')
-            ->assertJsonPath('data.0.nombre', 'Ana')
             ->assertJsonPath('meta.total', 3);
+
+        expect($response->json('data.*.nombre'))->toBe(['Ana', 'Mónica', 'Zoila']);
     });
 });
 

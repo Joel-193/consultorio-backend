@@ -1,0 +1,36 @@
+meta {
+  name: Crear usuario
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/users
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Secretaria Nueva",
+    "email": "secretaria.nueva@consultorio.test",
+    "password": "secreta123",
+    "rol": "secretaria"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("userId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y guarda userId", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Roles: `admin`, `medico`, `secretaria`. Guarda el id creado en `userId`.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Login credenciales inválidas
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "secretaria@consultorio.test",
+    "password": "incorrecta"
+  }
+}
+
+tests {
+  test("responde 422 con el error en email", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Listar usuarios
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la lista paginada", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo admin. Otros roles reciben 403.
+}

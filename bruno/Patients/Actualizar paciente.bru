@@ -1,0 +1,23 @@
+meta {
+  name: Actualizar paciente
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/patients/{{patientId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "telefono": "0987654321"
+  }
+}
+
+tests {
+  test("responde 200 con el paciente actualizado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

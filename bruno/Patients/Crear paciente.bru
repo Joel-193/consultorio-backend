@@ -1,0 +1,42 @@
+meta {
+  name: Crear paciente
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/patients
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "cedula": "1312345679",
+    "nombres": "María José",
+    "apellidos": "Pin Cedeño",
+    "fecha_nacimiento": "1995-03-14",
+    "telefono": "0991234567",
+    "email": "maria.pin@example.com",
+    "direccion": "Manta",
+    "ocupacion": "Docente",
+    "estado_civil": "casada"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("patientId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y guarda patientId", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Solo secretaria. `numero_historia` es opcional: si se omite se asigna HC-000001, HC-000002...
+  `estado_civil`: soltera, casada, union_libre, divorciada, viuda. La cédula debe ser ecuatoriana válida.
+}

@@ -67,8 +67,10 @@ describe('me', function () {
             ->assertJsonPath('data.rol', 'secretaria');
     });
 
-    it('returns 401 when no token is provided', function () {
-        $this->getJson('/api/me')->assertUnauthorized();
+    it('returns 401 with a spanish message when no token is provided', function () {
+        $this->getJson('/api/me')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'No autenticado.');
     });
 
     it('returns 401 when the token is older than 8 hours', function () {

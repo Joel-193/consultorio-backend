@@ -95,9 +95,9 @@ Revisado el 2026-10-28.
 - [x] Migraciones alineadas con las entidades de arriba: reescritas y aplicadas con `migrate:fresh`. FKs `restrictOnDelete`, soft deletes en datos clínicos, estados con CHECK + Enums PHP, FPP y semanas de gestación calculadas en el modelo. ⚠ Los campos gineco-obstétricos siguen pendientes de validar con el doctor
 - [x] Modelos con relaciones tipadas, casts y factories (con states por rol y estado)
 - [x] Autenticación (Sanctum) + roles/policies (RF01–04): `POST /login` (límite de 5 intentos/min), `POST /logout`, `GET /me`, tokens Bearer de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. `apiResource users` solo para admin (`UserPolicy`); `DELETE` desactiva al usuario y revoca sus tokens. Middleware `role:...` listo para los módulos siguientes
-- [ ] Mensajes de validación en español: solo existe `lang/es/auth.php`; falta `lang/es/validation.php`
+- [x] Mensajes en español: `lang/es/validation.php` (con nombres legibles de los campos), `lang/es/auth.php`, `lang/es.json` y respuestas 401/403 de la API
 - [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
-- [ ] CRUD pacientes + historia
+- [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (ilike por palabra en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
 - [ ] Citas / agenda
 - [ ] Consultas, embarazos y controles prenatales
 - [ ] Pagos + recibo PDF + cierre de caja
@@ -105,7 +105,7 @@ Revisado el 2026-10-28.
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, 30 pacientes con historia, citas, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [ ] Pruebas (Feature tests por RF) + colección Bruno
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 102 tests (auth, usuarios, pacientes, historia, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients e Historia clínica. Falta: el resto de módulos
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 

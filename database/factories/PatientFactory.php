@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\MaritalStatus;
 use App\Models\Patient;
+use App\Rules\CedulaEcuatoriana;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +20,6 @@ class PatientFactory extends Factory
     public function definition(): array
     {
         return [
-            'numero_historia' => fake()->unique()->numerify('HC-######'),
             'cedula' => $this->cedulaValida(),
             'nombres' => fake()->firstNameFemale().' '.fake()->firstNameFemale(),
             'apellidos' => fake()->lastName().' '.fake()->lastName(),
@@ -27,7 +28,7 @@ class PatientFactory extends Factory
             'email' => fake()->optional()->safeEmail(),
             'direccion' => fake()->optional()->streetAddress(),
             'ocupacion' => fake()->optional()->jobTitle(),
-            'estado_civil' => fake()->randomElement(['soltera', 'casada', 'union_libre', 'divorciada', 'viuda']),
+            'estado_civil' => fake()->randomElement(MaritalStatus::cases()),
         ];
     }
 
@@ -41,13 +42,7 @@ class PatientFactory extends Factory
                 .fake()->numberBetween(0, 5)
                 .fake()->numerify('######');
 
-            $sum = 0;
-            foreach (str_split($digits) as $index => $digit) {
-                $product = (int) $digit * ($index % 2 === 0 ? 2 : 1);
-                $sum += $product > 9 ? $product - 9 : $product;
-            }
-
-            $cedula = $digits.((10 - $sum % 10) % 10);
+            $cedula = $digits.CedulaEcuatoriana::checkDigit($digits);
         } while (Patient::withTrashed()->where('cedula', $cedula)->exists());
 
         return $cedula;

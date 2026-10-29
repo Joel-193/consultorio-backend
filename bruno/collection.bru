@@ -1,0 +1,23 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  API REST del sistema del consultorio gineco-obstétrico.
+
+  1. Seleccione el environment **local** y ejecute `php artisan serve`.
+  2. Ejecute uno de los requests de **Auth/Login**: el token se guarda en `token`
+     y el resto de requests lo envía como Bearer automáticamente.
+  3. Usuarios de prueba (seeder): admin, medico y secretaria `@consultorio.test`, clave `password`.
+
+  Permisos: usuarios → admin; pacientes → secretaria (lectura médico);
+  historia clínica → solo médico.
+}

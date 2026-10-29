@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,4 +25,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*')
+            ? response()->json(['message' => 'No autenticado.'], 401)
+            : null);
+
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+            $authorization = $e->getPrevious();
+
+            if (! $request->is('api/*') || ! $authorization instanceof AuthorizationException) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $authorization->response()?->message() ?? 'No tiene permiso para realizar esta acción.',
+            ], 403);
+        });
     })->create();

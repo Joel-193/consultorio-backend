@@ -1,0 +1,17 @@
+meta {
+  name: Me
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/me
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con el usuario autenticado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

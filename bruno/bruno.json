@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Consultorio Dr. Freddy Pin - API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

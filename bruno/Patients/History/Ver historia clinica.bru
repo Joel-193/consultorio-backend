@@ -1,0 +1,21 @@
+meta {
+  name: Ver historia clínica
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/patients/{{patientId}}/history
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la historia", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo médico; la secretaria recibe 403. Si no existe, devuelve una vacía (`id: null`).
+}

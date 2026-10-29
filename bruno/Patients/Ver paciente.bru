@@ -1,0 +1,17 @@
+meta {
+  name: Ver paciente
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/patients/{{patientId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la ficha del paciente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

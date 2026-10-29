@@ -1,0 +1,38 @@
+meta {
+  name: Guardar historia clínica
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/patients/{{patientId}}/history
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "menarquia": 12,
+    "ciclos": "28/5 regulares",
+    "gestas": 2,
+    "partos": 1,
+    "abortos": 0,
+    "cesareas": 1,
+    "fum": "2026-10-01",
+    "metodo_anticonceptivo": "DIU",
+    "ultimo_pap": "2026-01-15",
+    "alergias": "Penicilina",
+    "antecedentes_patologicos": "Ninguno",
+    "antecedentes_familiares": "Madre con diabetes tipo 2"
+  }
+}
+
+tests {
+  test("crea (201) o actualiza (200) la historia", function () {
+    expect([200, 201]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  Solo médico. Crea la historia la primera vez (201) y luego la actualiza (200). gestas ≥ partos + abortos + cesáreas.
+}

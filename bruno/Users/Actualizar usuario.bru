@@ -1,0 +1,27 @@
+meta {
+  name: Actualizar usuario
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/users/{{userId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "rol": "medico"
+  }
+}
+
+tests {
+  test("responde 200 con el usuario actualizado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Un admin no puede cambiar su propio rol ni desactivarse (422).
+}

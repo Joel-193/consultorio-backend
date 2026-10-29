@@ -1,0 +1,21 @@
+meta {
+  name: Desactivar usuario
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/users/{{userId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 204 y revoca sus tokens", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  No borra al usuario: lo marca como inactivo y revoca sus tokens.
+}

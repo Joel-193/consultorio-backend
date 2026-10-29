@@ -1,0 +1,17 @@
+meta {
+  name: Ver usuario
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/users/{{userId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con el usuario", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

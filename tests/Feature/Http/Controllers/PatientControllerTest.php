@@ -1,0 +1,249 @@
+<?php
+
+use App\Models\MedicalHistory;
+use App\Models\Patient;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
+
+function validPatientPayload(array $overrides = []): array
+{
+    return [
+        'cedula' => '1312345679',
+        'nombres' => 'María José',
+        'apellidos' => 'Pin Cedeño',
+        'fecha_nacimiento' => '1995-03-14',
+        'telefono' => '0991234567',
+        'estado_civil' => 'casada',
+        ...$overrides,
+    ];
+}
+
+beforeEach(function () {
+    $this->secretaria = User::factory()->secretaria()->create();
+});
+
+it('returns 401 when no token is provided', function () {
+    $this->getJson('/api/patients')->assertUnauthorized();
+});
+
+it('returns 403 with a spanish message when an admin lists patients', function () {
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->getJson('/api/patients')
+        ->assertForbidden()
+        ->assertJsonPath('message', 'No tiene permiso para realizar esta acción.');
+});
+
+describe('index', function () {
+    it('lists patients ordered by surname', function () {
+        Patient::factory()->create(['apellidos' => 'Zambrano Vera']);
+        Patient::factory()->create(['apellidos' => 'Alava Mero']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.apellidos', 'Alava Mero')
+            ->assertJsonPath('meta.per_page', 15);
+    });
+
+    it('searches case-insensitively by any word of the name, cédula or clinical record number', function (string $search) {
+        $match = Patient::factory()->create([
+            'nombres' => 'María José',
+            'apellidos' => 'Pin Cedeño',
+            'cedula' => '1312345679',
+            'numero_historia' => 'HC-000777',
+        ]);
+        Patient::factory()->create(['nombres' => 'Ana', 'apellidos' => 'Mero Vera', 'cedula' => '0912345675']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients?search='.urlencode($search))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id);
+    })->with([
+        'surname in lowercase' => 'pin',
+        'first name and surname' => 'MARÍA cedeño',
+        'partial cédula' => '131234',
+        'clinical record number' => 'hc-000777',
+    ]);
+
+    it('treats like wildcards in the search term as literal characters', function () {
+        Patient::factory()->create();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients?search=%25')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    });
+
+    it('does not list soft deleted patients', function () {
+        Patient::factory()->create()->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients')->assertOk()->assertJsonCount(0, 'data');
+    });
+
+    it('allows the physician to read the list', function () {
+        Patient::factory()->create();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson('/api/patients')->assertOk()->assertJsonCount(1, 'data');
+    });
+});
+
+describe('store', function () {
+    it('registers a patient and assigns the next clinical record number', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $response = $this->postJson('/api/patients', validPatientPayload());
+
+        $response->assertCreated()
+            ->assertJsonPath('data.cedula', '1312345679')
+            ->assertJsonPath('data.nombre_completo', 'María José Pin Cedeño')
+            ->assertJsonPath('data.fecha_nacimiento', '1995-03-14')
+            ->assertJsonPath('data.estado_civil', 'casada');
+
+        $patient = Patient::find($response->json('data.id'));
+        expect($patient->numero_historia)->toMatch('/^HC-\d{6}$/');
+    });
+
+    it('keeps a clinical record number typed in from the paper records', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload(['numero_historia' => 'P-1024']))
+            ->assertCreated()
+            ->assertJsonPath('data.numero_historia', 'P-1024');
+    });
+
+    it('returns 422 with spanish messages when the required fields are missing', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'El campo cédula es obligatorio. (y 3 errores más)')
+            ->assertJsonValidationErrors([
+                'cedula' => 'El campo cédula es obligatorio.',
+                'nombres' => 'El campo nombres es obligatorio.',
+                'apellidos' => 'El campo apellidos es obligatorio.',
+                'fecha_nacimiento' => 'El campo fecha de nacimiento es obligatorio.',
+            ]);
+    });
+
+    it('returns 422 for an invalid cédula', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload(['cedula' => '1312345670']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cedula' => 'El campo cédula no es una cédula ecuatoriana válida.']);
+    });
+
+    it('returns 422 for a cédula already registered, even by a deleted patient', function () {
+        Patient::factory()->create(['cedula' => '1312345679'])->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cedula' => 'Ya existe un paciente registrado con esta cédula.']);
+    });
+
+    it('returns 422 for a future birth date or an unknown marital status', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload([
+            'fecha_nacimiento' => now()->addDay()->toDateString(),
+            'estado_civil' => 'comprometida',
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'fecha_nacimiento' => 'La fecha de nacimiento no puede ser futura.',
+                'estado_civil' => 'El valor seleccionado en estado civil no es válido.',
+            ]);
+    });
+
+    it('returns 403 when the physician registers a patient', function () {
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->postJson('/api/patients', validPatientPayload())->assertForbidden();
+
+        $this->assertDatabaseMissing('patients', ['cedula' => '1312345679']);
+    });
+});
+
+describe('show', function () {
+    it('returns the basic data and age without clinical data', function () {
+        $this->travelTo('2026-10-28');
+        $patient = Patient::factory()->create(['fecha_nacimiento' => '1990-10-29']);
+        MedicalHistory::factory()->for($patient)->create(['alergias' => 'Penicilina']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/patients/{$patient->id}")
+            ->assertOk()
+            ->assertJsonPath('data.edad', 35)
+            ->assertJsonMissingPath('data.alergias')
+            ->assertJsonMissingPath('data.medical_history');
+    });
+
+    it('returns 404 for a soft deleted patient', function () {
+        $patient = Patient::factory()->create();
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/patients/{$patient->id}")->assertNotFound();
+    });
+});
+
+describe('update', function () {
+    it('updates only the given fields', function () {
+        $patient = Patient::factory()->create(['nombres' => 'Ana', 'telefono' => '0990000000']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/patients/{$patient->id}", ['telefono' => '0987654321'])
+            ->assertOk()
+            ->assertJsonPath('data.telefono', '0987654321')
+            ->assertJsonPath('data.nombres', 'Ana');
+    });
+
+    it('allows keeping the same cédula but not taking another patient\'s', function () {
+        Patient::factory()->create(['cedula' => '0912345675']);
+        $patient = Patient::factory()->create(['cedula' => '1312345679']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/patients/{$patient->id}", ['cedula' => '1312345679'])->assertOk();
+
+        $this->patchJson("/api/patients/{$patient->id}", ['cedula' => '0912345675'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('cedula');
+    });
+
+    it('returns 403 when the physician edits a patient', function () {
+        $patient = Patient::factory()->create(['nombres' => 'Ana']);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->patchJson("/api/patients/{$patient->id}", ['nombres' => 'Otra'])->assertForbidden();
+
+        expect($patient->fresh()->nombres)->toBe('Ana');
+    });
+});
+
+describe('destroy', function () {
+    it('soft deletes the patient and keeps the medical history', function () {
+        $patient = Patient::factory()->create();
+        $history = MedicalHistory::factory()->for($patient)->create();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->deleteJson("/api/patients/{$patient->id}")->assertNoContent();
+
+        $this->assertSoftDeleted($patient);
+        $this->assertNotSoftDeleted($history);
+    });
+
+    it('returns 403 when the physician deletes a patient', function () {
+        $patient = Patient::factory()->create();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->deleteJson("/api/patients/{$patient->id}")->assertForbidden();
+
+        $this->assertNotSoftDeleted($patient);
+    });
+});
