@@ -1,0 +1,26 @@
+meta {
+  name: Agenda
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/appointments/agenda?from={{date}}&to={{dateTo}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: {{date}}
+  to: {{dateTo}}
+}
+
+tests {
+  test("responde 200 con citas, bloqueos y horarios", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Secretaria y médico. Rango máximo de 62 días. Devuelve `citas` (sin las canceladas), `bloqueos` del rango y `horarios` de atención.
+}

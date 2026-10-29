@@ -4,12 +4,14 @@ use App\Enums\AppointmentStatus;
 use App\Enums\UserRole;
 use App\Models\Appointment;
 use App\Models\AuditLog;
+use App\Models\BusinessHour;
 use App\Models\Consultation;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
+use App\Models\ScheduleBlock;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,8 @@ test('every factory persists a valid record', function (string $model) {
     PrenatalControl::class,
     Payment::class,
     AuditLog::class,
+    BusinessHour::class,
+    ScheduleBlock::class,
 ]);
 
 test('a user has a single role cast to the enum', function () {

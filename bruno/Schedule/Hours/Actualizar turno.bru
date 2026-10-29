@@ -1,0 +1,25 @@
+meta {
+  name: Actualizar turno
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/schedule/hours/{{businessHourId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "dia_semana": 6,
+    "hora_inicio": "14:00",
+    "hora_fin": "16:00"
+  }
+}
+
+tests {
+  test("responde 200 con el turno actualizado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -25,6 +26,8 @@ return new class extends Migration
             $table->index(['fecha', 'estado']);
             $table->index('patient_id');
         });
+
+        DB::statement("CREATE UNIQUE INDEX appointments_programada_slot_unique ON appointments (fecha, hora) WHERE estado = 'programada'");
     }
 
     /**

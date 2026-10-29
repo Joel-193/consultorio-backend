@@ -1,0 +1,280 @@
+<?php
+
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
+use App\Models\BusinessHour;
+use App\Models\Patient;
+use App\Models\ScheduleBlock;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+
+beforeEach(function () {
+    $this->travelTo('2026-11-02 08:00'); // Monday
+    seedBusinessHours();
+    $this->secretaria = User::factory()->secretaria()->create();
+    $this->patient = Patient::factory()->create();
+});
+
+it('returns 401 when no token is provided', function () {
+    $this->getJson('/api/appointments')->assertUnauthorized();
+});
+
+it('returns 403 when an admin lists appointments', function () {
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->getJson('/api/appointments')->assertForbidden();
+});
+
+describe('index', function () {
+    it('filters by date, status and patient', function () {
+        $match = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Appointment::factory()->for($this->patient)->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '11:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/appointments?date=2026-11-03&status=programada&patient_id={$this->patient->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id)
+            ->assertJsonPath('data.0.hora', '09:00')
+            ->assertJsonPath('data.0.patient.id', $this->patient->id);
+    });
+
+    it('orders by date and time', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '15:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:30']);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $response = $this->getJson('/api/appointments?from=2026-11-03&to=2026-11-04')->assertOk();
+
+        expect($response->json('data.*.hora'))->toBe(['09:30', '15:00', '09:00']);
+    });
+});
+
+describe('agenda', function () {
+    it('returns the appointments, blocks and business hours of the range', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-20', 'hora' => '09:00']);
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-01', 'fecha_fin' => '2026-11-04', 'motivo' => 'Congreso']);
+        ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/appointments/agenda?from=2026-11-02&to=2026-11-08')
+            ->assertOk()
+            ->assertJsonPath('data.desde', '2026-11-02')
+            ->assertJsonPath('data.duracion_cita', 30)
+            ->assertJsonCount(11, 'data.horarios')
+            ->assertJsonCount(1, 'data.citas')
+            ->assertJsonPath('data.citas.0.id', $appointment->id)
+            ->assertJsonCount(1, 'data.bloqueos')
+            ->assertJsonPath('data.bloqueos.0.id', $block->id)
+            ->assertJsonPath('data.bloqueos.0.motivo', 'Congreso');
+    });
+
+    it('returns 422 when the range is missing or longer than 62 days', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/appointments/agenda')->assertUnprocessable()->assertJsonValidationErrors(['from', 'to']);
+
+        $this->getJson('/api/appointments/agenda?from=2026-11-01&to=2027-01-15')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['to' => 'El rango de la agenda no puede superar 62 días.']);
+    });
+});
+
+describe('store', function () {
+    it('schedules an appointment registered by the current user', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/appointments', [
+            'patient_id' => $this->patient->id,
+            'fecha' => '2026-11-03',
+            'hora' => '09:30',
+            'motivo' => 'Control',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.fecha', '2026-11-03')
+            ->assertJsonPath('data.hora', '09:30')
+            ->assertJsonPath('data.estado', 'programada');
+
+        $this->assertDatabaseHas('appointments', [
+            'patient_id' => $this->patient->id,
+            'registrado_por' => $this->secretaria->id,
+            'estado' => 'programada',
+        ]);
+    });
+
+    it('returns 422 with the reason when the slot is not bookable', function (array $payload, string $field, string $message) {
+        ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25', 'motivo' => 'Navidad']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, ...$payload])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$field => $message]);
+    })->with([
+        'holiday' => [['fecha' => '2026-12-25', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende el 2026-12-25: Navidad'],
+        'past' => [['fecha' => '2026-10-30', 'hora' => '10:00'], 'fecha', 'No se pueden agendar citas en fechas u horas pasadas.'],
+        'sunday' => [['fecha' => '2026-11-08', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende los domingos.'],
+        'outside hours' => [['fecha' => '2026-11-07', 'hora' => '15:00'], 'hora', 'La cita de las 15:00 (30 minutos) queda fuera del horario de atención del sábado 2026-11-07: 09:00–13:00.'],
+        'taken' => [['fecha' => '2026-11-03', 'hora' => '10:00'], 'hora', 'Ya existe una cita el 2026-11-03 a las 10:00.'],
+    ]);
+
+    it('returns 422 when required fields are missing or the patient was deleted', function () {
+        $this->patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, 'hora' => '9am'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'patient_id' => 'El valor seleccionado en patient id no es válido.',
+                'fecha' => 'El campo fecha es obligatorio.',
+                'hora' => 'El campo hora debe coincidir con el formato H:i.',
+            ]);
+    });
+
+    it('returns 422 instead of 500 when another booking takes the slot first', function () {
+        Sanctum::actingAs($this->secretaria);
+        $payload = ['patient_id' => $this->patient->id, 'fecha' => '2026-11-03', 'hora' => '09:00'];
+
+        // Simulates a concurrent booking committed after this request was validated.
+        Appointment::creating(function () {
+            DB::table('appointments')->insertOrIgnore([
+                'patient_id' => Patient::factory()->create()->id,
+                'registrado_por' => $this->secretaria->id,
+                'fecha' => '2026-11-03',
+                'hora' => '09:00',
+                'estado' => 'programada',
+            ]);
+        });
+
+        $this->postJson('/api/appointments', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['hora' => 'Ese horario acaba de ser ocupado por otra cita.']);
+    });
+
+    it('returns 403 when the physician schedules an appointment', function () {
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, 'fecha' => '2026-11-03', 'hora' => '09:00'])
+            ->assertForbidden();
+    });
+});
+
+describe('show', function () {
+    it('returns the appointment with the patient and who scheduled it', function () {
+        $appointment = Appointment::factory()->create(['registrado_por' => $this->secretaria->id]);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson("/api/appointments/{$appointment->id}")
+            ->assertOk()
+            ->assertJsonPath('data.registrado_por.nombre', $this->secretaria->nombre)
+            ->assertJsonPath('data.patient.id', $appointment->patient_id);
+    });
+});
+
+describe('update', function () {
+    it('reschedules to a free slot', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}", ['fecha' => '2026-11-05', 'hora' => '16:00'])
+            ->assertOk()
+            ->assertJsonPath('data.fecha', '2026-11-05')
+            ->assertJsonPath('data.hora', '16:00');
+    });
+
+    it('allows changing only the time of the same day, including its own slot', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}", ['hora' => '09:00', 'motivo' => 'Ecografía'])->assertOk();
+        $this->patchJson("/api/appointments/{$appointment->id}", ['hora' => '09:15'])->assertOk()->assertJsonPath('data.hora', '09:15');
+    });
+
+    it('returns 422 when rescheduling into a blocked day', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-10', 'fecha_fin' => '2026-11-10', 'motivo' => 'Congreso']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}", ['fecha' => '2026-11-10'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['fecha' => 'El consultorio no atiende el 2026-11-10: Congreso']);
+    });
+
+    it('returns 422 when the appointment is no longer scheduled', function () {
+        $appointment = Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}", ['hora' => '10:00'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['estado' => 'Solo se pueden modificar citas programadas.']);
+    });
+});
+
+describe('updateStatus', function () {
+    it('cancels a future appointment and frees its slot', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}/status", ['estado' => 'cancelada', 'observaciones' => 'La paciente llamó'])
+            ->assertOk()
+            ->assertJsonPath('data.estado', 'cancelada')
+            ->assertJsonPath('data.observaciones', 'La paciente llamó');
+
+        $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, 'fecha' => '2026-11-03', 'hora' => '09:00'])->assertCreated();
+    });
+
+    it('lets the physician mark today\'s appointment as attended or no-show', function (string $estado) {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '09:00']);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->patchJson("/api/appointments/{$appointment->id}/status", ['estado' => $estado])
+            ->assertOk()
+            ->assertJsonPath('data.estado', $estado);
+    })->with(['atendida', 'no_asistio']);
+
+    it('returns 422 for invalid transitions', function (string $setup, string $estado, string $message) {
+        $appointment = $setup === 'cancelada'
+            ? Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '09:00'])
+            : Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->patchJson("/api/appointments/{$appointment->id}/status", ['estado' => $estado])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['estado' => $message]);
+    })->with([
+        'from cancelled' => ['cancelada', 'atendida', 'Solo se puede cambiar el estado de una cita programada.'],
+        'attended in the future' => ['programada', 'atendida', 'No se puede marcar como atendida o no asistió una cita de una fecha futura.'],
+        'back to scheduled' => ['programada', 'programada', 'El valor seleccionado en estado no es válido.'],
+    ]);
+
+    it('returns 403 when an admin changes the status', function () {
+        $appointment = Appointment::factory()->create();
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->patchJson("/api/appointments/{$appointment->id}/status", ['estado' => 'cancelada'])->assertForbidden();
+
+        expect($appointment->fresh()->estado)->toBe(AppointmentStatus::Programada);
+    });
+});
+
+it('does not expose a delete endpoint: appointments are cancelled', function () {
+    $appointment = Appointment::factory()->create();
+    Sanctum::actingAs($this->secretaria);
+
+    $this->deleteJson("/api/appointments/{$appointment->id}")->assertMethodNotAllowed();
+});
+
+it('keeps business hours as the only source of the agenda', function () {
+    BusinessHour::query()->delete();
+    Sanctum::actingAs($this->secretaria);
+
+    $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, 'fecha' => '2026-11-03', 'hora' => '09:00'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['fecha' => 'El consultorio no atiende los martes.']);
+});

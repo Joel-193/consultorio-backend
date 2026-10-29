@@ -1,0 +1,29 @@
+meta {
+  name: Reprogramar cita
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/appointments/{{appointmentId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fecha": "{{date}}",
+    "hora": "{{slot}}",
+    "observaciones": "Reprogramada a pedido de la paciente"
+  }
+}
+
+tests {
+  test("responde 200 con la cita reprogramada", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo citas programadas. Valida el nuevo horario igual que al crear.
+}

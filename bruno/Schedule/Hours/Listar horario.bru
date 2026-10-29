@@ -1,0 +1,17 @@
+meta {
+  name: Listar horario
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/schedule/hours
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con los turnos", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

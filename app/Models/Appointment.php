@@ -17,6 +17,15 @@ class Appointment extends Model
     use HasFactory;
 
     /**
+     * Mirrors the database defaults so new instances report them before being refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'estado' => 'programada',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -1,0 +1,17 @@
+meta {
+  name: Eliminar bloqueo
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 204 y reabre esos días", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

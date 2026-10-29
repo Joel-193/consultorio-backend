@@ -19,6 +19,15 @@ class Payment extends Model
     use HasFactory;
 
     /**
+     * Mirrors the database defaults so new instances report them before being refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'estado' => 'pagado',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

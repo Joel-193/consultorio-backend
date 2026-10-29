@@ -19,6 +19,16 @@ class Pregnancy extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * Mirrors the database defaults so new instances report them before being refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'estado' => 'en_curso',
+        'riesgo' => 'bajo',
+    ];
+
+    /**
      * Days from the last menstrual period to the due date (Naegele's rule).
      */
     public const int DIAS_GESTACION = 280;

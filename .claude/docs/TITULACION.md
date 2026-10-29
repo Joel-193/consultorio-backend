@@ -17,6 +17,9 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - Login con roles: `admin`, `medico`, `secretaria`.
 - CRUD de pacientes con búsqueda (nombre, cédula, n.º de historia).
 - Agenda de citas: crear, reprogramar, cancelar, marcar asistió / no asistió.
+- Horario de atención configurable (hasta dos turnos por día) y días no laborables
+  (feriados, vacaciones, congresos; de día completo o por horas). La agenda solo acepta
+  citas dentro del horario, fuera de los bloqueos y en fechas futuras, y ofrece los horarios libres de cada día.
 - Historia clínica gineco-obstétrica: antecedentes, consultas, embarazos y controles prenatales.
 - Registro de pagos en efectivo y recibo simple en PDF; cierre de caja diario.
 - Reportes por período (pacientes, citas, pagos) y un dashboard resumen.
@@ -37,6 +40,11 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - **RF14–18 Citas:** registrar, modificar, cancelar, filtrar (fecha, paciente, estado), ver agenda.
 - **RF19–21 Pagos:** registrar pago, historial por paciente, valor y estado de pago.
 - **RF22–25 Reportes:** pacientes, citas por período, pagos, resumen de actividad.
+- **RF26 Horario de atención:** registrar, modificar y eliminar los turnos de atención por día de la semana
+  (máximo dos por día, sin cruces); las citas fuera del horario se rechazan y se consultan los horarios libres de un día.
+- **RF27 Días no laborables:** registrar bloqueos de agenda por rango de fechas, de día completo o por horas,
+  con motivo; las citas en días bloqueados se rechazan con el motivo, y al crear un bloqueo se informan las
+  citas programadas afectadas para reprogramarlas. La agenda muestra los bloqueos.
 
 ## Requisitos no funcionales (resumen)
 - Contraseñas con hash (bcrypt, por defecto en Laravel); autenticación y autorización obligatorias.
@@ -59,6 +67,8 @@ patients 1──< pregnancies 1──< prenatal_controls
 prenatal_controls 0..1──1 consultations
 patients 1──< payments >──0..1 consultations
 payments >──1 services                    (catálogo: consulta, ecografía, procedimiento + precio)
+business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 2 turnos/día)
+schedule_blocks >──1 users                (días no laborables: fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por)
 ```
 **Campos gineco-obstétricos mínimos** (⚠ validar con el doctor antes de cerrar migraciones):
 - `medical_histories`: menarquia, ciclos, G-P-A-C (gestas, partos, abortos, cesáreas), FUM, método anticonceptivo, último PAP, alergias, antecedentes patológicos y familiares.
@@ -68,13 +78,18 @@ payments >──1 services                    (catálogo: consulta, ecografía, 
 
 **Reglas:** los registros clínicos no se borran (soft delete y solo el médico puede editarlos);
 `appointments.estado` ∈ {programada, atendida, cancelada, no_asistio}; `payments.estado` ∈ {pagado, pendiente, anulado}.
+Cada cita dura `CONSULTORIO_DURACION_CITA` minutos (30 por defecto); no puede haber dos citas programadas que se crucen.
+Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 
 ## Endpoints (API REST, prefijo `/api`)
 - `POST /login`, `POST /logout`, `GET /me`
 - `apiResource users` (solo admin)
 - `apiResource patients` + `GET /patients?search=`
 - `GET|PUT /patients/{id}/history`
-- `apiResource appointments` + `GET /appointments?date=&status=&patient_id=` + `PATCH /appointments/{id}/status`
+- `apiResource appointments` (sin `destroy`) + `GET /appointments?date=&from=&to=&status=&patient_id=` + `PATCH /appointments/{id}/status`
+- `GET /appointments/agenda?from=&to=` (citas no canceladas, bloqueos y horario del rango; máx. 62 días)
+- `apiResource schedule/hours` (horario de atención) + `apiResource schedule/blocks` (días no laborables; devuelve `citas_afectadas`)
+- `GET /schedule/available-slots?date=` (horarios libres del día y motivo si no se atiende)
 - `apiResource consultations` + `GET /patients/{id}/consultations`
 - `apiResource pregnancies` + `apiResource pregnancies.controls`
 - `apiResource services` (catálogo y precios)
@@ -83,12 +98,12 @@ payments >──1 services                    (catálogo: consulta, ecografía, 
 - `GET /dashboard`
 
 **Permisos:**
-- `secretaria`: pacientes (datos básicos), citas, pagos, reportes administrativos. **No** ve el contenido clínico.
-- `medico`: todo lo clínico, más lectura del resto.
-- `admin`: usuarios y configuración.
+- `secretaria`: pacientes (datos básicos), citas, pagos, reportes administrativos; ve el horario y los bloqueos. **No** ve el contenido clínico.
+- `medico`: todo lo clínico, más lectura del resto; marca citas como atendidas / no asistió; gestiona horario y bloqueos.
+- `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-10-28.
+Revisado el 2026-10-28 (actualizado con citas, horario y días no laborables).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -98,14 +113,15 @@ Revisado el 2026-10-28.
 - [x] Mensajes en español: `lang/es/validation.php` (con nombres legibles de los campos), `lang/es/auth.php`, `lang/es.json` y respuestas 401/403 de la API
 - [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
 - [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (ilike por palabra en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
-- [ ] Citas / agenda
+- [x] Citas / agenda (RF14–RF18): crear, reprogramar, filtrar y cambiar estado (programada → atendida | no_asistio | cancelada); `GET /appointments/agenda`. Rechazo con mensaje en español de fechas pasadas, días sin atención, días u horas bloqueados, horas fuera de turno y horarios ocupados; índice único parcial evita dobles reservas simultáneas. Secretaria agenda; médico lee y marca estado; admin sin acceso
+- [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
 - [ ] Consultas, embarazos y controles prenatales
 - [ ] Pagos + recibo PDF + cierre de caja
 - [ ] Reportes + dashboard
 - [ ] Auditoría (audit_logs)
-- [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, 30 pacientes con historia, citas, consultas, pagos y embarazos
+- [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 102 tests (auth, usuarios, pacientes, historia, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients e Historia clínica. Falta: el resto de módulos
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 195 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments y Schedule. Falta: consultas, embarazos, pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 
@@ -113,7 +129,7 @@ Revisado el 2026-10-28.
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.
 2. Revisar el backend existente y ajustar las migraciones al modelo de arriba.
 3. Auth con Sanctum + roles + policies (base de todo lo demás).
-4. Pacientes + historia → citas → consultas y controles prenatales.
+4. ~~Pacientes + historia → citas~~ → consultas y controles prenatales.
 5. Pagos + recibo PDF → reportes y dashboard.
 6. Frontend React por módulo, en paralelo a cada módulo del backend.
 7. Feature tests por RF, despliegue y pruebas con el consultorio.
@@ -128,13 +144,15 @@ Revisado el 2026-10-28.
 - Roles: columna `rol` en `users` (en español por la regla de nombres) casteada a un Enum PHP `UserRole` (`admin`, `medico`, `secretaria`).
   **Un usuario = un rol**. Sin tablas `roles`/`role_user`. Autorización con Policies.
 - Nombres: **tablas en inglés, columnas en español**, de forma consistente
-  (p. ej. `medico_id` en lugar de `doctor_id`, `registrado_por` en lugar de `created_by`).
+  (p. ej. `medico_id` en lugar de `doctor_id`, `registrado_por` en lugar de `created_by`;
+  `business_hours` y `schedule_blocks` para el horario de atención y los bloqueos de agenda).
   Se mantienen en inglés las columnas propias del framework (`id`, `email`, `password`,
   `created_at`, `updated_at`, `deleted_at`, `remember_token`).
 - Migraciones: como no hay datos reales, se reescriben y se aplican con `migrate:fresh`
   (hasta el primer despliegue; después, solo migraciones nuevas).
 - Tests: Pest sobre **PostgreSQL** (BD `tesis_test`) con `RefreshDatabase` activo.
 - Validación con FormRequest y respuestas con API Resources; mensajes en español.
+- Reglas de disponibilidad de la agenda centralizadas en `App\Services\AgendaService` (usado por los FormRequests, la agenda y los horarios libres).
 - PDF: barryvdh/laravel-dompdf (recibos y reportes).
 - Fechas en zona `America/Guayaquil`; moneda USD.
 - Flujo de trabajo: tras cada paso se ejecutan los tests, se actualiza el checklist y se hace commit.

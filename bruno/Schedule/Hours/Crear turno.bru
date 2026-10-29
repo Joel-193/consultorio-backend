@@ -1,0 +1,35 @@
+meta {
+  name: Crear turno
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/schedule/hours
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "dia_semana": 6,
+    "hora_inicio": "15:00",
+    "hora_fin": "17:00"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("businessHourId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y guarda businessHourId", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Admin y médico. `dia_semana`: 1 = lunes … 7 = domingo. Máximo 2 turnos por día, sin cruces.
+}

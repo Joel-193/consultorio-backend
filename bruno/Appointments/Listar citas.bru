@@ -1,0 +1,29 @@
+meta {
+  name: Listar citas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/appointments?date={{date}}&status=programada
+  body: none
+  auth: inherit
+}
+
+params:query {
+  date: {{date}}
+  status: programada
+  ~patient_id: {{patientId}}
+  ~from: {{date}}
+  ~to: {{dateTo}}
+}
+
+tests {
+  test("responde 200 con la lista paginada", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Filtros opcionales: `date`, `from`/`to`, `status` (programada, atendida, cancelada, no_asistio), `patient_id`, `per_page`.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Cambiar estado
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/appointments/{{appointmentId}}/status
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "estado": "cancelada",
+    "observaciones": "La paciente avisó que no puede asistir"
+  }
+}
+
+tests {
+  test("responde 200 con el nuevo estado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Secretaria y médico. `estado`: atendida, no_asistio (solo hoy o fechas pasadas) o cancelada. Solo desde `programada`.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Crear cita
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/appointments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patient_id": "{{patientId}}",
+    "fecha": "{{date}}",
+    "hora": "{{slot}}",
+    "motivo": "Control ginecológico"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("appointmentId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y guarda appointmentId", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Solo secretaria. Ejecute antes **Schedule/Horarios libres**, que guarda el primer horario libre en `slot`.
+  Rechaza (422) fechas pasadas, días sin atención o bloqueados, horas fuera de los turnos y horarios ocupados.
+}

@@ -23,8 +23,9 @@ class AppointmentFactory extends Factory
         return [
             'patient_id' => Patient::factory(),
             'registrado_por' => User::factory()->secretaria(),
-            'fecha' => fake()->dateTimeBetween('now', '+1 month')->format('Y-m-d'),
-            'hora' => fake()->randomElement(['08:00', '08:30', '09:00', '09:30', '10:00', '15:00', '16:00']),
+            // A unique future day per appointment avoids clashing with the one-programada-per-slot index.
+            'fecha' => now()->addDays(fake()->unique()->numberBetween(1, 3650))->toDateString(),
+            'hora' => fake()->randomElement(['09:00', '09:30', '10:00', '11:00', '15:00', '16:00', '17:30']),
             'motivo' => fake()->optional()->randomElement(['Control', 'Control prenatal', 'Ecografía', 'Dolor pélvico']),
             'estado' => AppointmentStatus::Programada,
             'observaciones' => null,

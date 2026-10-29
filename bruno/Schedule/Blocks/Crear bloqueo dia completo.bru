@@ -1,0 +1,36 @@
+meta {
+  name: Crear bloqueo (día completo)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/schedule/blocks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fecha_inicio": "2026-12-24",
+    "fecha_fin": "2026-12-24",
+    "motivo": "Nochebuena"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("scheduleBlockId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("crea el bloqueo y lista las citas afectadas", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().citas_afectadas).to.be.an("array");
+  });
+}
+
+docs {
+  Admin y médico. Se crea aunque haya citas programadas; esas citas vienen en `citas_afectadas` para reprogramarlas.
+}

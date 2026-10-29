@@ -1,0 +1,26 @@
+meta {
+  name: Listar bloqueos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/schedule/blocks
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~from: {{date}}
+  ~to: {{dateTo}}
+}
+
+tests {
+  test("responde 200 con los bloqueos vigentes", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Sin filtros devuelve los bloqueos que terminan hoy o después.
+}

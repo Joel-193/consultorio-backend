@@ -1,0 +1,32 @@
+meta {
+  name: Horarios libres
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/schedule/available-slots?date={{date}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  date: {{date}}
+}
+
+script:post-response {
+  const horarios = res.getBody().data.horarios;
+  if (res.getStatus() === 200 && horarios.length > 0) {
+    bru.setEnvVar("slot", horarios[0]);
+  }
+}
+
+tests {
+  test("responde 200 con los horarios libres", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Todos los roles. Si el consultorio no atiende ese día, `horarios` viene vacío y `mensaje` explica el motivo. Guarda el primer horario libre en `slot`.
+}

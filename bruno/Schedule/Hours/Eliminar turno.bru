@@ -1,0 +1,17 @@
+meta {
+  name: Eliminar turno
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/schedule/hours/{{businessHourId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 204 ", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

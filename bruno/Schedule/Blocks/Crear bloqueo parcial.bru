@@ -1,0 +1,37 @@
+meta {
+  name: Crear bloqueo (parcial)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/schedule/blocks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fecha_inicio": "{{date}}",
+    "fecha_fin": "{{date}}",
+    "hora_inicio": "15:00",
+    "hora_fin": "19:00",
+    "motivo": "Congreso de ginecología"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("scheduleBlockId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 con las citas afectadas", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Bloquea esas horas en cada día del rango.
+}

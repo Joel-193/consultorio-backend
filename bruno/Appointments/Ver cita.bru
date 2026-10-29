@@ -1,0 +1,17 @@
+meta {
+  name: Ver cita
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/appointments/{{appointmentId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la cita", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

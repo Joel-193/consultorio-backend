@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\BusinessHour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,16 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Load the provisional business hours: Monday to Friday 09:00–13:00 and
+ * 15:00–19:00, Saturday 09:00–13:00.
+ */
+function seedBusinessHours(): void
 {
-    // ..
+    foreach (range(1, 5) as $dia) {
+        BusinessHour::factory()->create(['dia_semana' => $dia]);
+        BusinessHour::factory()->tarde()->create(['dia_semana' => $dia]);
+    }
+
+    BusinessHour::factory()->create(['dia_semana' => 6]);
 }

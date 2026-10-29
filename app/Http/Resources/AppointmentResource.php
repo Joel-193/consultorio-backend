@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Appointment;
+use App\Services\AgendaService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin Appointment
+ */
+class AppointmentResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'fecha' => $this->fecha->toDateString(),
+            'hora' => AgendaService::formatTime($this->hora),
+            'motivo' => $this->motivo,
+            'estado' => $this->estado,
+            'observaciones' => $this->observaciones,
+            'patient' => new PatientResource($this->whenLoaded('patient')),
+            'registrado_por' => $this->whenLoaded('registradoPor', fn () => [
+                'id' => $this->registradoPor->id,
+                'nombre' => $this->registradoPor->nombre,
+            ]),
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+        ];
+    }
+}

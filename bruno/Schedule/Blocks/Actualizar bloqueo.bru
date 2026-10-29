@@ -1,0 +1,29 @@
+meta {
+  name: Actualizar bloqueo
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fecha_inicio": "2026-12-24",
+    "fecha_fin": "2026-12-26",
+    "motivo": "Feriado de Navidad"
+  }
+}
+
+tests {
+  test("responde 200 con las citas afectadas", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Reemplaza el bloqueo; sin horas pasa a ser de día completo.
+}

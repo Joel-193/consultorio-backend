@@ -19,5 +19,8 @@ docs {
   3. Usuarios de prueba (seeder): admin, medico y secretaria `@consultorio.test`, clave `password`.
 
   Permisos: usuarios → admin; pacientes → secretaria (lectura médico);
-  historia clínica → solo médico.
+  historia clínica → solo médico; citas → secretaria (lectura y estado: médico);
+  horario y bloqueos → admin y médico (lectura: secretaria).
+
+  Ajuste `date` y `dateTo` del environment a fechas futuras para probar la agenda.
 }
