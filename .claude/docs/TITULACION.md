@@ -155,7 +155,7 @@ Revisado el 2026-10-28 (actualizado con citas, horario y días no laborables).
 - Reglas de disponibilidad de la agenda centralizadas en `App\Services\AgendaService` (usado por los FormRequests, la agenda y los horarios libres).
 - PDF: barryvdh/laravel-dompdf (recibos y reportes).
 - Fechas en zona `America/Guayaquil`; moneda USD.
-- Flujo de trabajo: tras cada paso se ejecutan los tests, se actualiza el checklist y se hace commit.
+- Flujo de trabajo: tras cada paso se ejecutan los tests, se actualiza el checklist y `API.md` (contrato para el frontend) y se hace commit.
 - Repositorio en GitLab; pruebas de API con Bruno.
 - Prioridad: funcional y estable antes que bonito. No agregar módulos fuera del alcance.
 - Coherencia con la tesis: si cambia un RF o el alcance, actualizar también el documento.

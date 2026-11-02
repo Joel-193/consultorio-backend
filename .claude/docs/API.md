@@ -1,0 +1,240 @@
+# API — Consultorio Dr. Freddy Pin P.
+
+Contrato de la API REST del backend Laravel para el frontend React.
+Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
+**Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
+
+Revisado: 2026-11-02 (auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+
+## Convenciones generales
+
+- Base URL (desarrollo): `http://localhost:8000/api` (`php artisan serve`).
+- Headers en todas las peticiones: `Accept: application/json` y, si hay body, `Content-Type: application/json`.
+- Auth: `Authorization: Bearer <token>` en todo excepto `POST /login`.
+- Nombres de campos en **español** (`nombres`, `fecha`, `estado`...), salvo `id`, `email`, `password`, `created_at`, `updated_at`.
+- Formatos: fechas `YYYY-MM-DD`, horas `HH:mm` (24 h), timestamps ISO 8601. Zona `America/Guayaquil`.
+- Recurso único: `{ "data": { ... } }`. Crear devuelve **201**; borrar/logout devuelven **204** sin body.
+- Los enums se envían y reciben como string (ver [Enums](#enums)).
+
+### Paginación (listados paginados)
+
+`?page=` y `?per_page=` (1–100, por defecto 15).
+
+```json
+{
+  "data": [ ... ],
+  "links": { "first": "...", "last": "...", "prev": null, "next": "..." },
+  "meta": { "current_page": 1, "from": 1, "last_page": 3, "per_page": 15, "to": 15, "total": 42, "path": "...", "links": [ ... ] }
+}
+```
+
+### Errores
+
+| Código | Cuándo | Body |
+|---|---|---|
+| 401 | Sin token, token inválido o vencido (8 h) | `{ "message": "No autenticado." }` → cerrar sesión y volver al login |
+| 403 | El rol no tiene permiso | `{ "message": "No tiene permiso para realizar esta acción." }` (o mensaje propio de la policy) |
+| 404 | Recurso inexistente (o paciente eliminado) | `{ "message": "..." }` |
+| 422 | Validación | `{ "message": "...", "errors": { "campo": ["mensaje en español", ...] } }` |
+| 429 | Más de 5 intentos de login por minuto | `{ "message": "..." }` |
+
+Los mensajes de 422 ya vienen en español y listos para mostrar bajo cada campo del formulario.
+Las reglas de la agenda (fecha pasada, día sin atención, bloqueo, fuera de turno, horario ocupado) llegan como 422 en `errors.fecha` o `errors.hora`.
+
+## Enums
+
+| Enum | Valores |
+|---|---|
+| `rol` (usuario) | `admin`, `medico`, `secretaria` |
+| `estado` (cita) | `programada`, `atendida`, `cancelada`, `no_asistio` |
+| `estado_civil` (paciente) | `soltera`, `casada`, `union_libre`, `divorciada`, `viuda` |
+| `estado` (pago) | `pagado`, `pendiente`, `anulado` *(módulo pendiente)* |
+| `estado` (embarazo) | `en_curso`, `finalizado` *(módulo pendiente)* |
+| `riesgo` (embarazo) | `bajo`, `alto` *(módulo pendiente)* |
+| `dia_semana` | `1` lunes … `7` domingo (ISO) |
+
+## Permisos por rol
+
+| Módulo | admin | medico | secretaria |
+|---|---|---|---|
+| Usuarios | CRUD | — | — |
+| Pacientes (datos básicos) | — | ver | CRUD |
+| Historia clínica | — | ver y editar | — (403) |
+| Citas: listar, ver, agenda | — | ver | ver |
+| Citas: crear, reprogramar | — | — | sí |
+| Citas: cambiar estado | — | sí | sí |
+| Horario de atención | CRUD | CRUD | ver |
+| Bloqueos (días no laborables) | CRUD | CRUD | ver |
+| Horarios libres | sí | sí | sí |
+
+"—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
+
+---
+
+## Auth
+
+### `POST /login`
+Body: `{ "email": "secretaria@consultorio.test", "password": "password" }`
+
+200:
+```json
+{
+  "token": "1|abc...",
+  "token_type": "Bearer",
+  "expires_at": "2026-11-02T18:30:00-05:00",
+  "user": { "id": 3, "nombre": "...", "email": "...", "rol": "secretaria", "activo": true, "created_at": "...", "updated_at": "..." }
+}
+```
+Credenciales malas o usuario inactivo → 422 con `errors.email`. Límite de 5 intentos/min → 429.
+Nota: esta respuesta **no** va envuelta en `data`.
+
+### `POST /logout` → 204 (revoca el token actual)
+### `GET /me` → `{ "data": User }`
+
+Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`, `secretaria@consultorio.test`, clave `password`.
+
+---
+
+## Usuarios (solo admin)
+
+**User**: `id, nombre, email, rol, activo, created_at, updated_at`
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/users` | Paginado (15), ordenado por nombre |
+| POST | `/users` | `nombre*`, `email*` (único), `password*`, `rol*`, `activo` (bool) |
+| GET | `/users/{id}` | |
+| PUT | `/users/{id}` | Todos opcionales. El admin no puede cambiar su propio `rol` ni `activo`. Desactivar revoca los tokens |
+| DELETE | `/users/{id}` | **Desactiva** (no borra) y revoca tokens → 204. No puede desactivarse a sí mismo (403) |
+
+---
+
+## Pacientes
+
+**Patient**:
+```json
+{
+  "id": 1, "numero_historia": "HC-000001", "cedula": "1312345678",
+  "nombres": "María", "apellidos": "Pérez López", "nombre_completo": "María Pérez López",
+  "fecha_nacimiento": "1990-05-12", "edad": 36,
+  "telefono": "0991234567", "email": null, "direccion": null, "ocupacion": null,
+  "estado_civil": "casada", "created_at": "...", "updated_at": "..."
+}
+```
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/patients?search=&per_page=` | Paginado, orden por apellidos. `search` busca por palabra en nombres, apellidos, cédula y n.º de historia (distingue acentos) |
+| POST | `/patients` | Ver campos abajo |
+| GET | `/patients/{id}` | Ficha |
+| PUT | `/patients/{id}` | Mismos campos, todos opcionales |
+| DELETE | `/patients/{id}` | Soft delete → 204 |
+
+Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*`, `fecha_nacimiento*` (≤ hoy),
+`numero_historia` (opcional, único; si se omite se genera `HC-000001`), `telefono`, `email`, `direccion`, `ocupacion`, `estado_civil`.
+
+### Historia clínica (solo médico)
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/patients/{id}/history` | Si aún no existe, devuelve una vacía (`id: null`) |
+| PUT | `/patients/{id}/history` | Crea o actualiza; todos los campos opcionales |
+
+**MedicalHistory**: `id, patient_id, menarquia (int 8–20), ciclos (texto), gestas, partos, abortos, cesareas (int 0–30), fum (fecha ≤ hoy), metodo_anticonceptivo, ultimo_pap (fecha ≤ hoy), alergias, antecedentes_patologicos, antecedentes_familiares, created_at, updated_at`
+
+⚠ Campos pendientes de validar con el doctor; pueden cambiar.
+
+---
+
+## Citas
+
+**Appointment**:
+```json
+{
+  "id": 10, "fecha": "2026-11-05", "hora": "09:30",
+  "motivo": "Control", "estado": "programada", "observaciones": null,
+  "patient": { ...Patient },
+  "registrado_por": { "id": 3, "nombre": "..." },
+  "created_at": "...", "updated_at": "..."
+}
+```
+`registrado_por` solo aparece en `GET /appointments/{id}`. Cada cita dura `duracion_cita` minutos (30).
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/appointments?date=&from=&to=&status=&patient_id=&per_page=` | Paginado, orden por fecha y hora. Todos los filtros opcionales |
+| POST | `/appointments` | `patient_id*`, `fecha*`, `hora*` (`HH:mm`), `motivo`, `observaciones` |
+| GET | `/appointments/{id}` | |
+| PUT | `/appointments/{id}` | Reprogramar: `fecha`, `hora`, `motivo`, `observaciones` (opcionales). Solo citas `programada` |
+| PATCH | `/appointments/{id}/status` | `estado*` ∈ `atendida` \| `no_asistio` \| `cancelada`, `observaciones` |
+
+No hay DELETE: las citas se **cancelan**.
+
+Reglas (422 con mensaje en español):
+- Crear o reprogramar: fecha/hora futura, dentro de un turno de atención, fuera de bloqueos y sin cruce con otra cita programada.
+- Cambiar estado: solo desde `programada`; `atendida` y `no_asistio` no se permiten en fechas futuras.
+
+Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** para llenar el selector de hora.
+
+### `GET /appointments/agenda?from=&to=`
+`from*` y `to*` (máx. 62 días). Para la vista de calendario. Devuelve citas **no canceladas**, bloqueos y horario:
+```json
+{
+  "data": {
+    "desde": "2026-11-01", "hasta": "2026-11-30", "duracion_cita": 30,
+    "horarios": [ ...BusinessHour ],
+    "citas": [ ...Appointment ],
+    "bloqueos": [ ...ScheduleBlock ]
+  }
+}
+```
+
+---
+
+## Horario de atención y días no laborables
+
+### Horarios libres — `GET /schedule/available-slots?date=YYYY-MM-DD`
+```json
+{ "data": { "fecha": "2026-11-05", "duracion_cita": 30, "horarios": ["09:00", "09:30", "10:30"], "mensaje": null } }
+```
+Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué (p. ej. "El consultorio no atiende los domingos." o el motivo del bloqueo).
+
+### Turnos — `/schedule/hours`
+**BusinessHour**: `{ "id": 1, "dia_semana": 1, "dia": "lunes", "hora_inicio": "09:00", "hora_fin": "13:00" }`
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/schedule/hours` | Lista completa (sin paginar), orden por día y hora |
+| POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 2 turnos por día, sin cruces |
+| GET/PUT/DELETE | `/schedule/hours/{id}` | PUT con los mismos campos (todos requeridos) |
+
+### Bloqueos — `/schedule/blocks`
+**ScheduleBlock**:
+```json
+{
+  "id": 1, "fecha_inicio": "2026-12-25", "fecha_fin": "2026-12-25",
+  "dia_completo": true, "hora_inicio": null, "hora_fin": null,
+  "motivo": "Navidad", "registrado_por": { "id": 1, "nombre": "..." },
+  "created_at": "...", "updated_at": "..."
+}
+```
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/schedule/blocks?from=&to=` | Sin paginar. Sin filtros: los que terminan hoy o después |
+| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo) |
+| GET | `/schedule/blocks/{id}` | |
+| PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo |
+| DELETE | `/schedule/blocks/{id}` | 204 |
+
+POST y PUT devuelven además las citas programadas que quedaron dentro del bloqueo, para avisar y reprogramar:
+```json
+{ "data": { ...ScheduleBlock }, "citas_afectadas": [ ...Appointment ] }
+```
+
+---
+
+## Pendientes (aún no existen en el backend)
+
+Consultas, embarazos y controles prenatales, servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
+Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.
