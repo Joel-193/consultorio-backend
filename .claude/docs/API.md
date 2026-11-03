@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-02 (auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -124,11 +124,19 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/patients?search=&per_page=` | Paginado, orden por apellidos. `search` busca por palabra en nombres, apellidos, cédula y n.º de historia (distingue acentos) |
+| GET | `/patients?search=&numero_historia=&cedula=&estado_civil=&sort=&per_page=` | Paginado. Ver filtros y orden abajo |
 | POST | `/patients` | Ver campos abajo |
 | GET | `/patients/{id}` | Ficha |
 | PUT | `/patients/{id}` | Mismos campos, todos opcionales |
 | DELETE | `/patients/{id}` | Soft delete → 204 |
+
+Listado (`GET /patients`), todo se aplica en el servidor sobre todos los registros y se combina:
+- `search`: busca por palabra en nombres, apellidos, cédula y n.º de historia (distingue acentos).
+- `numero_historia`, `cedula`: coincidencia parcial, sin distinguir mayúsculas.
+- `estado_civil`: valor exacto del enum.
+- `sort`: `numero_historia`, `apellidos`, `cedula`, `fecha_nacimiento` o `created_at`; con `-` delante es
+  descendente (`sort=-fecha_nacimiento` = más jóvenes primero). Sin `sort`: apellidos y nombres.
+  Otro valor → 422 en `errors.sort`.
 
 Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*`, `fecha_nacimiento*` (≤ hoy),
 `numero_historia` (opcional, único; si se omite se genera `HC-000001`), `telefono`, `email`, `direccion`, `ocupacion`, `estado_civil`.

@@ -14,14 +14,19 @@ use Illuminate\Support\Facades\Gate;
 class PatientController extends Controller
 {
     /**
-     * List patients, optionally filtered by name, cédula or clinical record number (RF07).
+     * List patients (RF07): general search, per-column filters and sorting on the whole table.
      */
     public function index(IndexPatientRequest $request): AnonymousResourceCollection
     {
         $patients = Patient::query()
             ->when($request->validated('search'), fn ($query, string $search) => $query->search($search))
+            ->when($request->validated('numero_historia'), fn ($query, string $numero) => $query->whereLike('numero_historia', '%'.addcslashes($numero, '%_\\').'%'))
+            ->when($request->validated('cedula'), fn ($query, string $cedula) => $query->whereLike('cedula', '%'.addcslashes($cedula, '%_\\').'%'))
+            ->when($request->validated('estado_civil'), fn ($query, string $estadoCivil) => $query->where('estado_civil', $estadoCivil))
+            ->when($request->sortColumn(), fn ($query, string $column) => $query->orderBy($column, $request->sortDirection()))
             ->orderBy('apellidos')
             ->orderBy('nombres')
+            ->orderBy('id')
             ->paginate($request->validated('per_page', 15))
             ->withQueryString();
 

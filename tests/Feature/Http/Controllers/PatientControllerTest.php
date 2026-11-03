@@ -90,6 +90,55 @@ describe('index', function () {
 
         $this->getJson('/api/patients')->assertOk()->assertJsonCount(1, 'data');
     });
+
+    it('sorts by the requested column, descending with a leading minus', function (string $sort, array $expectedCedulas) {
+        Patient::factory()->create(['cedula' => '1312345679', 'apellidos' => 'Mero', 'fecha_nacimiento' => '1990-01-01', 'numero_historia' => 'HC-000002']);
+        Patient::factory()->create(['cedula' => '0912345675', 'apellidos' => 'Zambrano', 'fecha_nacimiento' => '2000-01-01', 'numero_historia' => 'HC-000003']);
+        Patient::factory()->create(['cedula' => '1712345675', 'apellidos' => 'Alava', 'fecha_nacimiento' => '1980-01-01', 'numero_historia' => 'HC-000001']);
+        Sanctum::actingAs($this->secretaria);
+
+        $response = $this->getJson('/api/patients?sort='.$sort)->assertOk();
+
+        expect($response->json('data.*.cedula'))->toBe($expectedCedulas);
+    })->with([
+        'cédula ascending' => ['cedula', ['0912345675', '1312345679', '1712345675']],
+        'cédula descending' => ['-cedula', ['1712345675', '1312345679', '0912345675']],
+        'surname descending' => ['-apellidos', ['0912345675', '1312345679', '1712345675']],
+        'birth date descending' => ['-fecha_nacimiento', ['0912345675', '1312345679', '1712345675']],
+        'clinical record number ascending' => ['numero_historia', ['1712345675', '1312345679', '0912345675']],
+    ]);
+
+    it('rejects a sort column that is not allowed', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients?sort=telefono')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sort');
+    });
+
+    it('filters by partial cédula, partial clinical record number and exact marital status', function (string $query) {
+        $match = Patient::factory()->create(['cedula' => '1312345679', 'numero_historia' => 'HC-000777', 'estado_civil' => 'casada', 'apellidos' => 'Pin']);
+        Patient::factory()->create(['cedula' => '0912345675', 'numero_historia' => 'HC-000001', 'estado_civil' => 'soltera', 'apellidos' => 'Pin']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients?'.$query)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id);
+    })->with([
+        'partial cédula' => 'cedula=13123',
+        'partial clinical record number' => 'numero_historia=hc-0007',
+        'marital status' => 'estado_civil=casada',
+        'combined with search' => 'search=pin&estado_civil=casada',
+    ]);
+
+    it('rejects an invalid marital status filter', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients?estado_civil=otra')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('estado_civil');
+    });
 });
 
 describe('store', function () {
