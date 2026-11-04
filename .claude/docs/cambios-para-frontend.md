@@ -12,7 +12,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: 422 de `POST/PUT /appointments` y `mensaje` de `GET /schedule/available-slots`.
   Los campos de datos (`fecha`, `fecha_inicio`, etc.) siguen en `YYYY-MM-DD`.
 - Qué debe hacer el frontend: nada obligatorio; mostrar los mensajes tal cual. Revisar si algún test o mock compara el texto.
-- Commit relacionado: pendiente (sin commit todavía).
+- Commit relacionado: backend `57725f7`.
 
 ## 2026-11-03 - Orden `sort` en `GET /appointments`
 **Estado:** Pendiente
@@ -24,7 +24,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `GET /appointments?...&sort=`.
 - Qué debe hacer el frontend: el listado `/appointments/list` debe enviar `sort=-fecha` por defecto y activar
   `enableSorting` solo en las columnas Fecha y Estado. El calendario no cambia.
-- Commit relacionado: pendiente (sin commit todavía).
+- Commit relacionado: backend `bd70815`.
 
 ## 2026-11-03 - Restaurar pacientes eliminados
 **Estado:** Pendiente
@@ -38,4 +38,22 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `POST /patients`, `POST /patients/{id}/restore`.
 - Qué debe hacer el frontend: en el alta, si el 422 trae `codigo === "paciente_eliminado"` y `patient_id`, ofrecer
   "Restaurar paciente" (con confirmación) y luego ir a su ficha. Sin `patient_id`, mostrar solo el mensaje.
+- Commit relacionado: backend `b3056b8`.
+
+## 2026-11-03 - Eliminar pacientes con citas pendientes → 409 y `deleted_at` en Patient
+**Estado:** Pendiente
+
+- Qué cambió:
+  - `DELETE /patients/{id}` responde 409 y no elimina si el paciente tiene citas `programada` pendientes
+    (días futuros y las de hoy cuya hora de fin no pasó, incluida la que está en curso).
+    Body: `{ "message": "...", "citas_pendientes": [ ...Appointment ] }`.
+  - `Patient` incluye `deleted_at` (`null` si está activo).
+  - `Appointment.patient` ya no llega `null` cuando el paciente fue eliminado: viene con `deleted_at` ≠ `null`.
+- Endpoints o datos afectados: `DELETE /patients/{id}`; todo lo que devuelve `Patient` o `Appointment`.
+- Qué debe hacer el frontend:
+  - Al eliminar, manejar el 409: mostrar el mensaje y la lista `citas_pendientes` (fecha, hora) con un enlace a la agenda.
+  - En agenda, listado y detalle de citas, marcar al paciente como "Eliminado" cuando `patient.deleted_at` no es `null`
+    (y no ofrecer enlace a su ficha, que da 404).
+  - Ajustar el tipo `Patient` (`deleted_at: string | null`).
 - Commit relacionado: pendiente (sin commit todavía).
+

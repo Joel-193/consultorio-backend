@@ -325,6 +325,53 @@ describe('destroy', function () {
         $this->assertNotSoftDeleted($history);
     });
 
+    it('returns 409 with the pending appointments when the patient has scheduled appointments ahead', function () {
+        $this->travelTo('2026-11-03 10:10');
+        $patient = Patient::factory()->create();
+        $inProgress = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        $laterToday = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '16:00']);
+        $tomorrow = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $response = $this->deleteJson("/api/patients/{$patient->id}")
+            ->assertConflict()
+            ->assertJsonPath('message', 'El paciente tiene citas programadas pendientes. Cancélelas antes de eliminarlo.');
+
+        expect($response->json('citas_pendientes.*.id'))->toBe([$inProgress->id, $laterToday->id, $tomorrow->id]);
+        $this->assertNotSoftDeleted($patient);
+    });
+
+    it('deletes the patient when the remaining appointments are finished, cancelled or already attended', function () {
+        $this->travelTo('2026-11-03 10:10');
+        $patient = Patient::factory()->create();
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '09:30']);
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-02', 'hora' => '16:00']);
+        Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->deleteJson("/api/patients/{$patient->id}")->assertNoContent();
+
+        $this->assertSoftDeleted($patient);
+    });
+
+    it('identifies a deleted patient in its past appointments', function () {
+        $this->travelTo('2026-11-03 10:10');
+        $patient = Patient::factory()->create();
+        $appointment = Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/appointments/{$appointment->id}")->assertJsonPath('data.patient.deleted_at', null);
+
+        $this->deleteJson("/api/patients/{$patient->id}")->assertNoContent();
+
+        $this->getJson("/api/appointments/{$appointment->id}")
+            ->assertOk()
+            ->assertJsonPath('data.patient.id', $patient->id)
+            ->assertJsonPath('data.patient.deleted_at', fn (?string $deletedAt) => $deletedAt !== null);
+        $this->getJson('/api/appointments')->assertJsonPath('data.0.patient.id', $patient->id);
+    });
+
     it('returns 403 when the physician deletes a patient', function () {
         $patient = Patient::factory()->create();
         Sanctum::actingAs(User::factory()->medico()->create());

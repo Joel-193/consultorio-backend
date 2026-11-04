@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -120,9 +120,11 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
   "nombres": "María", "apellidos": "Pérez López", "nombre_completo": "María Pérez López",
   "fecha_nacimiento": "1990-05-12", "edad": 36,
   "telefono": "0991234567", "email": null, "direccion": null, "ocupacion": null,
-  "estado_civil": "casada", "created_at": "...", "updated_at": "..."
+  "estado_civil": "casada", "created_at": "...", "updated_at": "...", "deleted_at": null
 }
 ```
+`deleted_at` distinto de `null` = paciente eliminado. Solo puede aparecer así dentro de una cita (`Appointment.patient`)
+o al restaurar; los listados y la ficha de pacientes nunca devuelven eliminados.
 
 | Método | Ruta | Notas |
 |---|---|---|
@@ -130,7 +132,7 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
 | POST | `/patients` | Ver campos abajo |
 | GET | `/patients/{id}` | Ficha |
 | PUT | `/patients/{id}` | Mismos campos, todos opcionales |
-| DELETE | `/patients/{id}` | Soft delete → 204 |
+| DELETE | `/patients/{id}` | Soft delete → 204. **409** si tiene citas programadas pendientes (ver abajo) |
 | POST | `/patients/{id}/restore` | Solo secretaria. Restaura un paciente eliminado → 200 `{ "data": Patient }`. Si no está eliminado → **409** |
 
 Listado (`GET /patients`), todo se aplica en el servidor sobre todos los registros y se combina:
@@ -153,6 +155,13 @@ un código distinguible y, si el usuario puede restaurarlo, el id para llamar a 
 ```
 `patient_id` se omite si el usuario no tiene permiso de restaurar. Restaurar conserva el n.º de historia y la historia
 clínica; las citas del paciente **no se modifican** al eliminar ni al restaurar.
+
+Eliminar con citas pendientes: si el paciente tiene citas `programada` que aún no terminan (días futuros y las de hoy
+cuya hora de fin no ha pasado, incluida la que está en curso), `DELETE` responde 409 y no elimina:
+```json
+{ "message": "El paciente tiene citas programadas pendientes. Cancélelas antes de eliminarlo.", "citas_pendientes": [ ...Appointment ] }
+```
+Las citas pasadas, atendidas, canceladas o de no asistencia no impiden eliminar.
 
 Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*`, `fecha_nacimiento*` (≤ hoy),
 `numero_historia` (opcional, único; si se omite se genera `HC-000001`), `telefono`, `email`, `direccion`, `ocupacion`, `estado_civil`.
@@ -182,7 +191,7 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
   "created_at": "...", "updated_at": "..."
 }
 ```
-`registrado_por` solo aparece en `GET /appointments/{id}`. Cada cita dura `duracion_cita` minutos (30).
+`registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`). Cada cita dura `duracion_cita` minutos (30).
 
 | Método | Ruta | Notas |
 |---|---|---|

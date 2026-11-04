@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IndexPatientRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\UpdatePatientRequest;
+use App\Http\Resources\AppointmentResource;
 use App\Http\Resources\PatientResource;
 use App\Models\Patient;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -62,11 +64,21 @@ class PatientController extends Controller
     }
 
     /**
-     * Soft delete the patient; clinical records are kept.
+     * Soft delete the patient; clinical records are kept. A patient with pending
+     * appointments cannot be deleted until they are cancelled or rescheduled.
      */
-    public function destroy(Patient $patient): Response
+    public function destroy(Patient $patient): Response|JsonResponse
     {
         Gate::authorize('delete', $patient);
+
+        $pendingAppointments = $patient->appointments()->pending()->orderBy('fecha')->orderBy('hora')->get();
+
+        if ($pendingAppointments->isNotEmpty()) {
+            return response()->json([
+                'message' => 'El paciente tiene citas programadas pendientes. Cancélelas antes de eliminarlo.',
+                'citas_pendientes' => AppointmentResource::collection($pendingAppointments),
+            ], 409);
+        }
 
         $patient->delete();
 
