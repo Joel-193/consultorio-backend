@@ -1,0 +1,28 @@
+meta {
+  name: Listar consultas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/consultations?patient_id={{patientId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  patient_id: {{patientId}}
+  ~from: {{date}}
+  ~to: {{dateTo}}
+  ~per_page: 15
+}
+
+tests {
+  test("responde 200 con la lista paginada", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo médico. Paginado, más recientes primero (fecha e id descendentes). Filtros opcionales: `patient_id`, `from`/`to`.
+}

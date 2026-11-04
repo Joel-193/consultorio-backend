@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -62,6 +62,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Usuarios | CRUD | — | — |
 | Pacientes (datos básicos) | — | ver | CRUD |
 | Historia clínica | — | ver y editar | — (403) |
+| Consultas | — | ver y crear; editar solo las propias | — (403) |
 | Citas: listar, ver, agenda | — | ver | ver |
 | Citas: crear, reprogramar | — | — | sí |
 | Citas: cambiar estado | — | sí | sí |
@@ -170,8 +171,8 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/patients/{id}/history` | Si aún no existe, devuelve una vacía (`id: null`) |
-| PUT | `/patients/{id}/history` | Crea o actualiza; todos los campos opcionales |
+| GET | `/patients/{id}/history` | Si aún no existe, devuelve una vacía (`id: null`). También para pacientes eliminados |
+| PUT | `/patients/{id}/history` | Crea o actualiza; todos los campos opcionales. Cada cambio queda en la auditoría. 404 si el paciente está eliminado |
 
 **MedicalHistory**: `id, patient_id, menarquia (int 8–20), ciclos (texto), gestas, partos, abortos, cesareas (int 0–30), fum (fecha ≤ hoy), metodo_anticonceptivo, ultimo_pap (fecha ≤ hoy), alergias, antecedentes_patologicos, antecedentes_familiares, created_at, updated_at`
 
@@ -274,7 +275,53 @@ POST y PUT devuelven además las citas programadas que quedaron dentro del bloqu
 
 ---
 
+## Consultas (solo médico)
+
+**Consultation**:
+```json
+{
+  "id": 5, "fecha": "2026-11-03",
+  "motivo": "Flujo vaginal", "examen_fisico": null, "diagnostico": "Vaginitis", "cie10": "N76.0",
+  "tratamiento": "Óvulos por 7 días", "indicaciones": null,
+  "appointment_id": 10,
+  "patient": { "id": 1, "nombre_completo": "María Pérez López", "numero_historia": "HC-000001", "deleted_at": null },
+  "medico": { "id": 2, "nombre": "..." },
+  "created_at": "...", "updated_at": "..."
+}
+```
+`patient` siempre viene, aunque el paciente esté eliminado (`deleted_at` ≠ `null`).
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/patients/{id}/consultations?per_page=` | Historial del paciente (RF12). Paginado. También para pacientes eliminados |
+| GET | `/consultations?patient_id=&from=&to=&per_page=` | Paginado. Filtros opcionales |
+| POST | `/consultations` | Nueva atención → 201. Ver campos y reglas abajo |
+| GET | `/consultations/{id}` | Detalle |
+| PUT | `/consultations/{id}` | Corrección, **solo el médico autor** (otro usuario → 403) |
+
+Orden de los listados: fecha descendente e id descendente (más recientes primero, paginación estable).
+No hay DELETE: las consultas no se borran, se corrigen con PUT.
+
+Pacientes eliminados: el médico sigue leyendo su historial y el autor puede corregir sus consultas, pero no se
+registran consultas nuevas (422 en `errors.patient_id`).
+
+Campos de `POST`: `patient_id*` (paciente activo), `motivo*`, `diagnostico*`, `examen_fisico`, `cie10`,
+`tratamiento`, `indicaciones`, `appointment_id`, `fecha` (`YYYY-MM-DD`, no futura; por defecto hoy).
+El médico es el usuario autenticado. `cie10`: con o sin decimal (`N76`, `N76.0`); se guarda en mayúsculas.
+
+Con `appointment_id` (422 en `errors.appointment_id` o `errors.fecha` si no se cumple):
+- La cita debe ser del mismo paciente, estar `programada` o `atendida`, no ser de una fecha futura y no tener ya una consulta.
+- `fecha` se toma de la cita; si se envía y no coincide → 422.
+- Si la cita estaba `programada`, pasa a `atendida` en la misma operación.
+- Si dos peticiones vinculan la misma cita a la vez, una recibe 422 "Esta cita ya tiene una consulta registrada.".
+
+`PUT`: solo `motivo`, `examen_fisico`, `diagnostico`, `cie10`, `tratamiento`, `indicaciones` (opcionales; `motivo` y
+`diagnostico` no pueden quedar vacíos). Paciente, cita y fecha no cambian. Cada corrección queda en la auditoría
+(quién, cuándo, valores anteriores y nuevos); por ahora no hay endpoint para consultarla.
+
+---
+
 ## Pendientes (aún no existen en el backend)
 
-Consultas, embarazos y controles prenatales, servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
+Embarazos y controles prenatales, servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
 Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.

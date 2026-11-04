@@ -1,0 +1,41 @@
+meta {
+  name: Crear consulta
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/consultations
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patient_id": "{{patientId}}",
+    "motivo": "Flujo vaginal",
+    "examen_fisico": "Abdomen blando, depresible",
+    "diagnostico": "Vaginitis",
+    "cie10": "N76.0",
+    "tratamiento": "Óvulos por 7 días",
+    "indicaciones": "Control en 15 días"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("consultationId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y guarda consultationId", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Solo médico. `fecha` opcional (hoy por defecto, no futura). Para vincular una cita agregue `"appointment_id": "{{appointmentId}}"`:
+  debe ser del paciente, programada o atendida, de hoy o antes y sin consulta; si estaba programada pasa a atendida.
+  Con cita, `fecha` se toma de la cita (si se envía y no coincide → 422).
+}

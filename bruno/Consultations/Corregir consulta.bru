@@ -1,0 +1,29 @@
+meta {
+  name: Corregir consulta
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/consultations/{{consultationId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "diagnostico": "Vaginosis bacteriana",
+    "cie10": "N76.0"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo el médico autor (otro usuario → 403). Campos clínicos opcionales; paciente, cita y fecha no se cambian.
+  Cada corrección queda en la auditoría con quién, cuándo y los valores anteriores y nuevos. No hay DELETE.
+}

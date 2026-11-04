@@ -33,11 +33,13 @@ class Consultation extends Model
     }
 
     /**
+     * Get the patient, even if it was soft deleted, so its consultations keep showing who was attended.
+     *
      * @return BelongsTo<Patient, $this>
      */
     public function patient(): BelongsTo
     {
-        return $this->belongsTo(Patient::class);
+        return $this->belongsTo(Patient::class)->withTrashed();
     }
 
     /**

@@ -103,7 +103,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-10-28 (actualizado con citas, horario y días no laborables).
+Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínicos y restauración de pacientes).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -115,13 +115,14 @@ Revisado el 2026-10-28 (actualizado con citas, horario y días no laborables).
 - [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (ilike por palabra en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
 - [x] Citas / agenda (RF14–RF18): crear, reprogramar, filtrar y cambiar estado (programada → atendida | no_asistio | cancelada); `GET /appointments/agenda`. Rechazo con mensaje en español de fechas pasadas, días sin atención, días u horas bloqueados, horas fuera de turno y horarios ocupados; índice único parcial evita dobles reservas simultáneas. Secretaria agenda; médico lee y marca estado; admin sin acceso
 - [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
-- [ ] Consultas, embarazos y controles prenatales
+- [x] Consultas (RF10–RF13): `apiResource consultations` sin `destroy` + `GET /patients/{id}/consultations`. Solo médico; edita solo el autor y cada corrección queda en `audit_logs` (misma transacción). Vincular una cita programada la marca atendida; CIE-10 opcional con o sin decimal
+- [ ] Embarazos y controles prenatales
 - [ ] Pagos + recibo PDF + cierre de caja
 - [ ] Reportes + dashboard
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 195 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments y Schedule. Falta: consultas, embarazos, pagos, reportes
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 277 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 

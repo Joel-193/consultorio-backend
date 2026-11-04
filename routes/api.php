@@ -4,6 +4,7 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailableSlotController;
 use App\Http\Controllers\BusinessHourController;
+use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ScheduleBlockController;
@@ -20,8 +21,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('patients', PatientController::class);
     Route::post('/patients/{patient}/restore', [PatientController::class, 'restore'])->withTrashed()->name('patients.restore');
-    Route::get('/patients/{patient}/history', [MedicalHistoryController::class, 'show'])->name('patients.history.show');
+    Route::get('/patients/{patient}/history', [MedicalHistoryController::class, 'show'])->withTrashed()->name('patients.history.show');
     Route::put('/patients/{patient}/history', [MedicalHistoryController::class, 'update'])->name('patients.history.update');
+    Route::get('/patients/{patient}/consultations', [ConsultationController::class, 'forPatient'])->withTrashed()->name('patients.consultations');
+
+    Route::apiResource('consultations', ConsultationController::class)->except('destroy');
 
     Route::get('/appointments/agenda', [AppointmentController::class, 'agenda'])->name('appointments.agenda');
     Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus'])->name('appointments.status');

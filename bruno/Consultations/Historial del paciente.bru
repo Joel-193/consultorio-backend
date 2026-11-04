@@ -1,0 +1,21 @@
+meta {
+  name: Historial del paciente
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/patients/{{patientId}}/consultations
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con las consultas del paciente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo médico (RF12). Paginado, más recientes primero. Funciona también si el paciente fue eliminado.
+}

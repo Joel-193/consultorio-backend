@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateMedicalHistoryRequest;
 use App\Http\Resources\MedicalHistoryResource;
+use App\Models\AuditLog;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +13,8 @@ class MedicalHistoryController extends Controller
 {
     /**
      * Display the patient's gyneco-obstetric history (RF09). A patient without
-     * a history yet gets an empty one.
+     * a history yet gets an empty one. Deleted patients can still be read,
+     * since their clinical records are kept; only active ones can be edited.
      */
     public function show(Patient $patient): MedicalHistoryResource
     {
@@ -24,12 +26,15 @@ class MedicalHistoryController extends Controller
     }
 
     /**
-     * Create or update the patient's gyneco-obstetric history (RF09).
+     * Create or update the patient's gyneco-obstetric history (RF09). Every
+     * change is recorded in the audit log in the same transaction.
      */
     public function update(UpdateMedicalHistoryRequest $request, Patient $patient): MedicalHistoryResource
     {
         $history = $this->historyOf($patient);
-        $history->fill($request->validated())->save();
+        $history->fill($request->validated());
+
+        AuditLog::saveAudited($history, $request);
 
         return new MedicalHistoryResource($history);
     }

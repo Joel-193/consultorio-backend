@@ -55,5 +55,32 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - En agenda, listado y detalle de citas, marcar al paciente como "Eliminado" cuando `patient.deleted_at` no es `null`
     (y no ofrecer enlace a su ficha, que da 404).
   - Ajustar el tipo `Patient` (`deleted_at: string | null`).
-- Commit relacionado: pendiente (sin commit todavía).
+- Commit relacionado: backend `c07afe1`.
+
+## 2026-11-03 - Módulo Consultas (RF10–RF13)
+**Estado:** Pendiente
+
+- Qué cambió: nuevo módulo de consultas, solo para el médico. Contrato completo en `API.md` → "Consultas".
+- Endpoints o datos afectados:
+  - `GET /patients/{id}/consultations` (historial, paginado, más recientes primero).
+  - `GET /consultations?patient_id=&from=&to=&per_page=`, `GET /consultations/{id}`.
+  - `POST /consultations`: `patient_id*`, `motivo*`, `diagnostico*`, `examen_fisico`, `cie10`, `tratamiento`,
+    `indicaciones`, `appointment_id`, `fecha`.
+  - `PUT /consultations/{id}`: solo el médico autor; solo campos clínicos. Sin DELETE.
+  - Vincular una cita `programada` la marca `atendida`; citas futuras, canceladas, no asistió, de otro paciente,
+    con consulta o con otra fecha → 422.
+  - Pacientes eliminados: el médico sigue viendo su historial (`GET /patients/{id}/consultations` responde 200)
+    y el autor puede corregir sus consultas; crear consultas nuevas para ellos → 422.
+  - Historia clínica de pacientes eliminados: `GET /patients/{id}/history` responde 200 al médico (la secretaria sigue
+    con 403); `PUT /patients/{id}/history` sigue respondiendo 404.
+  - `PUT /patients/{id}/history` y `PUT /consultations/{id}` registran cada cambio en la auditoría (sin cambios en la respuesta).
+- Qué debe hacer el frontend:
+  - En la ficha del paciente (médico): pestaña o sección "Consultas" con el historial y "Nueva consulta".
+  - Desde el detalle de una cita de hoy o pasada: "Registrar consulta" enviando `appointment_id`; luego refrescar
+    la agenda (la cita pasa a `atendida`).
+  - Mostrar "Editar" solo si `consultation.medico.id === user.id`.
+  - Ocultar todo el módulo a secretaria y admin (403).
+  - Para un paciente eliminado (por ejemplo, abierto desde una cita), mostrar su historia clínica y su historial de
+    consultas en solo lectura: sin "Editar historia" ni "Nueva consulta".
+- Commit relacionado: pendiente (sin commit todavía; esperando confirmación del usuario).
 

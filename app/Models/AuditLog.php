@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'user_id', 'accion', 'auditable_type', 'auditable_id',
@@ -50,5 +52,40 @@ class AuditLog extends Model
     public function auditable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Save the model's pending changes and record them in one transaction:
+     * who made them, when, and the previous and new value of each changed
+     * field (serialized with the model's casts). An existing model without
+     * changes is neither saved nor recorded.
+     */
+    public static function saveAudited(Model $model, Request $request): void
+    {
+        if ($model->exists && ! $model->isDirty()) {
+            return;
+        }
+
+        $changedFields = array_flip(array_keys($model->getDirty()));
+        $isNew = ! $model->exists;
+        $previousValues = $isNew ? null : array_intersect_key(
+            $model->newInstance([], true)->setRawAttributes($model->getRawOriginal(), true)->attributesToArray(),
+            $changedFields,
+        );
+
+        DB::transaction(function () use ($model, $request, $changedFields, $isNew, $previousValues): void {
+            $model->save();
+
+            static::create([
+                'user_id' => $request->user()?->id,
+                'accion' => $isNew ? 'crear' : 'actualizar',
+                'auditable_type' => $model->getMorphClass(),
+                'auditable_id' => $model->getKey(),
+                'valores_anteriores' => $previousValues,
+                'valores_nuevos' => array_intersect_key($model->attributesToArray(), $changedFields),
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        });
     }
 }

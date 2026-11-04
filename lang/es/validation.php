@@ -210,6 +210,12 @@ return [
         'antecedentes_patologicos' => 'antecedentes patológicos',
         'antecedentes_familiares' => 'antecedentes familiares',
         'search' => 'búsqueda',
+        'motivo' => 'motivo',
+        'examen_fisico' => 'examen físico',
+        'diagnostico' => 'diagnóstico',
+        'cie10' => 'CIE-10',
+        'tratamiento' => 'tratamiento',
+        'indicaciones' => 'indicaciones',
     ],
 
 ];
