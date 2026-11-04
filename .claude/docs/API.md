@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (verificar cédula, ficha de pacientes eliminados para el médico, `consultation_id` en citas; consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -124,14 +124,15 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
   "estado_civil": "casada", "created_at": "...", "updated_at": "...", "deleted_at": null
 }
 ```
-`deleted_at` distinto de `null` = paciente eliminado. Solo puede aparecer así dentro de una cita (`Appointment.patient`)
-o al restaurar; los listados y la ficha de pacientes nunca devuelven eliminados.
+`deleted_at` distinto de `null` = paciente eliminado. Solo puede aparecer así dentro de una cita (`Appointment.patient`),
+al restaurar o en la ficha (`GET /patients/{id}`) **cuando quien consulta es médico**. Los listados nunca devuelven eliminados.
 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/patients?search=&numero_historia=&cedula=&estado_civil=&sort=&per_page=` | Paginado. Ver filtros y orden abajo |
 | POST | `/patients` | Ver campos abajo |
-| GET | `/patients/{id}` | Ficha |
+| GET | `/patients/check-cedula?cedula=` | Solo secretaria. ¿La cédula está libre? Ver abajo |
+| GET | `/patients/{id}` | Ficha. Paciente eliminado: médico → 200 con `deleted_at` ≠ `null`; secretaria y admin → 404 |
 | PUT | `/patients/{id}` | Mismos campos, todos opcionales |
 | DELETE | `/patients/{id}` | Soft delete → 204. **409** si tiene citas programadas pendientes (ver abajo) |
 | POST | `/patients/{id}/restore` | Solo secretaria. Restaura un paciente eliminado → 200 `{ "data": Patient }`. Si no está eliminado → **409** |
@@ -154,7 +155,18 @@ un código distinguible y, si el usuario puede restaurarlo, el id para llamar a 
   "errors": { "cedula": ["Esta cédula pertenece a un paciente eliminado."] }
 }
 ```
-`patient_id` se omite si el usuario no tiene permiso de restaurar. Restaurar conserva el n.º de historia y la historia
+`patient_id` se omite si el usuario no tiene permiso de restaurar.
+
+Verificar antes del alta — `GET /patients/check-cedula?cedula=1312345679` (solo secretaria; médico/admin → 403):
+```json
+{ "data": { "estado": "disponible" } }
+{ "data": { "estado": "activo" } }
+{ "data": { "estado": "eliminado", "patient_id": 12 } }
+```
+- No devuelve datos personales; `patient_id` solo cuando `estado` = `eliminado` (para `POST /patients/{id}/restore`).
+- Cédula ausente o inválida → 422 en `errors.cedula` (mismas reglas que el alta).
+- Límite: 30 solicitudes por minuto por usuario → 429.
+- `POST /patients` mantiene todas sus validaciones (incluido el 422 `paciente_eliminado`) como respaldo. Restaurar conserva el n.º de historia y la historia
 clínica; las citas del paciente **no se modifican** al eliminar ni al restaurar.
 
 Eliminar con citas pendientes: si el paciente tiene citas `programada` que aún no terminan (días futuros y las de hoy
@@ -189,9 +201,13 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
   "motivo": "Control", "estado": "programada", "observaciones": null,
   "patient": { ...Patient },
   "registrado_por": { "id": 3, "nombre": "..." },
+  "consultation_id": 7,
   "created_at": "...", "updated_at": "..."
 }
 ```
+`consultation_id` (`number | null`): id de la consulta registrada para la cita (`null` si no tiene). **Solo para el
+médico**, en `GET /appointments`, `GET /appointments/{id}`, `GET /appointments/agenda` y `PATCH /appointments/{id}/status`;
+para secretaria se omite el campo (igual que en las demás respuestas que incluyen citas).
 `registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`). Cada cita dura `duracion_cita` minutos (30).
 
 | Método | Ruta | Notas |

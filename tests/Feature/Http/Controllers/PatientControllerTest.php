@@ -278,6 +278,135 @@ describe('show', function () {
 
         $this->getJson("/api/patients/{$patient->id}")->assertNotFound();
     });
+
+    it('returns a soft deleted patient to the physician with its deletion date', function () {
+        $patient = Patient::factory()->create(['numero_historia' => 'HC-000123']);
+        $patient->delete();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson("/api/patients/{$patient->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $patient->id)
+            ->assertJsonPath('data.numero_historia', 'HC-000123')
+            ->assertJsonPath('data.deleted_at', fn (?string $deletedAt) => $deletedAt !== null);
+    });
+
+    it('returns an active patient to the physician with a null deletion date', function () {
+        $patient = Patient::factory()->create();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson("/api/patients/{$patient->id}")
+            ->assertOk()
+            ->assertJsonPath('data.deleted_at', null);
+    });
+
+    it('keeps returning 404 to the administrator for a soft deleted patient and 403 for an active one', function () {
+        $active = Patient::factory()->create();
+        $deleted = Patient::factory()->create();
+        $deleted->delete();
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson("/api/patients/{$deleted->id}")->assertNotFound();
+        $this->getJson("/api/patients/{$active->id}")->assertForbidden();
+    });
+
+    it('returns 404 to the physician when the patient does not exist', function () {
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson('/api/patients/999999')->assertNotFound();
+    });
+
+    it('does not list soft deleted patients to the physician', function () {
+        $active = Patient::factory()->create();
+        Patient::factory()->create()->delete();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson('/api/patients')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $active->id);
+    });
+
+    it('still returns 404 when editing or deleting a soft deleted patient', function () {
+        $patient = Patient::factory()->create();
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->putJson("/api/patients/{$patient->id}", ['nombres' => 'Ana'])->assertNotFound();
+        $this->deleteJson("/api/patients/{$patient->id}")->assertNotFound();
+    });
+});
+
+describe('checkCedula', function () {
+    it('reports a cédula nobody holds as available', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')
+            ->assertOk()
+            ->assertExactJson(['data' => ['estado' => 'disponible']]);
+    });
+
+    it('reports a cédula of an active patient without any personal data', function () {
+        Patient::factory()->create(['cedula' => '1312345679']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')
+            ->assertOk()
+            ->assertExactJson(['data' => ['estado' => 'activo']]);
+    });
+
+    it('reports a cédula of a deleted patient with only the id to restore it', function () {
+        $patient = Patient::factory()->create(['cedula' => '1312345679']);
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')
+            ->assertOk()
+            ->assertExactJson(['data' => ['estado' => 'eliminado', 'patient_id' => $patient->id]]);
+    });
+
+    it('returns 422 with a spanish message for a missing or invalid cédula', function (string $query, string $message) {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/patients/check-cedula{$query}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cedula' => $message]);
+    })->with([
+        'missing' => ['', 'El campo cédula es obligatorio.'],
+        'not ten digits' => ['?cedula=13123', 'El campo cédula debe tener 10 dígitos numéricos.'],
+        'bad check digit' => ['?cedula=1312345678', 'cédula'],
+    ]);
+
+    it('returns 403 to the physician and the administrator', function (string $role) {
+        Sanctum::actingAs(User::factory()->{$role}()->create());
+
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')->assertForbidden();
+    })->with(['medico', 'admin']);
+
+    it('returns 401 when no token is provided', function () {
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')->assertUnauthorized();
+    });
+
+    it('returns 429 after thirty checks in one minute', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        foreach (range(1, 30) as $attempt) {
+            $this->getJson('/api/patients/check-cedula?cedula=1312345679')->assertOk();
+        }
+
+        $this->getJson('/api/patients/check-cedula?cedula=1312345679')->assertTooManyRequests();
+    });
+
+    it('leaves the deleted-patient 422 of the registration unchanged', function () {
+        $patient = Patient::factory()->create(['cedula' => '1312345679']);
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload())
+            ->assertUnprocessable()
+            ->assertJsonPath('codigo', 'paciente_eliminado')
+            ->assertJsonPath('patient_id', $patient->id);
+    });
 });
 
 describe('update', function () {

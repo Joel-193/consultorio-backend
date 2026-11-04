@@ -103,7 +103,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínicos y restauración de pacientes).
+Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínicos, restauración de pacientes, verificación de cédula y `consultation_id` en citas).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -122,7 +122,7 @@ Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínic
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 277 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 301 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 

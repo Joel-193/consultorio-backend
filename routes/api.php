@@ -19,7 +19,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('users', UserController::class);
 
-    Route::apiResource('patients', PatientController::class);
+    Route::get('/patients/check-cedula', [PatientController::class, 'checkCedula'])->middleware('throttle:check-cedula')->name('patients.check-cedula');
+    Route::apiResource('patients', PatientController::class)->withTrashed(['show']);
     Route::post('/patients/{patient}/restore', [PatientController::class, 'restore'])->withTrashed()->name('patients.restore');
     Route::get('/patients/{patient}/history', [MedicalHistoryController::class, 'show'])->withTrashed()->name('patients.history.show');
     Route::put('/patients/{patient}/history', [MedicalHistoryController::class, 'update'])->name('patients.history.update');

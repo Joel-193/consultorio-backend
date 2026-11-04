@@ -3,6 +3,7 @@
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
+use App\Models\Consultation;
 use App\Models\Patient;
 use App\Models\ScheduleBlock;
 use App\Models\User;
@@ -303,6 +304,84 @@ describe('updateStatus', function () {
 
         expect($appointment->fresh()->estado)->toBe(AppointmentStatus::Programada);
     });
+});
+
+describe('consultation_id', function () {
+    it('tells the physician which appointments already have a consultation', function (string $endpoint, string $path) {
+        $this->travelTo('2026-11-03 12:00');
+        $attended = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        $consultation = Consultation::factory()->for($this->patient)->create(['appointment_id' => $attended->id, 'fecha' => '2026-11-03']);
+        Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson($endpoint)
+            ->assertOk()
+            ->assertJsonPath("{$path}.0.consultation_id", $consultation->id)
+            ->assertJsonPath("{$path}.1.consultation_id", null);
+    })->with([
+        'index' => ['/api/appointments', 'data'],
+        'agenda' => ['/api/appointments/agenda?from=2026-11-02&to=2026-11-08', 'data.citas'],
+    ]);
+
+    it('includes the consultation id in the appointment detail and after a status change for the physician', function () {
+        $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '07:00']);
+        $consultation = Consultation::factory()->for($this->patient)->create(['appointment_id' => $appointment->id, 'fecha' => '2026-11-02']);
+        $today = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-02', 'hora' => '09:00']);
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson("/api/appointments/{$appointment->id}")
+            ->assertOk()
+            ->assertJsonPath('data.consultation_id', $consultation->id);
+
+        $this->patchJson("/api/appointments/{$today->id}/status", ['estado' => 'no_asistio'])
+            ->assertOk()
+            ->assertJsonPath('data.consultation_id', null);
+    });
+
+    it('ignores a consultation that was soft deleted', function () {
+        $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '07:00']);
+        Consultation::factory()->for($this->patient)->create(['appointment_id' => $appointment->id])->delete();
+        Sanctum::actingAs(User::factory()->medico()->create());
+
+        $this->getJson("/api/appointments/{$appointment->id}")->assertOk()->assertJsonPath('data.consultation_id', null);
+    });
+
+    it('omits the field for the secretary in every appointment endpoint', function () {
+        $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '07:00']);
+        Consultation::factory()->for($this->patient)->create(['appointment_id' => $appointment->id]);
+        $future = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/appointments')->assertOk()->assertJsonMissingPath('data.0.consultation_id');
+        $this->getJson('/api/appointments/agenda?from=2026-11-02&to=2026-11-08')->assertOk()->assertJsonMissingPath('data.citas.0.consultation_id');
+        $this->getJson("/api/appointments/{$appointment->id}")->assertOk()->assertJsonMissingPath('data.consultation_id');
+        $this->patchJson("/api/appointments/{$future->id}/status", ['estado' => 'cancelada'])->assertOk()->assertJsonMissingPath('data.consultation_id');
+    });
+
+    it('loads the consultations with a fixed number of queries', function (string $endpoint) {
+        Sanctum::actingAs(User::factory()->medico()->create());
+        $countQueries = function () use ($endpoint): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson($endpoint)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        $attended = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '07:00']);
+        Consultation::factory()->for($this->patient)->create(['appointment_id' => $attended->id]);
+        $queriesWithOne = $countQueries();
+
+        foreach (['09:00', '09:30', '10:00'] as $hora) {
+            $appointment = Appointment::factory()->atendida()->create(['fecha' => '2026-11-02', 'hora' => $hora]);
+            Consultation::factory()->for($appointment->patient)->create(['appointment_id' => $appointment->id]);
+        }
+
+        expect($countQueries())->toBe($queriesWithOne);
+    })->with([
+        'index' => '/api/appointments',
+        'agenda' => '/api/appointments/agenda?from=2026-11-02&to=2026-11-08',
+    ]);
 });
 
 it('does not expose a delete endpoint: appointments are cancelled', function () {

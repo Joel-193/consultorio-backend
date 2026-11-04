@@ -4,7 +4,7 @@ Cambios ya hechos en el backend que afectan al frontend.
 Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backend. Referencia oficial: `API.md`.
 
 ## 2026-11-03 - Fechas `dd/MM/yyyy` en los mensajes de la agenda
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-03, commit frontend `8ba28f5`)
 
 - Qué cambió: los mensajes de `AgendaService` (horario ocupado, fuera de turno, día bloqueado) muestran la fecha
   como `dd/MM/yyyy` mediante un único helper `AgendaService::formatDate()`.
@@ -15,7 +15,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `57725f7`.
 
 ## 2026-11-03 - Orden `sort` en `GET /appointments`
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-03, commit frontend `8ba28f5`)
 
 - Qué cambió: `GET /appointments` acepta `sort` ∈ `fecha`, `-fecha`, `estado`, `-estado`; otro valor → 422 en `errors.sort`.
   Sin `sort` el orden sigue siendo fecha, hora e id ascendentes. Desempate por hora e id (paginación estable).
@@ -27,7 +27,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `bd70815`.
 
 ## 2026-11-03 - Restaurar pacientes eliminados
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-03, commit frontend `8ba28f5`)
 
 - Qué cambió:
   - Nuevo `POST /patients/{id}/restore` (solo secretaria): 200 con el paciente; 409 si no está eliminado; 403 médico/admin.
@@ -41,7 +41,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `b3056b8`.
 
 ## 2026-11-03 - Eliminar pacientes con citas pendientes → 409 y `deleted_at` en Patient
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-03, commit frontend `8ba28f5`)
 
 - Qué cambió:
   - `DELETE /patients/{id}` responde 409 y no elimina si el paciente tiene citas `programada` pendientes
@@ -84,3 +84,37 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
     consultas en solo lectura: sin "Editar historia" ni "Nueva consulta".
 - Commit relacionado: backend `08a8cf6`.
 
+
+## 2026-11-03 - Verificar la cédula antes del alta (`GET /patients/check-cedula`)
+**Estado:** Pendiente
+
+- Qué cambió: nuevo endpoint solo para secretaria que indica si una cédula está libre, sin datos personales.
+- Endpoints o datos afectados:
+  - `GET /patients/check-cedula?cedula=` → `{ "data": { "estado": "disponible" | "activo" | "eliminado", "patient_id"?: number } }`;
+    `patient_id` solo si `estado` = `eliminado`.
+  - Cédula ausente o inválida → 422 en `errors.cedula`; médico/admin → 403; más de 30 por minuto → 429.
+  - `POST /patients` no cambia (el 422 `paciente_eliminado` sigue como respaldo).
+- Qué debe hacer el frontend: al salir del campo cédula (con formato válido), consultar el endpoint y mostrar
+  "Ya registrada" (`activo`) o "Paciente eliminado — Restaurar" (`eliminado`, con `POST /patients/{patient_id}/restore`).
+  Ignorar 429 en silencio (el alta sigue validando).
+- Commit relacionado: backend pendiente.
+
+## 2026-11-03 - Ficha de pacientes eliminados para el médico
+**Estado:** Pendiente
+
+- Qué cambió: `GET /patients/{id}` devuelve al paciente eliminado (200, `deleted_at` ≠ `null`) solo al médico.
+- Endpoints o datos afectados: `GET /patients/{id}`. Secretaria → 404 y admin → 404 para eliminados (como antes).
+  `GET /patients` sigue sin listar eliminados; `PUT`/`DELETE /patients/{id}` y `PUT /patients/{id}/history` siguen con 404.
+- Qué debe hacer el frontend: mostrar "Ver ficha del paciente" en las citas de pacientes eliminados solo al médico;
+  en la ficha, si `deleted_at` ≠ `null`, mostrar "Paciente eliminado" y dejar todo en solo lectura.
+- Commit relacionado: backend pendiente.
+
+## 2026-11-03 - `consultation_id` en Appointment (solo médico)
+**Estado:** Pendiente
+
+- Qué cambió: `Appointment` incluye `consultation_id` (`number | null`) cuando quien consulta es médico.
+- Endpoints o datos afectados: `GET /appointments`, `GET /appointments/{id}`, `GET /appointments/agenda`,
+  `PATCH /appointments/{id}/status`. Para secretaria el campo no viene.
+- Qué debe hacer el frontend: en el detalle de la cita (médico), mostrar "Ver consulta" si `consultation_id` ≠ `null`
+  (`GET /consultations/{consultation_id}`) y "Registrar consulta" si es `null`. Tipar el campo como opcional.
+- Commit relacionado: backend pendiente.

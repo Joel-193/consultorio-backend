@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\UserRole;
 use App\Models\Appointment;
 use App\Services\AgendaService;
 use Illuminate\Http\Request;
@@ -31,6 +32,10 @@ class AppointmentResource extends JsonResource
                 'id' => $this->registradoPor->id,
                 'nombre' => $this->registradoPor->nombre,
             ]),
+            'consultation_id' => $this->when(
+                $request->user()?->hasRole(UserRole::Medico) && $this->relationLoaded('consultation'),
+                fn () => $this->consultation?->id,
+            ),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

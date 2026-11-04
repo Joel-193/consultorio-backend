@@ -1,0 +1,27 @@
+meta {
+  name: Verificar cedula
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/patients/check-cedula?cedula=1312345679
+  body: none
+  auth: inherit
+}
+
+params:query {
+  cedula: 1312345679
+}
+
+tests {
+  test("responde 200 con el estado de la cédula", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(["disponible", "activo", "eliminado"]).to.include(res.getBody().data.estado);
+  });
+}
+
+docs {
+  Solo secretaria (médico/admin → 403). Indica si la cédula está disponible, activa o eliminada,
+  sin datos personales; `patient_id` solo si está eliminada. Cédula inválida → 422. Límite: 30/min → 429.
+}

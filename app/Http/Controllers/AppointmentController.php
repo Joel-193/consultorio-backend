@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\AgendaRequest;
 use App\Http\Requests\IndexAppointmentRequest;
 use App\Http\Requests\StoreAppointmentRequest;
@@ -17,6 +18,7 @@ use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,7 @@ class AppointmentController extends Controller
      */
     public function index(IndexAppointmentRequest $request): AnonymousResourceCollection
     {
-        $appointments = Appointment::with('patient')
+        $appointments = Appointment::with(['patient', ...$this->clinicalRelations($request)])
             ->when($request->validated('date'), fn ($query, string $date) => $query->whereDate('fecha', $date))
             ->when($request->validated('from'), fn ($query, string $from) => $query->whereDate('fecha', '>=', $from))
             ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha', '<=', $to))
@@ -51,7 +53,7 @@ class AppointmentController extends Controller
      */
     public function agenda(AgendaRequest $request, AgendaService $agenda): JsonResponse
     {
-        $appointments = Appointment::with('patient')
+        $appointments = Appointment::with(['patient', ...$this->clinicalRelations($request)])
             ->whereDate('fecha', '>=', $request->from())
             ->whereDate('fecha', '<=', $request->to())
             ->where('estado', '!=', AppointmentStatus::Cancelada)
@@ -86,11 +88,11 @@ class AppointmentController extends Controller
     /**
      * Display the specified appointment.
      */
-    public function show(Appointment $appointment): AppointmentResource
+    public function show(Request $request, Appointment $appointment): AppointmentResource
     {
         Gate::authorize('view', $appointment);
 
-        return new AppointmentResource($appointment->load(['patient', 'registradoPor']));
+        return new AppointmentResource($appointment->load(['patient', 'registradoPor', ...$this->clinicalRelations($request)]));
     }
 
     /**
@@ -110,7 +112,18 @@ class AppointmentController extends Controller
     {
         $appointment->update($request->validated());
 
-        return new AppointmentResource($appointment->load('patient'));
+        return new AppointmentResource($appointment->load(['patient', ...$this->clinicalRelations($request)]));
+    }
+
+    /**
+     * Relations only the physician may see: the linked consultation's id,
+     * loaded up front so lists do not query it once per appointment.
+     *
+     * @return list<string>
+     */
+    private function clinicalRelations(Request $request): array
+    {
+        return $request->user()->hasRole(UserRole::Medico) ? ['consultation:id,appointment_id'] : [];
     }
 
     /**

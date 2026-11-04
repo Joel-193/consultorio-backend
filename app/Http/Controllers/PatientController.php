@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use App\Http\Requests\CheckCedulaRequest;
 use App\Http\Requests\IndexPatientRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\UpdatePatientRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Http\Resources\PatientResource;
 use App\Models\Patient;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -44,10 +48,32 @@ class PatientController extends Controller
     }
 
     /**
-     * Display the patient's record (RF08).
+     * Tell whether a cédula is free, held by an active patient or held by a
+     * deleted one (with its id, so it can be restored). No personal data is sent.
      */
-    public function show(Patient $patient): PatientResource
+    public function checkCedula(CheckCedulaRequest $request): JsonResponse
     {
+        $patient = Patient::withTrashed()->where('cedula', $request->validated('cedula'))->first(['id', 'deleted_at']);
+
+        return response()->json([
+            'data' => match (true) {
+                $patient === null => ['estado' => 'disponible'],
+                $patient->trashed() => ['estado' => 'eliminado', 'patient_id' => $patient->id],
+                default => ['estado' => 'activo'],
+            },
+        ]);
+    }
+
+    /**
+     * Display the patient's record (RF08). Only the physician can open a
+     * deleted patient (to read its clinical record); for everyone else it does not exist.
+     */
+    public function show(Request $request, Patient $patient): PatientResource
+    {
+        if ($patient->trashed() && ! $request->user()->hasRole(UserRole::Medico)) {
+            throw (new ModelNotFoundException)->setModel(Patient::class, [$patient->id]);
+        }
+
         Gate::authorize('view', $patient);
 
         return new PatientResource($patient);
