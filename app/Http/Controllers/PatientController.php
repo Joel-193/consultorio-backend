@@ -72,4 +72,19 @@ class PatientController extends Controller
 
         return response()->noContent();
     }
+
+    /**
+     * Restore a soft deleted patient, together with its clinical record number
+     * and history. Its appointments are left as they are.
+     */
+    public function restore(Patient $patient): PatientResource
+    {
+        Gate::authorize('restore', $patient);
+
+        abort_unless($patient->trashed(), 409, 'El paciente no está eliminado.');
+
+        $patient->restore();
+
+        return new PatientResource($patient);
+    }
 }

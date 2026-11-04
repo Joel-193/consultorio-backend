@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -35,6 +35,7 @@ Revisado: 2026-11-03 (orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y
 | 401 | Sin token, token inválido o vencido (8 h) | `{ "message": "No autenticado." }` → cerrar sesión y volver al login |
 | 403 | El rol no tiene permiso | `{ "message": "No tiene permiso para realizar esta acción." }` (o mensaje propio de la policy) |
 | 404 | Recurso inexistente (o paciente eliminado) | `{ "message": "..." }` |
+| 409 | La acción no aplica al estado actual (p. ej. restaurar un paciente no eliminado) | `{ "message": "..." }` |
 | 422 | Validación | `{ "message": "...", "errors": { "campo": ["mensaje en español", ...] } }` |
 | 429 | Más de 5 intentos de login por minuto | `{ "message": "..." }` |
 
@@ -130,6 +131,7 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
 | GET | `/patients/{id}` | Ficha |
 | PUT | `/patients/{id}` | Mismos campos, todos opcionales |
 | DELETE | `/patients/{id}` | Soft delete → 204 |
+| POST | `/patients/{id}/restore` | Solo secretaria. Restaura un paciente eliminado → 200 `{ "data": Patient }`. Si no está eliminado → **409** |
 
 Listado (`GET /patients`), todo se aplica en el servidor sobre todos los registros y se combina:
 - `search`: busca por palabra en nombres, apellidos, cédula y n.º de historia (distingue acentos).
@@ -138,6 +140,19 @@ Listado (`GET /patients`), todo se aplica en el servidor sobre todos los registr
 - `sort`: `numero_historia`, `apellidos`, `cedula`, `fecha_nacimiento` o `created_at`; con `-` delante es
   descendente (`sort=-fecha_nacimiento` = más jóvenes primero). Sin `sort`: apellidos y nombres.
   Otro valor → 422 en `errors.sort`.
+
+Cédula de un paciente eliminado: sigue ocupada (una persona = una historia clínica). `POST /patients` responde 422 con
+un código distinguible y, si el usuario puede restaurarlo, el id para llamar a `POST /patients/{id}/restore`:
+```json
+{
+  "message": "Esta cédula pertenece a un paciente eliminado.",
+  "codigo": "paciente_eliminado",
+  "patient_id": 12,
+  "errors": { "cedula": ["Esta cédula pertenece a un paciente eliminado."] }
+}
+```
+`patient_id` se omite si el usuario no tiene permiso de restaurar. Restaurar conserva el n.º de historia y la historia
+clínica; las citas del paciente **no se modifican** al eliminar ni al restaurar.
 
 Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*`, `fecha_nacimiento*` (≤ hoy),
 `numero_historia` (opcional, único; si se omite se genera `HC-000001`), `telefono`, `email`, `direccion`, `ocupacion`, `estado_civil`.

@@ -51,4 +51,12 @@ class PatientPolicy
     {
         return $user->hasRole(UserRole::Secretaria);
     }
+
+    /**
+     * Determine whether the user can restore a soft deleted patient.
+     */
+    public function restore(User $user, Patient $patient): bool
+    {
+        return $user->hasRole(UserRole::Secretaria);
+    }
 }

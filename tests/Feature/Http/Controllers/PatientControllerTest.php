@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Sanctum\Sanctum;
 
 function validPatientPayload(array $overrides = []): array
@@ -187,13 +189,49 @@ describe('store', function () {
             ->assertJsonValidationErrors(['cedula' => 'El campo cédula no es una cédula ecuatoriana válida.']);
     });
 
-    it('returns 422 for a cédula already registered, even by a deleted patient', function () {
-        Patient::factory()->create(['cedula' => '1312345679'])->delete();
+    it('returns 422 for a cédula already registered by an active patient', function () {
+        Patient::factory()->create(['cedula' => '1312345679']);
         Sanctum::actingAs($this->secretaria);
 
         $this->postJson('/api/patients', validPatientPayload())
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['cedula' => 'Ya existe un paciente registrado con esta cédula.']);
+            ->assertJsonValidationErrors(['cedula' => 'Ya existe un paciente registrado con esta cédula.'])
+            ->assertJsonMissingPath('codigo')
+            ->assertJsonMissingPath('patient_id');
+    });
+
+    it('returns 422 with a distinguishable code and the id to restore when the cédula belongs to a deleted patient', function () {
+        $deleted = Patient::factory()->create(['cedula' => '1312345679']);
+        $deleted->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cedula' => 'Esta cédula pertenece a un paciente eliminado.'])
+            ->assertJsonPath('codigo', 'paciente_eliminado')
+            ->assertJsonPath('patient_id', $deleted->id);
+
+        expect(Patient::withTrashed()->count())->toBe(1);
+    });
+
+    it('omits the id of the deleted patient when the user may not restore it', function () {
+        Patient::factory()->create(['cedula' => '1312345679'])->delete();
+        Gate::before(fn (User $user, string $ability) => $ability === 'restore' ? false : null);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cedula' => 'Esta cédula pertenece a un paciente eliminado.'])
+            ->assertJsonPath('codigo', 'paciente_eliminado')
+            ->assertJsonMissingPath('patient_id');
+    });
+
+    it('reports an invalid cédula before checking deleted patients', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients', validPatientPayload(['cedula' => '1312345678x']))
+            ->assertUnprocessable()
+            ->assertJsonMissingPath('codigo');
     });
 
     it('returns 422 for a future birth date or an unknown marital status', function () {
@@ -294,5 +332,69 @@ describe('destroy', function () {
         $this->deleteJson("/api/patients/{$patient->id}")->assertForbidden();
 
         $this->assertNotSoftDeleted($patient);
+    });
+});
+
+describe('restore', function () {
+    it('restores a deleted patient with its clinical record and lists it again', function () {
+        $patient = Patient::factory()->create(['numero_historia' => 'HC-000007']);
+        $history = MedicalHistory::factory()->for($patient)->create();
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson("/api/patients/{$patient->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('data.id', $patient->id)
+            ->assertJsonPath('data.numero_historia', 'HC-000007');
+
+        $this->assertNotSoftDeleted($patient);
+        expect($patient->fresh()->medicalHistory->is($history))->toBeTrue();
+        $this->getJson('/api/patients')->assertJsonPath('data.0.id', $patient->id);
+    });
+
+    it('leaves the patient\'s appointments as they were', function () {
+        $this->travelTo('2026-11-02 08:00');
+        $patient = Patient::factory()->create();
+        $scheduled = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        $cancelled = Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        $patient->delete();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson("/api/patients/{$patient->id}/restore")->assertOk();
+
+        expect($scheduled->fresh()->estado->value)->toBe('programada')
+            ->and($cancelled->fresh()->estado->value)->toBe('cancelada');
+    });
+
+    it('returns 409 when the patient is not deleted', function () {
+        $patient = Patient::factory()->create();
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson("/api/patients/{$patient->id}/restore")
+            ->assertConflict()
+            ->assertJsonPath('message', 'El paciente no está eliminado.');
+    });
+
+    it('returns 404 when the patient does not exist', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/patients/999999/restore')->assertNotFound();
+    });
+
+    it('returns 403 to the physician and the administrator', function (string $role) {
+        $patient = Patient::factory()->create();
+        $patient->delete();
+        Sanctum::actingAs(User::factory()->{$role}()->create());
+
+        $this->postJson("/api/patients/{$patient->id}/restore")->assertForbidden();
+
+        $this->assertSoftDeleted($patient);
+    })->with(['medico', 'admin']);
+
+    it('returns 401 when no token is provided', function () {
+        $patient = Patient::factory()->create();
+        $patient->delete();
+
+        $this->postJson("/api/patients/{$patient->id}/restore")->assertUnauthorized();
     });
 });

@@ -1,0 +1,22 @@
+meta {
+  name: Restaurar paciente
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/patients/{{patientId}}/restore
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con el paciente restaurado", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Solo secretaria. Restaura un paciente eliminado (conserva n.º de historia e historia clínica).
+  Si el paciente no está eliminado responde 409. Ejecutar después de "Eliminar paciente".
+}
