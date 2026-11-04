@@ -1,4 +1,107 @@
 @.claude/docs/TITULACION.md
+
+# Backend — Consultorio Dr. Freddy Pin P.
+
+API REST en Laravel que consume el frontend en React (`../frontend`).
+`TITULACION.md` es la fuente de verdad del proyecto y `.claude/docs/API.md` es la referencia oficial del contrato de la API.
+
+## Flujo de trabajo
+
+### Al iniciar una sesión
+
+1. Lee con prioridad el log más reciente de `.claude/docs/sesiones/`, si existe. Úsalo como contexto, pero el código y el historial de Git prevalecen si hay diferencias.
+2. Lee los archivos de coordinación del frontend, si existen, y avísame si hay entradas `Pendiente`. No las apliques sin mi aprobación.
+
+### Al terminar una tarea
+
+1. Si modificaste archivos PHP, ejecuta `vendor/bin/pint --dirty --format agent`.
+2. Ejecuta los tests relacionados con el cambio y corrige cualquier error. Después, pídeme ejecutar la suite completa con `php artisan test --compact`.
+3. Si cambió el contrato de la API, actualiza `.claude/docs/API.md` y la colección Bruno en `bruno/` si corresponde.
+4. Revisa si la tarea afecta al frontend y regístralo según la sección "Coordinación con el frontend".
+5. Indica qué registraste. Si no hubo nada, escribe: `Coordinación: sin cambios`.
+
+### Al cerrar una sesión
+
+Cuando yo diga "termina la sesión", "cierra la sesión" o algo equivalente:
+
+1. Revisa si queda algo por registrar en los archivos de coordinación.
+2. Crea un log en `.claude/docs/sesiones/` con el nombre `AAAA-MM-DD.md`, usando la fecha de hoy.
+3. Si ya existe un archivo con esa fecha, usa `AAAA-MM-DD-v2.md`, `-v3`, etc.
+4. El log debe tener un máximo de 40 líneas, escritas en listas:
+   - Qué se hizo (módulos, con hash de commit)
+   - Decisiones tomadas y por qué
+
+No hagas un commit solo para guardar el log. Si todo el trabajo ya tiene commit, deja el log sin commit para que entre en el siguiente. Si quedan otros cambios sin commit, avísame y espera mis instrucciones.
+
+## Skills
+
+- Cuando uses una skill, avísame al inicio qué skill vas a usar y por qué.
+- Para cambios pequeños (un texto, un color, un typo) no uses brainstorming ni planificación; hazlo directo.
+
+## Coordinación con el frontend
+
+### Archivos
+
+- Yo escribo en:
+  - `.claude/docs/cambios-para-frontend.md`: cambios ya hechos que afectan al frontend.
+  - `.claude/docs/recomendaciones-para-frontend.md`: problemas, sugerencias y decisiones pendientes.
+- Yo leo:
+  - `../frontend/.claude/docs/cambios-para-backend.md`
+  - `../frontend/.claude/docs/recomendaciones-para-backend.md`
+
+Tienes autorización explícita para crear y actualizar estos archivos y los logs de sesión. Esto tiene prioridad sobre la regla general de Laravel Boost sobre archivos de documentación.
+
+### Registro automático
+
+No esperes a que yo te lo pida. Antes de dar por terminada una tarea, revisa si afecta al frontend:
+
+- Si hiciste un cambio que afecta al frontend, regístralo en `cambios-para-frontend.md`.
+- Si detectaste un problema o una mejora para el frontend, regístralo en `recomendaciones-para-frontend.md`. No lo corrijas por tu cuenta.
+
+### Formato de cambios
+
+```markdown
+## AAAA-MM-DD - Título breve
+**Estado:** Pendiente
+
+- Qué cambió:
+- Endpoints o datos afectados:
+- Qué debe hacer el frontend:
+- Commit relacionado:
+```
+
+### Formato de recomendaciones
+
+```markdown
+## AAAA-MM-DD - Título breve
+**Estado:** Pendiente
+**Detectado en:** módulo o tarea
+
+### Problema
+Qué ocurre, dónde ocurre y cómo afecta al usuario o al sistema.
+
+### Opciones
+Cada opción con sus ventajas y desventajas. Indica cuál es la recomendada y por qué.
+
+### Al implementarlo
+Cambios necesarios, tests y documentación que se debe actualizar.
+```
+
+### Reglas
+
+- Usa estos estados: `Pendiente`, `Aprobado`, `Aplicado` o `Descartado`.
+- En los archivos del frontend, cambia solo el estado de la entrada que atendiste. Si es `Aplicado`, indica la fecha y el hash del commit. Si es `Descartado`, indica el motivo.
+- `API.md` sigue siendo la referencia oficial de la API.
+- No hagas un commit solo para actualizar estos archivos.
+
+### Palabras clave
+
+- `revisa coordinación`: lee los archivos del frontend y muéstrame las entradas `Pendiente`.
+- `avisa al otro proyecto`: registra en `cambios-para-frontend.md` los cambios hechos que le afecten.
+- `recomienda al otro proyecto`: registra en `recomendaciones-para-frontend.md` el problema o la sugerencia.
+- `aplica pendiente`: aplica la entrada que yo indique y actualiza su estado al terminar.
+- `descarta pendiente`: marca la entrada que yo indique como `Descartado`, con el motivo.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
