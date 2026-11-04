@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -171,13 +171,20 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/appointments?date=&from=&to=&status=&patient_id=&per_page=` | Paginado, orden por fecha y hora. Todos los filtros opcionales |
+| GET | `/appointments?date=&from=&to=&status=&patient_id=&sort=&per_page=` | Paginado. Todos los filtros opcionales. Ver orden abajo |
 | POST | `/appointments` | `patient_id*`, `fecha*`, `hora*` (`HH:mm`), `motivo`, `observaciones` |
 | GET | `/appointments/{id}` | |
 | PUT | `/appointments/{id}` | Reprogramar: `fecha`, `hora`, `motivo`, `observaciones` (opcionales). Solo citas `programada` |
 | PATCH | `/appointments/{id}/status` | `estado*` ∈ `atendida` \| `no_asistio` \| `cancelada`, `observaciones` |
 
 No hay DELETE: las citas se **cancelan**.
+
+Orden del listado (`sort`):
+- Sin `sort`: fecha, hora e id ascendentes (lo usa el calendario; no cambia).
+- `fecha` / `-fecha`: fecha, hora e id en esa dirección (`-fecha` = más recientes primero).
+- `estado` / `-estado`: por el texto del estado (`atendida` < `cancelada` < `no_asistio` < `programada`)
+  y luego fecha, hora e id ascendentes.
+- Otro valor → 422 en `errors.sort`. El id como último criterio deja la paginación estable.
 
 Reglas (422 con mensaje en español):
 - Crear o reprogramar: fecha/hora futura, dentro de un turno de atención, fuera de bloqueos y sin cruce con otra cita programada.

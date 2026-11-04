@@ -24,7 +24,8 @@ use Illuminate\Validation\ValidationException;
 class AppointmentController extends Controller
 {
     /**
-     * List appointments filtered by date, range, status or patient (RF17).
+     * List appointments filtered by date, range, status or patient (RF17), sorted by
+     * date or status with time and id as tiebreakers so pagination is stable.
      */
     public function index(IndexAppointmentRequest $request): AnonymousResourceCollection
     {
@@ -34,8 +35,10 @@ class AppointmentController extends Controller
             ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha', '<=', $to))
             ->when($request->validated('status'), fn ($query, string $status) => $query->where('estado', $status))
             ->when($request->validated('patient_id'), fn ($query, int $patientId) => $query->where('patient_id', $patientId))
-            ->orderBy('fecha')
-            ->orderBy('hora')
+            ->when($request->sortColumn() === 'estado', fn ($query) => $query->orderBy('estado', $request->sortDirection()))
+            ->orderBy('fecha', $request->dateDirection())
+            ->orderBy('hora', $request->dateDirection())
+            ->orderBy('id', $request->dateDirection())
             ->paginate($request->validated('per_page', 15))
             ->withQueryString();
 

@@ -16,6 +16,7 @@ params:query {
   ~patient_id: {{patientId}}
   ~from: {{date}}
   ~to: {{dateTo}}
+  ~sort: -fecha
 }
 
 tests {
@@ -26,4 +27,5 @@ tests {
 
 docs {
   Filtros opcionales: `date`, `from`/`to`, `status` (programada, atendida, cancelada, no_asistio), `patient_id`, `per_page`.
+  Orden `sort`: `fecha`, `-fecha`, `estado`, `-estado` (sin `sort`: fecha y hora ascendentes).
 }

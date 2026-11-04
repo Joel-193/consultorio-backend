@@ -52,6 +52,48 @@ describe('index', function () {
 
         expect($response->json('data.*.hora'))->toBe(['09:30', '15:00', '09:00']);
     });
+
+    it('sorts by date descending, most recent first', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:30']);
+        Appointment::factory()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '15:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $response = $this->getJson('/api/appointments?sort=-fecha')->assertOk();
+
+        expect($response->json('data.*.fecha'))->toBe(['2026-11-04', '2026-11-03', '2026-11-03'])
+            ->and($response->json('data.*.hora'))->toBe(['09:00', '15:00', '09:30']);
+    });
+
+    it('sorts by status in both directions with date and time as tiebreakers', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $ascending = $this->getJson('/api/appointments?sort=estado')->assertOk();
+        $descending = $this->getJson('/api/appointments?sort=-estado')->assertOk();
+
+        expect($ascending->json('data.*.estado'))->toBe(['cancelada', 'programada', 'programada'])
+            ->and($ascending->json('data.*.fecha'))->toBe(['2026-11-03', '2026-11-03', '2026-11-04'])
+            ->and($descending->json('data.*.estado'))->toBe(['programada', 'programada', 'cancelada'])
+            ->and($descending->json('data.*.fecha'))->toBe(['2026-11-03', '2026-11-04', '2026-11-03']);
+    });
+
+    it('paginates appointments of the same slot in a stable order', function () {
+        $first = Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        $second = Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/appointments?sort=-fecha&per_page=1&page=1')->assertJsonPath('data.0.id', $second->id);
+        $this->getJson('/api/appointments?sort=-fecha&per_page=1&page=2')->assertJsonPath('data.0.id', $first->id);
+    });
+
+    it('returns 422 when the sort value is not allowed', function (string $sort) {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson("/api/appointments?sort={$sort}")->assertUnprocessable()->assertJsonValidationErrors('sort');
+    })->with(['hora', 'paciente', '--fecha', 'fecha;drop']);
 });
 
 describe('agenda', function () {
