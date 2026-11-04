@@ -33,7 +33,7 @@ it('returns no slots and the reason when the clinic does not attend', function (
     $this->getJson('/api/schedule/available-slots?date=2026-12-25')
         ->assertOk()
         ->assertJsonPath('data.horarios', [])
-        ->assertJsonPath('data.mensaje', 'El consultorio no atiende el 2026-12-25: Navidad');
+        ->assertJsonPath('data.mensaje', 'El consultorio no atiende el 25/12/2026: Navidad');
 });
 
 it('returns 422 without a valid date', function () {

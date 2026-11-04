@@ -41,34 +41,34 @@ describe('unavailabilityReason', function () {
     it('rejects times outside the shifts or appointments that would end after closing', function (string $hora) {
         expect(reasonFor('2026-11-03', $hora))->toBe([
             'campo' => 'hora',
-            'mensaje' => "La cita de las {$hora} (30 minutos) queda fuera del horario de atención del martes 2026-11-03: 09:00–13:00 y 15:00–19:00.",
+            'mensaje' => "La cita de las {$hora} (30 minutos) queda fuera del horario de atención del martes 03/11/2026: 09:00–13:00 y 15:00–19:00.",
         ]);
     })->with(['08:30', '12:45', '13:00', '14:00', '18:45', '19:00']);
 
     it('rejects a fully blocked day with its reason', function () {
         ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25', 'motivo' => 'Navidad']);
 
-        expect(reasonFor('2026-12-25', '10:00'))->toBe(['campo' => 'fecha', 'mensaje' => 'El consultorio no atiende el 2026-12-25: Navidad']);
+        expect(reasonFor('2026-12-25', '10:00'))->toBe(['campo' => 'fecha', 'mensaje' => 'El consultorio no atiende el 25/12/2026: Navidad']);
     });
 
     it('rejects any day inside a multi-day block', function () {
         ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-16', 'fecha_fin' => '2026-11-20', 'motivo' => 'Vacaciones']);
 
-        expect(reasonFor('2026-11-18', '10:00')['mensaje'])->toBe('El consultorio no atiende el 2026-11-18: Vacaciones')
+        expect(reasonFor('2026-11-18', '10:00')['mensaje'])->toBe('El consultorio no atiende el 18/11/2026: Vacaciones')
             ->and(reasonFor('2026-11-21', '10:00'))->toBeNull();
     });
 
     it('rejects only the blocked hours of a partial block', function () {
         ScheduleBlock::factory()->parcial('15:00', '19:00')->create(['fecha_inicio' => '2026-11-04', 'fecha_fin' => '2026-11-04', 'motivo' => 'Congreso']);
 
-        expect(reasonFor('2026-11-04', '16:00'))->toBe(['campo' => 'fecha', 'mensaje' => 'El consultorio no atiende el 2026-11-04 de 15:00 a 19:00: Congreso'])
+        expect(reasonFor('2026-11-04', '16:00'))->toBe(['campo' => 'fecha', 'mensaje' => 'El consultorio no atiende el 04/11/2026 de 15:00 a 19:00: Congreso'])
             ->and(reasonFor('2026-11-04', '10:00'))->toBeNull();
     });
 
     it('rejects an appointment overlapping another scheduled one', function (string $hora) {
         Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
 
-        expect(reasonFor('2026-11-03', $hora))->toBe(['campo' => 'hora', 'mensaje' => 'Ya existe una cita el 2026-11-03 a las 10:00.']);
+        expect(reasonFor('2026-11-03', $hora))->toBe(['campo' => 'hora', 'mensaje' => 'Ya existe una cita el 03/11/2026 a las 10:00.']);
     })->with(['10:00', '09:45', '10:15']);
 
     it('ignores cancelled appointments and the appointment being rescheduled', function () {

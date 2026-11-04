@@ -62,7 +62,7 @@ class AgendaService
                 self::formatMinutes($start),
                 $this->appointmentDuration(),
                 BusinessHour::DIAS[$fecha->dayOfWeekIso],
-                $fecha->toDateString(),
+                self::formatDate($fecha),
                 $shifts->map(fn (BusinessHour $shift) => self::formatTime($shift->hora_inicio).'–'.self::formatTime($shift->hora_fin))->join(' y '),
             )];
         }
@@ -73,7 +73,7 @@ class AgendaService
         if ($conflict) {
             return ['campo' => 'hora', 'mensaje' => sprintf(
                 'Ya existe una cita el %s a las %s.',
-                $fecha->toDateString(),
+                self::formatDate($fecha),
                 self::formatTime($conflict->hora),
             )];
         }
@@ -202,12 +202,12 @@ class AgendaService
     private function blockMessage(CarbonImmutable $fecha, ScheduleBlock $block): string
     {
         if ($block->isFullDay()) {
-            return "El consultorio no atiende el {$fecha->toDateString()}: {$block->motivo}";
+            return 'El consultorio no atiende el '.self::formatDate($fecha).": {$block->motivo}";
         }
 
         return sprintf(
             'El consultorio no atiende el %s de %s a %s: %s',
-            $fecha->toDateString(),
+            self::formatDate($fecha),
             self::formatTime($block->hora_inicio),
             self::formatTime($block->hora_fin),
             $block->motivo,
@@ -237,6 +237,14 @@ class AgendaService
     public static function formatTime(string $time): string
     {
         return substr($time, 0, 5);
+    }
+
+    /**
+     * Format a date as "dd/mm/yyyy" for user-facing messages.
+     */
+    public static function formatDate(CarbonInterface $fecha): string
+    {
+        return $fecha->format('d/m/Y');
     }
 
     private static function formatMinutes(int $minutes): string

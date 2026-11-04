@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-03 (fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -40,6 +40,7 @@ Revisado: 2026-11-03 (filtros y orden de pacientes; auth, usuarios, pacientes, h
 
 Los mensajes de 422 ya vienen en español y listos para mostrar bajo cada campo del formulario.
 Las reglas de la agenda (fecha pasada, día sin atención, bloqueo, fuera de turno, horario ocupado) llegan como 422 en `errors.fecha` o `errors.hora`.
+Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe una cita el 05/11/2026 a las 10:00."); los campos de datos siguen en `YYYY-MM-DD`.
 
 ## Enums
 

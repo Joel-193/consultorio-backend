@@ -117,11 +117,11 @@ describe('store', function () {
             ->assertUnprocessable()
             ->assertJsonValidationErrors([$field => $message]);
     })->with([
-        'holiday' => [['fecha' => '2026-12-25', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende el 2026-12-25: Navidad'],
+        'holiday' => [['fecha' => '2026-12-25', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende el 25/12/2026: Navidad'],
         'past' => [['fecha' => '2026-10-30', 'hora' => '10:00'], 'fecha', 'No se pueden agendar citas en fechas u horas pasadas.'],
         'sunday' => [['fecha' => '2026-11-08', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende los domingos.'],
-        'outside hours' => [['fecha' => '2026-11-07', 'hora' => '15:00'], 'hora', 'La cita de las 15:00 (30 minutos) queda fuera del horario de atención del sábado 2026-11-07: 09:00–13:00.'],
-        'taken' => [['fecha' => '2026-11-03', 'hora' => '10:00'], 'hora', 'Ya existe una cita el 2026-11-03 a las 10:00.'],
+        'outside hours' => [['fecha' => '2026-11-07', 'hora' => '15:00'], 'hora', 'La cita de las 15:00 (30 minutos) queda fuera del horario de atención del sábado 07/11/2026: 09:00–13:00.'],
+        'taken' => [['fecha' => '2026-11-03', 'hora' => '10:00'], 'hora', 'Ya existe una cita el 03/11/2026 a las 10:00.'],
     ]);
 
     it('returns 422 when required fields are missing or the patient was deleted', function () {
@@ -203,7 +203,7 @@ describe('update', function () {
 
         $this->patchJson("/api/appointments/{$appointment->id}", ['fecha' => '2026-11-10'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['fecha' => 'El consultorio no atiende el 2026-11-10: Congreso']);
+            ->assertJsonValidationErrors(['fecha' => 'El consultorio no atiende el 10/11/2026: Congreso']);
     });
 
     it('returns 422 when the appointment is no longer scheduled', function () {
