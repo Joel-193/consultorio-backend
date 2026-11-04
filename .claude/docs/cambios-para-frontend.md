@@ -82,5 +82,5 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - Ocultar todo el módulo a secretaria y admin (403).
   - Para un paciente eliminado (por ejemplo, abierto desde una cita), mostrar su historia clínica y su historial de
     consultas en solo lectura: sin "Editar historia" ni "Nueva consulta".
-- Commit relacionado: pendiente (sin commit todavía; esperando confirmación del usuario).
+- Commit relacionado: backend `08a8cf6`.
 
