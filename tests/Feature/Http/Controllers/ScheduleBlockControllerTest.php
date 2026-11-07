@@ -111,6 +111,16 @@ describe('update', function () {
             ->assertJsonPath('data.dia_completo', true)
             ->assertJsonPath('citas_afectadas.0.id', $morning->id);
     });
+
+    it('returns 403 when the secretary updates a block', function () {
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12', 'motivo' => 'Congreso']);
+        Sanctum::actingAs(User::factory()->secretaria()->create());
+
+        $this->putJson("/api/schedule/blocks/{$block->id}", ['fecha_inicio' => '2026-11-13', 'fecha_fin' => '2026-11-13', 'motivo' => 'Otro motivo'])
+            ->assertForbidden();
+
+        expect($block->fresh()->motivo)->toBe('Congreso');
+    });
 });
 
 describe('citas_afectadas by role', function () {
