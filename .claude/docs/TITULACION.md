@@ -42,6 +42,7 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - **RF22–25 Reportes:** pacientes, citas por período, pagos, resumen de actividad.
 - **RF26 Horario de atención:** registrar, modificar y eliminar los turnos de atención por día de la semana
   (máximo dos por día, sin cruces); las citas fuera del horario se rechazan y se consultan los horarios libres de un día.
+  Al modificar o eliminar un turno se informan las citas programadas que quedan fuera del horario para reprogramarlas.
 - **RF27 Días no laborables:** registrar bloqueos de agenda por rango de fechas, de día completo o por horas,
   con motivo; las citas en días bloqueados se rechazan con el motivo, y al crear un bloqueo se informan las
   citas programadas afectadas para reprogramarlas. La agenda muestra los bloqueos.
@@ -88,7 +89,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `GET|PUT /patients/{id}/history`
 - `apiResource appointments` (sin `destroy`) + `GET /appointments?date=&from=&to=&status=&patient_id=` + `PATCH /appointments/{id}/status`
 - `GET /appointments/agenda?from=&to=` (citas no canceladas, bloqueos y horario del rango; máx. 62 días)
-- `apiResource schedule/hours` (horario de atención) + `apiResource schedule/blocks` (días no laborables; devuelve `citas_afectadas`)
+- `apiResource schedule/hours` (horario de atención; `PUT` y `DELETE` devuelven `citas_afectadas`) + `apiResource schedule/blocks` (días no laborables; `POST` y `PUT` devuelven `citas_afectadas`)
 - `GET /schedule/available-slots?date=` (horarios libres del día y motivo si no se atiende)
 - `apiResource consultations` + `GET /patients/{id}/consultations`
 - `apiResource pregnancies` + `apiResource pregnancies.controls`
@@ -125,6 +126,9 @@ Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínic
 - [~] Pruebas (Feature tests por RF) + colección Bruno: 301 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
+
+## Pendiente en el documento de la tesis
+- RF26: agregar a la especificación que modificar o eliminar un turno informa las citas programadas que quedan fuera del horario (mismo criterio que RF27). Reflejarlo en su prueba de aceptación.
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.

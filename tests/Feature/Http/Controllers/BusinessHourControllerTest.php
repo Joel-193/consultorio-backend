@@ -1,8 +1,19 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\BusinessHour;
+use App\Models\Patient;
 use App\Models\User;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+
+/**
+ * @return array<int, int>
+ */
+function affectedIds(TestResponse $response): array
+{
+    return array_column($response->json('citas_afectadas'), 'id');
+}
 
 it('returns 401 when no token is provided', function () {
     $this->getJson('/api/schedule/hours')->assertUnauthorized();
@@ -72,7 +83,9 @@ it('deletes a shift', function () {
     $shift = BusinessHour::factory()->create();
     Sanctum::actingAs(User::factory()->admin()->create());
 
-    $this->deleteJson("/api/schedule/hours/{$shift->id}")->assertNoContent();
+    $this->deleteJson("/api/schedule/hours/{$shift->id}")
+        ->assertOk()
+        ->assertExactJson(['citas_afectadas' => []]);
 
     $this->assertModelMissing($shift);
 });
@@ -85,4 +98,119 @@ it('returns 403 when the secretary changes the business hours', function () {
     $this->deleteJson("/api/schedule/hours/{$shift->id}")->assertForbidden();
 
     $this->assertModelExists($shift);
+});
+
+describe('citas_afectadas', function () {
+    beforeEach(function () {
+        $this->travelTo('2026-11-02 08:00'); // Monday
+        $this->morning = BusinessHour::factory()->create(['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fin' => '13:00']);
+        $this->afternoon = BusinessHour::factory()->create(['dia_semana' => 1, 'hora_inicio' => '15:00', 'hora_fin' => '19:00']);
+        $this->medico = User::factory()->medico()->create();
+    });
+
+    it('returns on delete only the scheduled appointments that the shift covered', function () {
+        $affected = Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '10:00']);
+        $laterWeek = Appointment::factory()->create(['fecha' => '2027-03-01', 'hora' => '12:30']);
+        Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '16:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-10', 'hora' => '10:00']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2026-11-16', 'hora' => '10:00']);
+        Sanctum::actingAs($this->medico);
+
+        $response = $this->deleteJson("/api/schedule/hours/{$this->morning->id}")->assertOk();
+
+        expect(affectedIds($response))->toBe([$affected->id, $laterWeek->id]);
+        $this->assertModelMissing($this->morning);
+    });
+
+    it('does not report appointments that had already passed', function () {
+        $this->travelTo('2026-11-02 12:00');
+        Appointment::factory()->create(['fecha' => '2026-10-26', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '10:00']);
+        $inProgress = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '11:45']);
+        $upcoming = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '12:30']);
+        Sanctum::actingAs($this->medico);
+
+        $response = $this->deleteJson("/api/schedule/hours/{$this->morning->id}")->assertOk();
+
+        expect(affectedIds($response))->toBe([$inProgress->id, $upcoming->id]);
+    });
+
+    it('does not repeat appointments that were already outside the business hours', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '07:00']);
+        Sanctum::actingAs($this->medico);
+
+        $this->deleteJson("/api/schedule/hours/{$this->morning->id}")
+            ->assertOk()
+            ->assertJsonPath('citas_afectadas', []);
+    });
+
+    it('returns on update the appointments left out when the hours change on the same day', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '11:30']);
+        $endsLate = Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '12:00']);
+        Sanctum::actingAs($this->medico);
+
+        $response = $this->putJson("/api/schedule/hours/{$this->morning->id}", ['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fin' => '12:00'])
+            ->assertOk()
+            ->assertJsonPath('data.hora_fin', '12:00');
+
+        expect(affectedIds($response))->toBe([$endsLate->id]);
+        expect($this->morning->fresh()->hora_fin)->toStartWith('12:00');
+    });
+
+    it('returns no appointments when the update keeps them inside the shift', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '10:00']);
+        Sanctum::actingAs($this->medico);
+
+        $this->putJson("/api/schedule/hours/{$this->morning->id}", ['dia_semana' => 1, 'hora_inicio' => '08:00', 'hora_fin' => '14:00'])
+            ->assertOk()
+            ->assertJsonPath('citas_afectadas', []);
+    });
+
+    it('checks the previous weekday when the shift moves to another day', function () {
+        $previousDay = Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-09', 'hora' => '16:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-14', 'hora' => '10:00']);
+        Sanctum::actingAs($this->medico);
+
+        $response = $this->putJson("/api/schedule/hours/{$this->morning->id}", ['dia_semana' => 6, 'hora_inicio' => '09:00', 'hora_fin' => '13:00'])
+            ->assertOk()
+            ->assertJsonPath('data.dia_semana', 6);
+
+        expect(affectedIds($response))->toBe([$previousDay->id]);
+    });
+
+    it('filters the appointment by role on update and delete', function (string $method, array $payload) {
+        $patient = Patient::factory()->create(['cedula' => '1312345679']);
+        $appointment = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-09', 'hora' => '10:00', 'motivo' => 'Motivo reservado']);
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $response = $this->json($method, "/api/schedule/hours/{$this->morning->id}", $payload)->assertOk();
+
+        expect($response->json('citas_afectadas'))->toBe([['id' => $appointment->id, 'fecha' => '2026-11-09', 'hora' => '10:00']])
+            ->and($response->getContent())->not->toContain('Motivo reservado')
+            ->not->toContain('1312345679');
+    })->with([
+        'PUT' => ['PUT', ['dia_semana' => 2, 'hora_inicio' => '09:00', 'hora_fin' => '13:00']],
+        'DELETE' => ['DELETE', []],
+    ]);
+
+    it('sends the physician the complete appointment', function () {
+        $patient = Patient::factory()->create(['cedula' => '1312345679']);
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-09', 'hora' => '10:00', 'motivo' => 'Motivo reservado']);
+        Sanctum::actingAs($this->medico);
+
+        $this->deleteJson("/api/schedule/hours/{$this->morning->id}")
+            ->assertOk()
+            ->assertJsonPath('citas_afectadas.0.motivo', 'Motivo reservado')
+            ->assertJsonPath('citas_afectadas.0.patient.cedula', '1312345679');
+    });
+
+    it('returns 403 when the secretary updates a shift', function () {
+        Sanctum::actingAs(User::factory()->secretaria()->create());
+
+        $this->putJson("/api/schedule/hours/{$this->morning->id}", ['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fin' => '12:00'])
+            ->assertForbidden();
+
+        expect($this->morning->fresh()->hora_fin)->toStartWith('13:00');
+    });
 });

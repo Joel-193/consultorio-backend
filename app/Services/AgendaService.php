@@ -52,9 +52,7 @@ class AgendaService
             return ['campo' => 'fecha', 'mensaje' => $this->closedWeekdayMessage($fecha)];
         }
 
-        $fitsInAShift = $shifts->contains(
-            fn (BusinessHour $shift) => $start >= self::toMinutes($shift->hora_inicio) && $end <= self::toMinutes($shift->hora_fin)
-        );
+        $fitsInAShift = $shifts->contains(fn (BusinessHour $shift) => $this->shiftContains($shift, $start, $end));
 
         if (! $fitsInAShift) {
             return ['campo' => 'hora', 'mensaje' => sprintf(
@@ -166,6 +164,39 @@ class AgendaService
     }
 
     /**
+     * Get the pending appointments that a shift change would leave outside the business
+     * hours. Call it before applying the change: it compares the shift as stored with the
+     * shifts that would remain. Appointments that were already outside are not included,
+     * and the destination weekday of a moved shift can only gain hours.
+     *
+     * @param  array{dia_semana: int|string, hora_inicio: string, hora_fin: string}|null  $replacement  New values of the shift, or null when it is being deleted.
+     * @return Collection<int, Appointment>
+     */
+    public function appointmentsLeftOutOfHours(BusinessHour $shift, ?array $replacement = null): Collection
+    {
+        $remainingShifts = BusinessHour::where('dia_semana', $shift->dia_semana)->whereKeyNot($shift->getKey())->get();
+
+        if ($replacement !== null && (int) $replacement['dia_semana'] === $shift->dia_semana) {
+            $remainingShifts->push(new BusinessHour($replacement));
+        }
+
+        return Appointment::with('patient')
+            ->pending()
+            ->whereRaw('EXTRACT(ISODOW FROM fecha) = ?', [$shift->dia_semana])
+            ->orderBy('fecha')
+            ->orderBy('hora')
+            ->get()
+            ->filter(function (Appointment $appointment) use ($shift, $remainingShifts): bool {
+                $start = self::toMinutes($appointment->hora);
+                $end = $start + $this->appointmentDuration();
+
+                return $this->shiftContains($shift, $start, $end)
+                    && ! $remainingShifts->contains(fn (BusinessHour $remaining) => $this->shiftContains($remaining, $start, $end));
+            })
+            ->values();
+    }
+
+    /**
      * @return Collection<int, ScheduleBlock>
      */
     private function blocksOn(CarbonImmutable $fecha): Collection
@@ -184,6 +215,11 @@ class AgendaService
             ->whereIn('estado', [AppointmentStatus::Programada, AppointmentStatus::Atendida])
             ->when($ignoring, fn ($query) => $query->whereKeyNot($ignoring->getKey()))
             ->get();
+    }
+
+    private function shiftContains(BusinessHour $shift, int $start, int $end): bool
+    {
+        return $start >= self::toMinutes($shift->hora_inicio) && $end <= self::toMinutes($shift->hora_fin);
     }
 
     private function blockOverlaps(ScheduleBlock $block, int $start, int $end): bool
