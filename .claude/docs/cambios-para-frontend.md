@@ -160,4 +160,4 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - Reemplazar `pendingForBlock` y `useUpcomingAgenda` por este endpoint (`PendingAppointments`, `BlocksPage`).
   - Quitar `agendaWindow`, `blockCoverage` y los textos "hasta el…" / "revisado…" si dejan de usarse: ya no hay cobertura parcial.
   - No pedirlo como admin (403). Hay una llamada por bloqueo; pedirla al desplegar evita varias llamadas si hay muchos bloqueos.
-- Commit relacionado: backend pendiente (rama `fix/horario-citas-afectadas`, sin merge).
+- Commit relacionado: backend `0ee5dc0` (rama `fix/horario-citas-afectadas`, sin merge).
