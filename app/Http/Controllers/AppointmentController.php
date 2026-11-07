@@ -12,6 +12,7 @@ use App\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Http\Resources\BusinessHourResource;
 use App\Http\Resources\ScheduleBlockResource;
+use App\Http\Resources\ToRescheduleAppointmentResource;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
 use App\Models\ScheduleBlock;
@@ -25,6 +26,17 @@ use Illuminate\Validation\ValidationException;
 
 class AppointmentController extends Controller
 {
+    /**
+     * List the pending appointments that the current business hours or blocks no longer
+     * allow, so the secretary can reschedule them (RF26–RF27).
+     */
+    public function toReschedule(AgendaService $agenda): AnonymousResourceCollection
+    {
+        Gate::authorize('viewAny', Appointment::class);
+
+        return ToRescheduleAppointmentResource::collection($agenda->appointmentsToReschedule());
+    }
+
     /**
      * List appointments filtered by date, range, status or patient (RF17), sorted by
      * date or status with time and id as tiebreakers so pagination is stable.

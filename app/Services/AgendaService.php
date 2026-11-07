@@ -197,6 +197,51 @@ class AgendaService
     }
 
     /**
+     * Get the pending appointments that the current agenda no longer allows: inside a
+     * block, or outside every shift of their weekday. Each one gets `motivo_reprogramar`.
+     * They leave the list on their own once rescheduled, cancelled or covered again.
+     *
+     * @return Collection<int, Appointment>
+     */
+    public function appointmentsToReschedule(): Collection
+    {
+        $appointments = Appointment::with('patient')->pending()->orderBy('fecha')->orderBy('hora')->get();
+
+        if ($appointments->isEmpty()) {
+            return $appointments;
+        }
+
+        $shifts = BusinessHour::all()->groupBy('dia_semana');
+        $blocks = ScheduleBlock::overlappingDates($appointments->first()->fecha, $appointments->last()->fecha)->get();
+
+        return $appointments->filter(function (Appointment $appointment) use ($shifts, $blocks): bool {
+            $start = self::toMinutes($appointment->hora);
+            $end = $start + $this->appointmentDuration();
+
+            $block = $blocks->first(fn (ScheduleBlock $block) => $block->fecha_inicio->lte($appointment->fecha)
+                && $block->fecha_fin->gte($appointment->fecha)
+                && $this->blockOverlaps($block, $start, $end));
+
+            if ($block) {
+                $appointment->motivo_reprogramar = "Día no laborable: {$block->motivo}";
+
+                return true;
+            }
+
+            $fitsInAShift = collect($shifts->get($appointment->fecha->dayOfWeekIso, []))
+                ->contains(fn (BusinessHour $shift) => $this->shiftContains($shift, $start, $end));
+
+            if (! $fitsInAShift) {
+                $appointment->motivo_reprogramar = 'Fuera del horario de atención';
+
+                return true;
+            }
+
+            return false;
+        })->values();
+    }
+
+    /**
      * @return Collection<int, ScheduleBlock>
      */
     private function blocksOn(CarbonImmutable $fecha): Collection

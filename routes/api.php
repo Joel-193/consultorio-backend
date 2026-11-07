@@ -6,6 +6,7 @@ use App\Http\Controllers\AvailableSlotController;
 use App\Http\Controllers\BusinessHourController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\MedicalHistoryController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ScheduleBlockController;
 use App\Http\Controllers\UserController;
@@ -28,9 +29,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('consultations', ConsultationController::class)->except('destroy');
 
+    Route::get('/appointments/to-reschedule', [AppointmentController::class, 'toReschedule'])->name('appointments.to-reschedule');
     Route::get('/appointments/agenda', [AppointmentController::class, 'agenda'])->name('appointments.agenda');
     Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus'])->name('appointments.status');
     Route::apiResource('appointments', AppointmentController::class)->except('destroy');
+
+    Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/unread-count', 'unreadCount')->name('unread-count');
+        Route::post('/read-all', 'markAllAsRead')->name('read-all');
+        Route::patch('/{notification}/read', 'markAsRead')->whereNumber('notification')->name('read');
+    });
 
     Route::prefix('schedule')->name('schedule.')->group(function () {
         Route::get('/available-slots', AvailableSlotController::class)->name('available-slots');
