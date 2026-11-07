@@ -127,7 +127,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `POST` y `PUT /schedule/blocks` (y `PUT`/`DELETE /schedule/hours/{id}`, ver la entrada de turnos).
 - Qué debe hacer el frontend: nada obligatorio, porque `toAffected` solo usa `patient` para el médico. Puede tipar la cita
   del admin sin `patient` en lugar de `Appointment`.
-- Commit relacionado: backend `be5154a` (rama `fix/horario-citas-afectadas`, sin merge).
+- Commit relacionado: backend `be5154a` (merge `c48138d`).
 
 ## 2026-11-06 - ⚠ Cambio incompatible: `DELETE /schedule/hours/{id}` responde 200 con `citas_afectadas`
 **Estado:** Pendiente
@@ -144,7 +144,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - Leer `citas_afectadas` en `useDeleteBusinessHour` y en el guardado de turnos, y mostrar el aviso que ya existe para los bloqueos
     (reutilizar `toAffected`), en lugar de pedir que se revise la Agenda.
   - Si algo espera exactamente un 204 en este `DELETE`, cambiarlo. `api.delete` ya acepta el 200, pero hoy ignoraría el aviso.
-- Commit relacionado: backend `7eaf70f` (rama `fix/horario-citas-afectadas`, sin merge).
+- Commit relacionado: backend `7eaf70f` (merge `c48138d`).
 
 ## 2026-11-06 - Citas afectadas de un bloqueo guardado (`GET /schedule/blocks/{id}/affected-appointments`)
 **Estado:** Pendiente
@@ -160,4 +160,4 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - Reemplazar `pendingForBlock` y `useUpcomingAgenda` por este endpoint (`PendingAppointments`, `BlocksPage`).
   - Quitar `agendaWindow`, `blockCoverage` y los textos "hasta el…" / "revisado…" si dejan de usarse: ya no hay cobertura parcial.
   - No pedirlo como admin (403). Hay una llamada por bloqueo; pedirla al desplegar evita varias llamadas si hay muchos bloqueos.
-- Commit relacionado: backend `0ee5dc0` (rama `fix/horario-citas-afectadas`, sin merge).
+- Commit relacionado: backend `0ee5dc0` (merge `c48138d`).

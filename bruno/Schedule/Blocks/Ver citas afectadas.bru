@@ -11,12 +11,18 @@ get {
 }
 
 tests {
-  test("responde 200 con las citas pendientes del bloqueo", function () {
+  test("admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes", function () {
+    if (bru.getEnvVar("rol") === "admin") {
+      expect(res.getStatus()).to.equal(403);
+      expect(res.getBody().data).to.equal(undefined);
+      return;
+    }
+
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().data).to.be.an("array");
   });
 }
 
 docs {
-  Médico y secretaria; el admin recibe 403. Sin límite de fechas; no incluye citas que ya terminaron.
+  Médico y secretaria reciben 200; el admin debe recibir 403. El test usa el `rol` que guarda el login. Sin límite de fechas; no incluye citas que ya terminaron.
 }

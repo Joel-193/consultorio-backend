@@ -286,7 +286,7 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 | GET | `/schedule/blocks?from=&to=` | Sin paginar. Sin filtros: los que terminan hoy o después |
 | POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo) |
 | GET | `/schedule/blocks/{id}` | |
-| GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` sin paginar y sin límite de fechas |
+| GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` con `patient`, sin `registrado_por` ni `consultation_id`; sin paginar y sin límite de fechas |
 | PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo |
 | DELETE | `/schedule/blocks/{id}` | 204 |
 
@@ -294,7 +294,7 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 ```json
 { "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
-**CitaAfectada** depende del rol: médico → `Appointment` completo; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
+**CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
 
 ---
 

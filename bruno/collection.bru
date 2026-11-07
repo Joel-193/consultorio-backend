@@ -10,6 +10,20 @@ auth:bearer {
   token: {{token}}
 }
 
+script:pre-request {
+  // America/Guayaquil es UTC-5 todo el año (sin horario de verano).
+  const unDia = 24 * 60 * 60 * 1000;
+  let date = new Date(Date.now() - 5 * 60 * 60 * 1000 + unDia);
+
+  // El consultorio no atiende los domingos: se usa el lunes para que crear citas siga funcionando.
+  if (date.getUTCDay() === 0) {
+    date = new Date(date.getTime() + unDia);
+  }
+
+  bru.setVar("date", date.toISOString().slice(0, 10));
+  bru.setVar("dateTo", new Date(date.getTime() + 6 * unDia).toISOString().slice(0, 10));
+}
+
 docs {
   API REST del sistema del consultorio gineco-obstétrico.
 
@@ -22,5 +36,5 @@ docs {
   historia clínica → solo médico; citas → secretaria (lectura y estado: médico);
   horario y bloqueos → admin y médico (lectura: secretaria).
 
-  Ajuste `date` y `dateTo` del environment a fechas futuras para probar la agenda.
+  `date` (mañana, o el lunes si mañana es domingo) y `dateTo` (6 días después) se calculan antes de cada petición.
 }
