@@ -21,5 +21,10 @@ body:json {
 tests {
   test("responde 200 con el turno actualizado", function () {
     expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().citas_afectadas).to.be.an("array");
   });
+}
+
+docs {
+  Admin y médico. Devuelve las citas programadas que quedan fuera del horario, también si el turno cambia de día; el admin solo recibe `id`, `fecha` y `hora`.
 }

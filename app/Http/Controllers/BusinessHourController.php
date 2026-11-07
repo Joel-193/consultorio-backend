@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveBusinessHourRequest;
+use App\Http\Resources\AffectedAppointmentResource;
 use App\Http\Resources\BusinessHourResource;
 use App\Models\BusinessHour;
+use App\Services\AgendaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -43,24 +45,34 @@ class BusinessHourController extends Controller
     }
 
     /**
-     * Replace the specified shift.
+     * Replace the specified shift and return the scheduled appointments it leaves
+     * outside the business hours.
      */
-    public function update(SaveBusinessHourRequest $request, BusinessHour $businessHour): BusinessHourResource
+    public function update(SaveBusinessHourRequest $request, BusinessHour $businessHour, AgendaService $agenda): BusinessHourResource
     {
+        $affected = $agenda->appointmentsLeftOutOfHours($businessHour, $request->validated());
+
         $businessHour->update($request->validated());
 
-        return new BusinessHourResource($businessHour);
+        return (new BusinessHourResource($businessHour))->additional([
+            'citas_afectadas' => AffectedAppointmentResource::collection($affected),
+        ]);
     }
 
     /**
-     * Remove the specified shift.
+     * Remove the specified shift and return the scheduled appointments it leaves
+     * outside the business hours.
      */
-    public function destroy(BusinessHour $businessHour): Response
+    public function destroy(BusinessHour $businessHour, AgendaService $agenda): JsonResponse
     {
         Gate::authorize('delete', $businessHour);
 
+        $affected = $agenda->appointmentsLeftOutOfHours($businessHour);
+
         $businessHour->delete();
 
-        return response()->noContent();
+        return response()->json([
+            'citas_afectadas' => AffectedAppointmentResource::collection($affected),
+        ]);
     }
 }

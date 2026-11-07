@@ -118,3 +118,46 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Qué debe hacer el frontend: en el detalle de la cita (médico), mostrar "Ver consulta" si `consultation_id` ≠ `null`
   (`GET /consultations/{consultation_id}`) y "Registrar consulta" si es `null`. Tipar el campo como opcional.
 - Commit relacionado: backend `e0d4c6d`.
+
+## 2026-11-06 - `citas_afectadas` reducido para el admin
+**Estado:** Pendiente
+
+- Qué cambió: atiende la recomendación del frontend "`citas_afectadas` envía al admin datos de pacientes y citas" (opción A).
+  Cada cita de `citas_afectadas` llega al admin solo con `id`, `fecha` y `hora`. El médico la sigue recibiendo completa.
+- Endpoints o datos afectados: `POST` y `PUT /schedule/blocks` (y `PUT`/`DELETE /schedule/hours/{id}`, ver la entrada de turnos).
+- Qué debe hacer el frontend: nada obligatorio, porque `toAffected` solo usa `patient` para el médico. Puede tipar la cita
+  del admin sin `patient` en lugar de `Appointment`.
+- Commit relacionado: backend `be5154a` (rama `fix/horario-citas-afectadas`, sin merge).
+
+## 2026-11-06 - ⚠ Cambio incompatible: `DELETE /schedule/hours/{id}` responde 200 con `citas_afectadas`
+**Estado:** Pendiente
+
+- Qué cambió: atiende la recomendación "Editar o eliminar un turno no informa qué citas quedan fuera del horario" (opción A).
+  **`DELETE /schedule/hours/{id}` pasa de 204 sin cuerpo a 200 con cuerpo** (rompe el contrato anterior), y `PUT` agrega un campo.
+- Endpoints o datos afectados:
+  - `DELETE /schedule/hours/{id}` → 200 `{ "citas_afectadas": [ ... ] }`. `DELETE /schedule/blocks/{id}` sigue en 204.
+  - `PUT /schedule/hours/{id}` → 200 `{ "data": { ...BusinessHour }, "citas_afectadas": [ ... ] }`.
+  - Filtro por rol igual que en los bloqueos: médico → `Appointment` completo; admin → solo `id`, `fecha` y `hora`.
+  - Incluye las citas programadas y aún no terminadas que cabían en el turno y quedan fuera del horario resultante.
+    Si `PUT` cambia `dia_semana`, se revisa el día anterior. No repite las que ya estaban fuera de horario.
+- Qué debe hacer el frontend:
+  - Leer `citas_afectadas` en `useDeleteBusinessHour` y en el guardado de turnos, y mostrar el aviso que ya existe para los bloqueos
+    (reutilizar `toAffected`), en lugar de pedir que se revise la Agenda.
+  - Si algo espera exactamente un 204 en este `DELETE`, cambiarlo. `api.delete` ya acepta el 200, pero hoy ignoraría el aviso.
+- Commit relacionado: backend `7eaf70f` (rama `fix/horario-citas-afectadas`, sin merge).
+
+## 2026-11-06 - Citas afectadas de un bloqueo guardado (`GET /schedule/blocks/{id}/affected-appointments`)
+**Estado:** Pendiente
+
+- Qué cambió: atiende la recomendación "Consultar las citas afectadas de un bloqueo ya guardado" (opción A). Endpoint nuevo, sin límite de
+  62 días. Además, `citas_afectadas` ya no incluye citas que terminaron.
+- Endpoints o datos afectados:
+  - `GET /schedule/blocks/{id}/affected-appointments` → 200 `{ "data": [ ...Appointment ] }`, sin paginar, por fecha y hora; incluye `patient`
+    (con `deleted_at`), pero no `registrado_por` ni `consultation_id`. Médico y secretaria; admin → 403.
+  - `citas_afectadas` de `POST`/`PUT /schedule/blocks` y este endpoint comparten la regla: `programada` y aún no terminada, según fecha y hora
+    en `America/Guayaquil`. Una cita en curso todavía cuenta.
+- Qué debe hacer el frontend:
+  - Reemplazar `pendingForBlock` y `useUpcomingAgenda` por este endpoint (`PendingAppointments`, `BlocksPage`).
+  - Quitar `agendaWindow`, `blockCoverage` y los textos "hasta el…" / "revisado…" si dejan de usarse: ya no hay cobertura parcial.
+  - No pedirlo como admin (403). Hay una llamada por bloqueo; pedirla al desplegar evita varias llamadas si hay muchos bloqueos.
+- Commit relacionado: backend pendiente (rama `fix/horario-citas-afectadas`, sin merge).

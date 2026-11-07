@@ -11,7 +11,12 @@ delete {
 }
 
 tests {
-  test("responde 204 ", function () {
-    expect(res.getStatus()).to.equal(204);
+  test("responde 200 con las citas afectadas", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().citas_afectadas).to.be.an("array");
   });
+}
+
+docs {
+  Admin y médico. Devuelve las citas programadas que quedan fuera del horario; el admin solo recibe `id`, `fecha` y `hora`.
 }

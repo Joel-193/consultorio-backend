@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (verificar cédula, ficha de pacientes eliminados para el médico, `consultation_id` en citas; consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-06 (`citas_afectadas` según el rol y en `PUT`/`DELETE` de turnos, citas afectadas de un bloqueo guardado; verificar cédula, ficha de pacientes eliminados para el médico, `consultation_id` en citas; consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -68,6 +68,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Citas: cambiar estado | — | sí | sí |
 | Horario de atención | CRUD | CRUD | ver |
 | Bloqueos (días no laborables) | CRUD | CRUD | ver |
+| Bloqueos: ver citas afectadas | — | sí | sí |
 | Horarios libres | sí | sí | sí |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
@@ -263,7 +264,11 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 |---|---|---|
 | GET | `/schedule/hours` | Lista completa (sin paginar), orden por día y hora |
 | POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 2 turnos por día, sin cruces |
-| GET/PUT/DELETE | `/schedule/hours/{id}` | PUT con los mismos campos (todos requeridos) |
+| GET | `/schedule/hours/{id}` | |
+| PUT | `/schedule/hours/{id}` | Mismos campos (todos requeridos). Devuelve `{ "data": { ...BusinessHour }, "citas_afectadas": [ ...CitaAfectada ] }` |
+| DELETE | `/schedule/hours/{id}` | **200** (no 204) con `{ "citas_afectadas": [ ...CitaAfectada ] }` |
+
+`citas_afectadas` lista las citas programadas y aún no terminadas que cabían en el turno y quedan fuera del horario resultante, también si `PUT` mueve el turno a otro día (se revisa el día anterior). No repite las que ya estaban fuera de horario. Ver **CitaAfectada** en Bloqueos.
 
 ### Bloqueos — `/schedule/blocks`
 **ScheduleBlock**:
@@ -281,13 +286,15 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 | GET | `/schedule/blocks?from=&to=` | Sin paginar. Sin filtros: los que terminan hoy o después |
 | POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo) |
 | GET | `/schedule/blocks/{id}` | |
+| GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` sin paginar y sin límite de fechas |
 | PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo |
 | DELETE | `/schedule/blocks/{id}` | 204 |
 
-POST y PUT devuelven además las citas programadas que quedaron dentro del bloqueo, para avisar y reprogramar:
+POST y PUT devuelven además las citas pendientes que quedaron dentro del bloqueo, para avisar y reprogramar. Una cita es pendiente si está `programada` y aún no termina, según fecha y hora en `America/Guayaquil` (la que está en curso todavía cuenta):
 ```json
-{ "data": { ...ScheduleBlock }, "citas_afectadas": [ ...Appointment ] }
+{ "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
+**CitaAfectada** depende del rol: médico → `Appointment` completo; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
 
 ---
 

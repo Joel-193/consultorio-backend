@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\IndexScheduleBlockRequest;
 use App\Http\Requests\SaveScheduleBlockRequest;
-use App\Http\Resources\AppointmentResource;
+use App\Http\Resources\AffectedAppointmentResource;
 use App\Http\Resources\ScheduleBlockResource;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
@@ -52,6 +52,16 @@ class ScheduleBlockController extends Controller
     }
 
     /**
+     * List the pending appointments inside a saved block, for whoever reschedules them.
+     */
+    public function affectedAppointments(ScheduleBlock $scheduleBlock, AgendaService $agenda): AnonymousResourceCollection
+    {
+        Gate::authorize('viewAffectedAppointments', $scheduleBlock);
+
+        return AffectedAppointmentResource::collection($agenda->affectedAppointments($scheduleBlock));
+    }
+
+    /**
      * Replace the specified block and return the scheduled appointments it now covers.
      */
     public function update(SaveScheduleBlockRequest $request, ScheduleBlock $scheduleBlock, AgendaService $agenda): ScheduleBlockResource
@@ -80,7 +90,7 @@ class ScheduleBlockController extends Controller
     private function withAffectedAppointments(ScheduleBlock $block, AgendaService $agenda): ScheduleBlockResource
     {
         return (new ScheduleBlockResource($block->load('registradoPor')))->additional([
-            'citas_afectadas' => AppointmentResource::collection($agenda->affectedAppointments($block)),
+            'citas_afectadas' => AffectedAppointmentResource::collection($agenda->affectedAppointments($block)),
         ]);
     }
 }

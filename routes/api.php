@@ -35,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('schedule')->name('schedule.')->group(function () {
         Route::get('/available-slots', AvailableSlotController::class)->name('available-slots');
         Route::apiResource('hours', BusinessHourController::class)->parameters(['hours' => 'businessHour']);
+        Route::get('/blocks/{scheduleBlock}/affected-appointments', [ScheduleBlockController::class, 'affectedAppointments'])->name('blocks.affected-appointments');
         Route::apiResource('blocks', ScheduleBlockController::class)->parameters(['blocks' => 'scheduleBlock']);
     });
 });

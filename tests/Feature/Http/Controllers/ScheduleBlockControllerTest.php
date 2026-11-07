@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Appointment;
+use App\Models\Patient;
 use App\Models\ScheduleBlock;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
@@ -53,7 +54,7 @@ describe('store', function () {
         $affected = Appointment::factory()->create(['fecha' => '2026-11-12', 'hora' => '16:00']);
         Appointment::factory()->create(['fecha' => '2026-11-12', 'hora' => '10:00']);
         Appointment::factory()->cancelada()->create(['fecha' => '2026-11-13', 'hora' => '16:00']);
-        Sanctum::actingAs(User::factory()->admin()->create());
+        Sanctum::actingAs($this->medico);
 
         $this->postJson('/api/schedule/blocks', [
             'fecha_inicio' => '2026-11-12',
@@ -109,6 +110,132 @@ describe('update', function () {
             ->assertOk()
             ->assertJsonPath('data.dia_completo', true)
             ->assertJsonPath('citas_afectadas.0.id', $morning->id);
+    });
+});
+
+describe('citas_afectadas by role', function () {
+    beforeEach(function () {
+        $this->block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-20', 'fecha_fin' => '2026-11-20']);
+        $this->patient = Patient::factory()->create([
+            'cedula' => '1312345679',
+            'nombres' => 'Paciente Confidencial',
+            'telefono' => '0991112233',
+            'email' => 'paciente@correo.test',
+            'direccion' => 'Calle Privada 123',
+        ]);
+        $this->appointment = Appointment::factory()->for($this->patient)->create([
+            'fecha' => '2026-11-20',
+            'hora' => '10:00',
+            'motivo' => 'Motivo reservado',
+            'observaciones' => 'Observacion reservada',
+        ]);
+        $this->payload = ['fecha_inicio' => '2026-11-20', 'fecha_fin' => '2026-11-20', 'motivo' => 'Congreso'];
+    });
+
+    it('sends the administrator only the id, date and time', function (string $method, string $url) {
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $response = $this->json($method, str_replace('{block}', $this->block->id, $url), $this->payload)->assertSuccessful();
+
+        expect($response->json('citas_afectadas'))->toBe([
+            ['id' => $this->appointment->id, 'fecha' => '2026-11-20', 'hora' => '10:00'],
+        ]);
+
+        foreach (['Motivo reservado', 'Observacion reservada', 'Paciente Confidencial', '1312345679', '0991112233', 'paciente@correo.test', 'Calle Privada 123'] as $privateValue) {
+            expect($response->getContent())->not->toContain($privateValue);
+        }
+    })->with([
+        'POST' => ['POST', '/api/schedule/blocks'],
+        'PUT' => ['PUT', '/api/schedule/blocks/{block}'],
+    ]);
+
+    it('sends the physician the reason and the patient', function (string $method, string $url) {
+        Sanctum::actingAs($this->medico);
+
+        $this->json($method, str_replace('{block}', $this->block->id, $url), $this->payload)
+            ->assertSuccessful()
+            ->assertJsonPath('citas_afectadas.0.motivo', 'Motivo reservado')
+            ->assertJsonPath('citas_afectadas.0.observaciones', 'Observacion reservada')
+            ->assertJsonPath('citas_afectadas.0.patient.cedula', '1312345679')
+            ->assertJsonPath('citas_afectadas.0.patient.telefono', '0991112233');
+    })->with([
+        'POST' => ['POST', '/api/schedule/blocks'],
+        'PUT' => ['PUT', '/api/schedule/blocks/{block}'],
+    ]);
+});
+
+describe('affected appointments of a saved block', function () {
+    it('returns the pending appointments in order to the secretary, with no limit on how far ahead', function () {
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2027-06-01', 'fecha_fin' => '2027-06-02']);
+        $second = Appointment::factory()->create(['fecha' => '2027-06-02', 'hora' => '09:00']);
+        $first = Appointment::factory()->create(['fecha' => '2027-06-01', 'hora' => '16:00', 'motivo' => 'Control']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2027-06-01', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2027-06-03', 'hora' => '09:00']);
+        Sanctum::actingAs(User::factory()->secretaria()->create());
+
+        $response = $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")
+            ->assertOk()
+            ->assertJsonPath('data.0.motivo', 'Control')
+            ->assertJsonPath('data.0.patient.id', $first->patient_id);
+
+        expect($response->json('data.*.id'))->toBe([$first->id, $second->id]);
+    });
+
+    it('leaves out past appointments of a block already in progress', function () {
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-10-30', 'fecha_fin' => '2026-11-03']);
+        Appointment::factory()->create(['fecha' => '2026-10-30', 'hora' => '10:00']);
+        $upcoming = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Sanctum::actingAs($this->medico);
+
+        $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $upcoming->id);
+    });
+
+    it('applies the hours of a partial block', function () {
+        $block = ScheduleBlock::factory()->parcial('15:00', '19:00')->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12']);
+        $afternoon = Appointment::factory()->create(['fecha' => '2026-11-12', 'hora' => '16:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-12', 'hora' => '10:00']);
+        Sanctum::actingAs($this->medico);
+
+        $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $afternoon->id);
+    });
+
+    it('includes appointments of a deleted patient so they are not lost', function () {
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12']);
+        $patient = Patient::factory()->create();
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-12', 'hora' => '10:00']);
+        $patient->delete();
+        Sanctum::actingAs(User::factory()->secretaria()->create());
+
+        $response = $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")->assertOk();
+
+        expect($response->json('data.0.patient.deleted_at'))->not->toBeNull();
+    });
+
+    it('returns 403 to the administrator without revealing the appointments', function () {
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12']);
+        Appointment::factory()->create(['fecha' => '2026-11-12', 'hora' => '10:00', 'motivo' => 'Motivo reservado']);
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $response = $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")->assertForbidden();
+
+        expect($response->json('data'))->toBeNull()
+            ->and($response->getContent())->not->toContain('Motivo reservado');
+    });
+
+    it('returns 401 without a token and 404 for an unknown block', function () {
+        $block = ScheduleBlock::factory()->create();
+
+        $this->getJson("/api/schedule/blocks/{$block->id}/affected-appointments")->assertUnauthorized();
+
+        Sanctum::actingAs($this->medico);
+
+        $this->getJson('/api/schedule/blocks/999999/affected-appointments')->assertNotFound();
     });
 });
 

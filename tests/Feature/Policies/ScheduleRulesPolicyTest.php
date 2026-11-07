@@ -25,3 +25,13 @@ test('admin and physician manage business hours and blocks; everyone can see the
     'medico' => [UserRole::Medico, true],
     'secretaria' => [UserRole::Secretaria, false],
 ]);
+
+test('only the physician and the secretary can see the appointments affected by a block', function (UserRole $rol, bool $canView) {
+    $user = User::factory()->make(['rol' => $rol]);
+
+    expect((new ScheduleBlockPolicy)->viewAffectedAppointments($user, ScheduleBlock::factory()->make()))->toBe($canView);
+})->with([
+    'admin' => [UserRole::Admin, false],
+    'medico' => [UserRole::Medico, true],
+    'secretaria' => [UserRole::Secretaria, true],
+]);
