@@ -29,6 +29,15 @@ class ScheduleBlockPolicy
     }
 
     /**
+     * Determine whether the user can list the appointments a block affects. The
+     * administrator has no access to appointments or patients.
+     */
+    public function viewAffectedAppointments(User $user, ScheduleBlock $scheduleBlock): bool
+    {
+        return $user->hasRole(UserRole::Medico, UserRole::Secretaria);
+    }
+
+    /**
      * Determine whether the user can create models.
      */
     public function create(User $user): bool

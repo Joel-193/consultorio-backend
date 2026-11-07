@@ -142,14 +142,14 @@ class AgendaService
     }
 
     /**
-     * Get the scheduled appointments that fall inside a block, so they can be rescheduled.
+     * Get the pending appointments that fall inside a block, so they can be rescheduled.
      *
      * @return Collection<int, Appointment>
      */
     public function affectedAppointments(ScheduleBlock $block): Collection
     {
         return Appointment::with('patient')
-            ->where('estado', AppointmentStatus::Programada)
+            ->pending()
             ->whereDate('fecha', '>=', $block->fecha_inicio)
             ->whereDate('fecha', '<=', $block->fecha_fin)
             ->orderBy('fecha')

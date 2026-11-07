@@ -45,7 +45,7 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
   Al modificar o eliminar un turno se informan las citas programadas que quedan fuera del horario para reprogramarlas.
 - **RF27 Días no laborables:** registrar bloqueos de agenda por rango de fechas, de día completo o por horas,
   con motivo; las citas en días bloqueados se rechazan con el motivo, y al crear un bloqueo se informan las
-  citas programadas afectadas para reprogramarlas. La agenda muestra los bloqueos.
+  citas programadas afectadas para reprogramarlas, y se pueden consultar después de guardarlo. La agenda muestra los bloqueos.
 
 ## Requisitos no funcionales (resumen)
 - Contraseñas con hash (bcrypt, por defecto en Laravel); autenticación y autorización obligatorias.
@@ -89,7 +89,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `GET|PUT /patients/{id}/history`
 - `apiResource appointments` (sin `destroy`) + `GET /appointments?date=&from=&to=&status=&patient_id=` + `PATCH /appointments/{id}/status`
 - `GET /appointments/agenda?from=&to=` (citas no canceladas, bloqueos y horario del rango; máx. 62 días)
-- `apiResource schedule/hours` (horario de atención; `PUT` y `DELETE` devuelven `citas_afectadas`) + `apiResource schedule/blocks` (días no laborables; `POST` y `PUT` devuelven `citas_afectadas`)
+- `apiResource schedule/hours` (horario de atención; `PUT` y `DELETE` devuelven `citas_afectadas`) + `apiResource schedule/blocks` (días no laborables; `POST` y `PUT` devuelven `citas_afectadas`) + `GET /schedule/blocks/{id}/affected-appointments`
 - `GET /schedule/available-slots?date=` (horarios libres del día y motivo si no se atiende)
 - `apiResource consultations` + `GET /patients/{id}/consultations`
 - `apiResource pregnancies` + `apiResource pregnancies.controls`
@@ -104,7 +104,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínicos, restauración de pacientes, verificación de cédula y `consultation_id` en citas).
+Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínicos, restauración de pacientes, verificación de cédula, `consultation_id` en citas y citas afectadas por cambios de horario y bloqueos).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -123,11 +123,12 @@ Revisado el 2026-11-03 (actualizado con consultas, auditoría de cambios clínic
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 301 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 325 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 
 ## Pendiente en el documento de la tesis
+- RF27: agregar que la secretaria y el médico pueden consultar las citas afectadas de un bloqueo ya guardado, y que el admin solo ve fecha y hora de esas citas (LOPDP).
 - RF26: agregar a la especificación que modificar o eliminar un turno informa las citas programadas que quedan fuera del horario (mismo criterio que RF27). Reflejarlo en su prueba de aceptación.
 
 ## Próximos pasos (prioridad)

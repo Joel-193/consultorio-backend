@@ -1,0 +1,22 @@
+meta {
+  name: Ver citas afectadas
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}/affected-appointments
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con las citas pendientes del bloqueo", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+  });
+}
+
+docs {
+  Médico y secretaria; el admin recibe 403. Sin límite de fechas; no incluye citas que ya terminaron.
+}

@@ -120,4 +120,16 @@ describe('affectedAppointments', function () {
 
         expect($this->agenda->affectedAppointments($block)->modelKeys())->toBe([$inside->id]);
     });
+
+    it('leaves out appointments that already ended, comparing the date and the time in Guayaquil', function () {
+        $this->travelTo('2026-11-02 20:00'); // Already November 3rd in UTC.
+        $block = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-01', 'fecha_fin' => '2026-11-03']);
+        Appointment::factory()->create(['fecha' => '2026-11-01', 'hora' => '10:00']);
+        Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '19:00']);
+        $inProgress = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '19:45']);
+        $laterToday = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora' => '20:15']);
+        $tomorrow = Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+
+        expect($this->agenda->affectedAppointments($block)->modelKeys())->toBe([$inProgress->id, $laterToday->id, $tomorrow->id]);
+    });
 });
