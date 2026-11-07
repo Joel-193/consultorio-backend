@@ -118,3 +118,13 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Qué debe hacer el frontend: en el detalle de la cita (médico), mostrar "Ver consulta" si `consultation_id` ≠ `null`
   (`GET /consultations/{consultation_id}`) y "Registrar consulta" si es `null`. Tipar el campo como opcional.
 - Commit relacionado: backend `e0d4c6d`.
+
+## 2026-11-06 - `citas_afectadas` reducido para el admin
+**Estado:** Pendiente
+
+- Qué cambió: atiende la recomendación del frontend "`citas_afectadas` envía al admin datos de pacientes y citas" (opción A).
+  Cada cita de `citas_afectadas` llega al admin solo con `id`, `fecha` y `hora`. El médico la sigue recibiendo completa.
+- Endpoints o datos afectados: `POST` y `PUT /schedule/blocks` (y `PUT`/`DELETE /schedule/hours/{id}`, ver la entrada de turnos).
+- Qué debe hacer el frontend: nada obligatorio, porque `toAffected` solo usa `patient` para el médico. Puede tipar la cita
+  del admin sin `patient` en lugar de `Appointment`.
+- Commit relacionado: backend pendiente (rama `fix/horario-citas-afectadas`, sin merge).

@@ -4,7 +4,7 @@ Contrato de la API REST del backend Laravel para el frontend React.
 Fuente de verdad: `routes/api.php`, `app/Http/Requests`, `app/Http/Resources`, `app/Policies`.
 **Actualizar este archivo cada vez que se agregue o cambie un endpoint.**
 
-Revisado: 2026-11-03 (verificar cédula, ficha de pacientes eliminados para el médico, `consultation_id` en citas; consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
+Revisado: 2026-11-06 (`citas_afectadas` según el rol; verificar cédula, ficha de pacientes eliminados para el médico, `consultation_id` en citas; consultas; eliminar pacientes con citas pendientes → 409, `deleted_at` en Patient, restaurar pacientes, orden de citas, fechas `dd/MM/yyyy` en mensajes, filtros y orden de pacientes; auth, usuarios, pacientes, historia clínica, citas, agenda, horario, bloqueos).
 
 ## Convenciones generales
 
@@ -286,8 +286,9 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 
 POST y PUT devuelven además las citas programadas que quedaron dentro del bloqueo, para avisar y reprogramar:
 ```json
-{ "data": { ...ScheduleBlock }, "citas_afectadas": [ ...Appointment ] }
+{ "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
+**CitaAfectada** depende del rol: médico → `Appointment` completo; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
 
 ---
 
