@@ -61,6 +61,7 @@ users (rol: admin|medico|secretaria)
 
 patients 1──1 medical_histories          (antecedentes personales, familiares, gineco-obstétricos)
 patients 1──< appointments >──1 users     (quién agendó)
+appointments >──0..1 consultation_types   (tipo de consulta; hora_inicio y hora_fin)
 patients 1──< consultations               (cada atención)
 appointments 1──0..1 consultations
 consultations >──1 users (medico)
@@ -80,7 +81,7 @@ schedule_blocks >──1 users                (días no laborables: fecha_inicio
 
 **Reglas:** los registros clínicos no se borran (soft delete y solo el médico puede editarlos);
 `appointments.estado` ∈ {programada, atendida, cancelada, no_asistio}; `payments.estado` ∈ {pagado, pendiente, anulado}.
-Cada cita dura `CONSULTORIO_DURACION_CITA` minutos (30 por defecto); no puede haber dos citas programadas que se crucen.
+Cada cita tiene `hora_inicio` y `hora_fin` (pasos de 15 min, mínimo 15 min; 30 min por defecto si el tipo de consulta no sugiere duración); no puede haber dos citas programadas que se crucen.
 Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 
 ## Endpoints (API REST, prefijo `/api`)

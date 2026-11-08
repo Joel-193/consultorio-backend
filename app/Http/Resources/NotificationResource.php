@@ -39,6 +39,7 @@ class NotificationResource extends JsonResource
                 'id' => $cita['id'],
                 'fecha' => $cita['fecha'],
                 'hora' => $cita['hora'],
+                'hora_fin' => $cita['hora_fin'] ?? null,
                 ...($seesPatients ? ['paciente' => $cita['paciente']] : []),
             ], $this->datos['citas']),
             'leida' => $this->leida_en !== null,

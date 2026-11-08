@@ -12,12 +12,12 @@ beforeEach(function () {
     BusinessHour::factory()->create(['dia_semana' => 1, 'hora_inicio' => '09:00', 'hora_fin' => '13:00']);
     BusinessHour::factory()->create(['dia_semana' => 2, 'hora_inicio' => '09:00', 'hora_fin' => '13:00']);
 
-    $cita = fn (string $fecha, string $hora) => Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => $fecha, 'hora' => $hora]);
+    $cita = fn (string $fecha, string $hora) => Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => $fecha, 'hora_inicio' => $hora]);
     $this->enHorario = $cita('2026-11-09', '10:00');
     $this->fueraDeHorario = $cita('2026-11-09', '15:00');
     $this->sinTurno = $cita('2026-11-11', '10:00'); // Wednesday
     $this->bloqueada = $cita('2026-11-10', '10:00');
-    $this->pasada = Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => '2026-10-27', 'hora' => '15:00']);
+    $this->pasada = Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => '2026-10-27', 'hora_inicio' => '15:00']);
     ScheduleBlock::factory()->create(['fecha_inicio' => '2026-11-10', 'fecha_fin' => '2026-11-10', 'motivo' => 'Feriado', 'registrado_por' => User::factory()->medico()]);
 });
 
@@ -44,7 +44,7 @@ it('forbids the admin', function () {
 it('drops an appointment once it is rescheduled or cancelled', function () {
     Sanctum::actingAs($this->secretaria);
 
-    $this->putJson("/api/appointments/{$this->fueraDeHorario->id}", ['fecha' => '2026-11-09', 'hora' => '11:00'])->assertOk();
+    $this->putJson("/api/appointments/{$this->fueraDeHorario->id}", ['fecha' => '2026-11-09', 'hora_inicio' => '11:00', 'hora_fin' => '11:30'])->assertOk();
     $this->patchJson("/api/appointments/{$this->bloqueada->id}/status", ['estado' => 'cancelada'])->assertOk();
 
     expect($this->getJson('/api/appointments/to-reschedule')->json('data.*.id'))->toBe([$this->sinTurno->id]);

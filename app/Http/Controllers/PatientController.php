@@ -97,7 +97,7 @@ class PatientController extends Controller
     {
         Gate::authorize('delete', $patient);
 
-        $pendingAppointments = $patient->appointments()->pending()->orderBy('fecha')->orderBy('hora')->get();
+        $pendingAppointments = $patient->appointments()->pending()->orderBy('fecha')->orderBy('hora_inicio')->get();
 
         if ($pendingAppointments->isNotEmpty()) {
             return response()->json([

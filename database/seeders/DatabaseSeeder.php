@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
 use App\Models\Consultation;
+use App\Models\ConsultationType;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
 use App\Models\Payment;
@@ -44,8 +45,14 @@ class DatabaseSeeder extends Seeder
         Patient::factory(30)->create()->each(function (Patient $patient) use ($medico, $secretaria, $services, $agenda): void {
             MedicalHistory::factory()->for($patient)->create();
 
-            [$fecha, $hora] = $this->freeSlot($agenda);
-            Appointment::factory()->for($patient)->create(['registrado_por' => $secretaria->id, 'fecha' => $fecha, 'hora' => $hora]);
+            [$fecha, $inicio, $fin] = $this->freeSlot($agenda);
+            Appointment::factory()->for($patient)->create([
+                'registrado_por' => $secretaria->id,
+                'consultation_type_id' => ConsultationType::where('duracion_minutos', 30)->inRandomOrder()->value('id'),
+                'fecha' => $fecha,
+                'hora_inicio' => $inicio,
+                'hora_fin' => $fin,
+            ]);
 
             $appointment = Appointment::factory()->atendida()->for($patient)->create(['registrado_por' => $secretaria->id]);
 
@@ -101,17 +108,21 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Pick a random free slot within the next three weeks.
+     * Pick a random free 30 minute range within the next three weeks.
      *
-     * @return array{0: string, 1: string}
+     * @return array{0: string, 1: string, 2: string}
      */
     private function freeSlot(AgendaService $agenda): array
     {
         do {
             $fecha = today()->addDays(fake()->numberBetween(1, 21));
-            $slots = $agenda->availableSlots($fecha);
-        } while ($slots === []);
+            $starts = collect($agenda->freeIntervals($fecha))
+                ->flatMap(fn (array $interval) => range($interval[0], $interval[1] - 30, 30))
+                ->all();
+        } while ($starts === []);
 
-        return [$fecha->toDateString(), fake()->randomElement($slots)];
+        $start = fake()->randomElement($starts);
+
+        return [$fecha->toDateString(), AgendaService::formatMinutes($start), AgendaService::formatMinutes($start + 30)];
     }
 }

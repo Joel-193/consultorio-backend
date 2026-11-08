@@ -17,10 +17,12 @@ use App\Models\Appointment;
 use App\Models\BusinessHour;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +45,7 @@ class AppointmentController extends Controller
      */
     public function index(IndexAppointmentRequest $request): AnonymousResourceCollection
     {
-        $appointments = Appointment::with(['patient', ...$this->clinicalRelations($request)])
+        $appointments = Appointment::with(['patient', 'consultationType', ...$this->clinicalRelations($request)])
             ->when($request->validated('date'), fn ($query, string $date) => $query->whereDate('fecha', $date))
             ->when($request->validated('from'), fn ($query, string $from) => $query->whereDate('fecha', '>=', $from))
             ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha', '<=', $to))
@@ -51,7 +53,7 @@ class AppointmentController extends Controller
             ->when($request->validated('patient_id'), fn ($query, int $patientId) => $query->where('patient_id', $patientId))
             ->when($request->sortColumn() === 'estado', fn ($query) => $query->orderBy('estado', $request->sortDirection()))
             ->orderBy('fecha', $request->dateDirection())
-            ->orderBy('hora', $request->dateDirection())
+            ->orderBy('hora_inicio', $request->dateDirection())
             ->orderBy('id', $request->dateDirection())
             ->paginate($request->validated('per_page', 15))
             ->withQueryString();
@@ -65,12 +67,12 @@ class AppointmentController extends Controller
      */
     public function agenda(AgendaRequest $request, AgendaService $agenda): JsonResponse
     {
-        $appointments = Appointment::with(['patient', ...$this->clinicalRelations($request)])
+        $appointments = Appointment::with(['patient', 'consultationType', ...$this->clinicalRelations($request)])
             ->whereDate('fecha', '>=', $request->from())
             ->whereDate('fecha', '<=', $request->to())
             ->where('estado', '!=', AppointmentStatus::Cancelada)
             ->orderBy('fecha')
-            ->orderBy('hora')
+            ->orderBy('hora_inicio')
             ->get();
 
         $blocks = ScheduleBlock::overlappingDates($request->from(), $request->to())->orderBy('fecha_inicio')->get();
@@ -90,11 +92,12 @@ class AppointmentController extends Controller
     /**
      * Schedule a new appointment (RF14).
      */
-    public function store(StoreAppointmentRequest $request): AppointmentResource
+    public function store(StoreAppointmentRequest $request, AgendaService $agenda): AppointmentResource
     {
-        $appointment = $this->saveSlot(fn () => $request->user()->appointmentsRegistered()->create($request->validated()));
+        $data = $request->validated();
+        $appointment = $this->saveSlot($agenda, $data['fecha'], $data, null, fn () => $request->user()->appointmentsRegistered()->create($data));
 
-        return new AppointmentResource($appointment->load('patient'));
+        return new AppointmentResource($appointment->load(['patient', 'consultationType']));
     }
 
     /**
@@ -104,17 +107,20 @@ class AppointmentController extends Controller
     {
         Gate::authorize('view', $appointment);
 
-        return new AppointmentResource($appointment->load(['patient', 'registradoPor', ...$this->clinicalRelations($request)]));
+        return new AppointmentResource($appointment->load(['patient', 'registradoPor', 'consultationType', ...$this->clinicalRelations($request)]));
     }
 
     /**
      * Reschedule the appointment or edit its notes (RF15).
      */
-    public function update(UpdateAppointmentRequest $request, Appointment $appointment): AppointmentResource
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment, AgendaService $agenda): AppointmentResource
     {
-        $this->saveSlot(fn () => $appointment->update($request->validated()));
+        $data = $request->validated();
+        $movesRange = isset($data['fecha']) || isset($data['hora_inicio']);
+        $fecha = $data['fecha'] ?? $appointment->fecha->toDateString();
+        $this->saveSlot($agenda, $fecha, $movesRange ? $data + ['hora_inicio' => $appointment->hora_inicio, 'hora_fin' => $appointment->hora_fin] : null, $appointment, fn () => $appointment->update($data));
 
-        return new AppointmentResource($appointment->load('patient'));
+        return new AppointmentResource($appointment->load(['patient', 'consultationType']));
     }
 
     /**
@@ -124,7 +130,7 @@ class AppointmentController extends Controller
     {
         $appointment->update($request->validated());
 
-        return new AppointmentResource($appointment->load(['patient', ...$this->clinicalRelations($request)]));
+        return new AppointmentResource($appointment->load(['patient', 'consultationType', ...$this->clinicalRelations($request)]));
     }
 
     /**
@@ -139,20 +145,39 @@ class AppointmentController extends Controller
     }
 
     /**
-     * Run a write that may hit the one-scheduled-appointment-per-slot index when
-     * two users book the same slot at the same time.
+     * Run a write that books a range of the agenda. Two users may validate the same free
+     * range at the same time, so the day is locked and the range checked again before
+     * writing; the unique index on the start is the last line of defence.
      *
      * @template TResult
      *
+     * @param  array{hora_inicio: string, hora_fin: string}|null  $range  Range to book, or null when it does not change.
      * @param  callable(): TResult  $write
      * @return TResult
      */
-    private function saveSlot(callable $write): mixed
+    private function saveSlot(AgendaService $agenda, string $fecha, ?array $range, ?Appointment $ignoring, callable $write): mixed
     {
         try {
-            return $write();
+            return DB::transaction(function () use ($agenda, $fecha, $range, $ignoring, $write) {
+                if ($range !== null) {
+                    DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["agenda:{$fecha}"]);
+
+                    $error = $agenda->appointmentRangeError(
+                        CarbonImmutable::parse($fecha),
+                        AgendaService::formatTime($range['hora_inicio']),
+                        AgendaService::formatTime($range['hora_fin']),
+                        $ignoring,
+                    );
+
+                    if ($error) {
+                        throw ValidationException::withMessages([$error['campo'] => $error['mensaje']]);
+                    }
+                }
+
+                return $write();
+            });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['hora' => 'Ese horario acaba de ser ocupado por otra cita.']);
+            throw ValidationException::withMessages(['hora_inicio' => 'Ese horario acaba de ser ocupado por otra cita.']);
         }
     }
 }

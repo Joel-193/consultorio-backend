@@ -15,7 +15,7 @@ it('returns 401 when no token is provided', function () {
 });
 
 it('returns the free slots of the day', function (string $rol) {
-    Appointment::factory()->create(['fecha' => '2026-11-07', 'hora' => '10:00']);
+    Appointment::factory()->create(['fecha' => '2026-11-07', 'hora_inicio' => '10:00']);
     Sanctum::actingAs(User::factory()->create(['rol' => $rol]));
 
     $this->getJson('/api/schedule/available-slots?date=2026-11-07')
@@ -30,7 +30,7 @@ it('returns the free slots of the day', function (string $rol) {
 })->with(['secretaria', 'medico', 'admin']);
 
 it('frees the range of the appointment being edited', function () {
-    $appointment = Appointment::factory()->create(['fecha' => '2026-11-07', 'hora' => '10:00']);
+    $appointment = Appointment::factory()->create(['fecha' => '2026-11-07', 'hora_inicio' => '10:00']);
     Sanctum::actingAs(User::factory()->secretaria()->create());
 
     $this->getJson("/api/schedule/available-slots?date=2026-11-07&ignore_appointment_id={$appointment->id}")

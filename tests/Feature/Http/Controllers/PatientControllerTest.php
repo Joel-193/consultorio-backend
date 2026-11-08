@@ -457,9 +457,9 @@ describe('destroy', function () {
     it('returns 409 with the pending appointments when the patient has scheduled appointments ahead', function () {
         $this->travelTo('2026-11-03 10:10');
         $patient = Patient::factory()->create();
-        $inProgress = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
-        $laterToday = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '16:00']);
-        $tomorrow = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        $inProgress = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '10:00']);
+        $laterToday = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '16:00']);
+        $tomorrow = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-04', 'hora_inicio' => '09:00']);
         Sanctum::actingAs($this->secretaria);
 
         $response = $this->deleteJson("/api/patients/{$patient->id}")
@@ -473,10 +473,10 @@ describe('destroy', function () {
     it('deletes the patient when the remaining appointments are finished, cancelled or already attended', function () {
         $this->travelTo('2026-11-03 10:10');
         $patient = Patient::factory()->create();
-        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '09:30']);
-        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-02', 'hora' => '16:00']);
-        Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
-        Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:30']);
+        Appointment::factory()->for($patient)->create(['fecha' => '2026-11-02', 'hora_inicio' => '16:00']);
+        Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora_inicio' => '09:00']);
+        Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-03', 'hora_inicio' => '10:00']);
         Sanctum::actingAs($this->secretaria);
 
         $this->deleteJson("/api/patients/{$patient->id}")->assertNoContent();
@@ -487,7 +487,7 @@ describe('destroy', function () {
     it('identifies a deleted patient in its past appointments', function () {
         $this->travelTo('2026-11-03 10:10');
         $patient = Patient::factory()->create();
-        $appointment = Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '09:00']);
+        $appointment = Appointment::factory()->for($patient)->atendida()->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:00']);
         Sanctum::actingAs($this->secretaria);
 
         $this->getJson("/api/appointments/{$appointment->id}")->assertJsonPath('data.patient.deleted_at', null);
@@ -531,8 +531,8 @@ describe('restore', function () {
     it('leaves the patient\'s appointments as they were', function () {
         $this->travelTo('2026-11-02 08:00');
         $patient = Patient::factory()->create();
-        $scheduled = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
-        $cancelled = Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora' => '09:00']);
+        $scheduled = Appointment::factory()->for($patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:00']);
+        $cancelled = Appointment::factory()->for($patient)->cancelada()->create(['fecha' => '2026-11-04', 'hora_inicio' => '09:00']);
         $patient->delete();
         Sanctum::actingAs($this->secretaria);
 

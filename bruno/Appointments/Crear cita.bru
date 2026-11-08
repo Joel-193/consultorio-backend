@@ -14,7 +14,8 @@ body:json {
   {
     "patient_id": "{{patientId}}",
     "fecha": "{{date}}",
-    "hora": "{{slot}}",
+    "hora_inicio": "{{slot}}",
+    "hora_fin": "{{slotFin}}",
     "motivo": "Control ginecológico"
   }
 }
@@ -32,6 +33,6 @@ tests {
 }
 
 docs {
-  Solo secretaria. Ejecute antes **Schedule/Horarios libres**, que guarda el primer horario libre en `slot`.
+  Solo secretaria. Ejecute antes **Schedule/Horarios libres**, que guarda el primer horario libre en `slot` y su fin (+15 min) en `slotFin`. `consultation_type_id` es opcional (tipos activos).
   Rechaza (422) fechas pasadas, días sin atención o bloqueados, horas fuera de los turnos y horarios ocupados.
 }

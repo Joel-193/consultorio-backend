@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->cita = Appointment::factory()->for($this->patient)->create([
         'registrado_por' => $this->secretaria->id,
         'fecha' => '2026-11-09',
-        'hora' => '10:00',
+        'hora_inicio' => '10:00',
     ]);
 });
 
@@ -55,7 +55,7 @@ describe('who is notified', function () {
             ->assertJsonPath('data.0.creado_por.nombre', $this->admin->nombre)
             ->assertJsonPath('data.0.creado_por.rol', 'admin')
             ->assertJsonPath('data.0.fecha', '2026-11-09')
-            ->assertJsonPath('data.0.citas', [['id' => $this->cita->id, 'fecha' => '2026-11-09', 'hora' => '10:00', 'paciente' => 'Ana Pérez']])
+            ->assertJsonPath('data.0.citas', [['id' => $this->cita->id, 'fecha' => '2026-11-09', 'hora' => '10:00', 'hora_fin' => '10:30', 'paciente' => 'Ana Pérez']])
             ->assertJsonPath('data.0.leida', false);
     });
 
@@ -74,7 +74,7 @@ describe('who is notified', function () {
 
         Sanctum::actingAs($this->admin);
         $response = $this->getJson('/api/notifications')->assertOk();
-        expect($response->json('data.0.citas'))->toBe([['id' => $this->cita->id, 'fecha' => '2026-11-09', 'hora' => '10:00']])
+        expect($response->json('data.0.citas'))->toBe([['id' => $this->cita->id, 'fecha' => '2026-11-09', 'hora' => '10:00', 'hora_fin' => '10:30']])
             ->and($response->getContent())->not->toContain('Pérez');
     });
 
@@ -127,7 +127,7 @@ describe('who is notified', function () {
 
 describe('read state', function () {
     beforeEach(function () {
-        Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => '2026-11-09', 'hora' => '12:00']);
+        Appointment::factory()->create(['registrado_por' => $this->secretaria->id, 'fecha' => '2026-11-09', 'hora_inicio' => '12:00']);
         Sanctum::actingAs($this->admin);
         $this->putJson("/api/schedule/hours/{$this->shift->id}", ['dia_semana' => 1, 'hora_inicio' => '11:00', 'hora_fin' => '13:00']);
         $this->deleteJson("/api/schedule/hours/{$this->shift->id}");

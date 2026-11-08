@@ -87,7 +87,8 @@ class ScheduleNotifier
                 'citas' => $citas->map(fn (Appointment $cita) => [
                     'id' => $cita->id,
                     'fecha' => $cita->fecha->toDateString(),
-                    'hora' => AgendaService::formatTime($cita->hora),
+                    'hora' => AgendaService::formatTime($cita->hora_inicio),
+                    'hora_fin' => AgendaService::formatTime($cita->hora_fin),
                     'paciente' => "{$cita->patient->nombres} {$cita->patient->apellidos}",
                 ])->values()->all(),
             ],

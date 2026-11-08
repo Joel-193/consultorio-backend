@@ -202,7 +202,8 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 **Appointment**:
 ```json
 {
-  "id": 10, "fecha": "2026-11-05", "hora": "09:30",
+  "id": 10, "fecha": "2026-11-05", "hora_inicio": "09:30", "hora_fin": "10:15", "duracion_minutos": 45,
+  "consultation_type": { "id": 3, "nombre": "Primera consulta" },
   "motivo": "Control", "estado": "programada", "observaciones": null,
   "patient": { ...Patient },
   "registrado_por": { "id": 3, "nombre": "..." },
@@ -213,14 +214,16 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 `consultation_id` (`number | null`): id de la consulta registrada para la cita (`null` si no tiene). **Solo para el
 médico**, en `GET /appointments`, `GET /appointments/{id}`, `GET /appointments/agenda` y `PATCH /appointments/{id}/status`;
 para secretaria se omite el campo (igual que en las demás respuestas que incluyen citas).
-`registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`). Cada cita dura `duracion_cita` minutos (30).
+`registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`).
+`consultation_type` es `null` en las citas sin tipo (todas las anteriores al 08/11/2026, que quedaron de 30 min). Cada cita
+dura de `hora_inicio` a `hora_fin`; no hay una duración fija.
 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/appointments?date=&from=&to=&status=&patient_id=&sort=&per_page=` | Paginado. Todos los filtros opcionales. Ver orden abajo |
-| POST | `/appointments` | `patient_id*`, `fecha*`, `hora*` (`HH:mm`), `motivo`, `observaciones` |
+| POST | `/appointments` | `patient_id*`, `consultation_type_id` (activo), `fecha*`, `hora_inicio*`, `hora_fin*` (`HH:mm`, pasos de 15 min, fin > inicio), `motivo`, `observaciones` |
 | GET | `/appointments/{id}` | |
-| PUT | `/appointments/{id}` | Reprogramar: `fecha`, `hora`, `motivo`, `observaciones` (opcionales). Solo citas `programada` |
+| PUT | `/appointments/{id}` | Reprogramar o editar: `consultation_type_id`, `fecha`, `hora_inicio` + `hora_fin` (van juntos), `motivo`, `observaciones` (opcionales). Solo citas `programada`. Acepta el tipo actual aunque se haya desactivado |
 | PATCH | `/appointments/{id}/status` | `estado*` ∈ `atendida` \| `no_asistio` \| `cancelada`, `observaciones` |
 
 No hay DELETE: las citas se **cancelan**.
@@ -233,10 +236,14 @@ Orden del listado (`sort`):
 - Otro valor → 422 en `errors.sort`. El id como último criterio deja la paginación estable.
 
 Reglas (422 con mensaje en español):
-- Crear o reprogramar: fecha/hora futura, dentro de un turno de atención, fuera de bloqueos y sin cruce con otra cita programada.
+- Crear o reprogramar: horas en pasos de 15 min, duración mínima 15 min, inicio futuro, todo el rango dentro de **un** turno,
+  fuera de bloqueos y sin cruce con otra cita programada o atendida. Al editar, el rango de la propia cita no cuenta como ocupado.
+  Errores en `fecha` (día cerrado, bloqueo, pasado), `hora_inicio` (fuera de turno, cruce con otra cita) u `hora_fin`.
+- Al guardar, el servidor bloquea el día y vuelve a validar el rango, así dos personas no pueden agendar el mismo hueco a la vez.
 - Cambiar estado: solo desde `programada`; `atendida` y `no_asistio` no se permiten en fechas futuras.
 
-Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** para llenar el selector de hora.
+Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** (con `ignore_appointment_id` al editar) para llenar
+los selectores de hora de inicio y de fin.
 
 ### `GET /appointments/to-reschedule` — citas por reprogramar
 Médico y secretaria (admin → 403). Sin paginar. Citas pendientes (`programada` y aún no terminadas) que el horario actual ya
@@ -252,7 +259,7 @@ cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o s
 ```json
 {
   "data": {
-    "desde": "2026-11-01", "hasta": "2026-11-30", "duracion_cita": 30,
+    "desde": "2026-11-01", "hasta": "2026-11-30", "duracion_cita": 30,   // por defecto; cada cita trae su hora_fin
     "horarios": [ ...BusinessHour ],
     "citas": [ ...Appointment ],
     "bloqueos": [ ...ScheduleBlock ]
@@ -335,7 +342,7 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 ```json
 { "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
-**CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
+**CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora_inicio": "10:00", "hora_fin": "10:30" }`, porque no tiene acceso a Citas ni a Pacientes.
 
 ---
 
@@ -357,7 +364,7 @@ propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en
   "mensaje": "Cambió el turno del lunes de 09:00 a 13:00 al lunes de 11:00 a 13:00. 1 cita quedó por reprogramar.",
   "creado_por": { "id": 1, "nombre": "...", "rol": "admin" },
   "fecha": "2026-11-09",
-  "citas": [ { "id": 10, "fecha": "2026-11-09", "hora": "10:00", "paciente": "Ana Pérez" } ],
+  "citas": [ { "id": 10, "fecha": "2026-11-09", "hora": "10:00", "hora_fin": "10:30", "paciente": "Ana Pérez" } ],
   "leida": false, "leida_en": null, "created_at": "..."
 }
 ```

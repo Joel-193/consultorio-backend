@@ -27,7 +27,8 @@ class AffectedAppointmentResource extends AppointmentResource
         return [
             'id' => $this->id,
             'fecha' => $this->fecha->toDateString(),
-            'hora' => AgendaService::formatTime($this->hora),
+            'hora_inicio' => AgendaService::formatTime($this->hora_inicio),
+            'hora_fin' => AgendaService::formatTime($this->hora_fin),
         ];
     }
 }

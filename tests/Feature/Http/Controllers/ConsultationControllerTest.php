@@ -179,7 +179,7 @@ describe('store', function () {
     });
 
     it('links a scheduled appointment, marks it as attended and takes its date', function () {
-        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora' => '09:30']);
+        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:30']);
         Sanctum::actingAs($this->medico);
 
         $this->postJson('/api/consultations', validConsultationPayload(['patient_id' => $this->patient->id, 'appointment_id' => $appointment->id]))
@@ -191,7 +191,7 @@ describe('store', function () {
     });
 
     it('links an appointment already marked as attended without changing it', function () {
-        $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '09:30']);
+        $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:30']);
         Sanctum::actingAs($this->medico);
 
         $this->postJson('/api/consultations', validConsultationPayload([
@@ -207,13 +207,13 @@ describe('store', function () {
 
     it('rejects invalid appointment links', function (string $setup, string $field, string $message) {
         $appointment = match ($setup) {
-            'other patient' => Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '09:00']),
-            'cancelled' => Appointment::factory()->for($this->patient)->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '09:00']),
-            'no-show' => Appointment::factory()->for($this->patient)->noAsistio()->create(['fecha' => '2026-11-02', 'hora' => '09:00']),
-            'future' => Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-04', 'hora' => '09:00']),
-            'taken' => tap(Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora' => '09:00']),
+            'other patient' => Appointment::factory()->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:00']),
+            'cancelled' => Appointment::factory()->for($this->patient)->cancelada()->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:00']),
+            'no-show' => Appointment::factory()->for($this->patient)->noAsistio()->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:00']),
+            'future' => Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-04', 'hora_inicio' => '09:00']),
+            'taken' => tap(Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:00']),
                 fn (Appointment $appointment) => Consultation::factory()->for($this->patient)->create(['appointment_id' => $appointment->id])),
-            'other date' => Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']),
+            'other date' => Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:00']),
         };
         Sanctum::actingAs($this->medico);
 
@@ -236,7 +236,7 @@ describe('store', function () {
     ]);
 
     it('returns 422 instead of 500 and rolls back the attended status when another request links the appointment first', function () {
-        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora' => '09:00']);
+        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-03', 'hora_inicio' => '09:00']);
         Sanctum::actingAs($this->medico);
 
         // Simulates a concurrent consultation committed after this request was validated.

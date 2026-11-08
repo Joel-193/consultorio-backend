@@ -42,7 +42,7 @@ class AgendaService
      * @param  int  $start  Minutes since midnight.
      * @param  int  $end  Minutes since midnight, after $start.
      * @param  Appointment|null  $ignoring  Appointment being edited, so its own range is not taken.
-     * @return array{campo: 'fecha'|'hora', mensaje: string}|null
+     * @return array{campo: 'fecha'|'hora_inicio', mensaje: string}|null
      */
     public function rangeUnavailabilityReason(CarbonInterface $fecha, int $start, int $end, ?Appointment $ignoring = null): ?array
     {
@@ -67,7 +67,7 @@ class AgendaService
         $fitsInAShift = $shifts->contains(fn (BusinessHour $shift) => $this->shiftContains($shift, $start, $end));
 
         if (! $fitsInAShift) {
-            return ['campo' => 'hora', 'mensaje' => sprintf(
+            return ['campo' => 'hora_inicio', 'mensaje' => sprintf(
                 'La cita de %s a %s queda fuera del horario de atención del %s %s: %s.',
                 self::formatMinutes($start),
                 self::formatMinutes($end),
@@ -81,7 +81,7 @@ class AgendaService
             ->first(fn (Appointment $appointment) => $this->appointmentOverlaps($appointment, $start, $end));
 
         if ($conflict) {
-            return ['campo' => 'hora', 'mensaje' => sprintf(
+            return ['campo' => 'hora_inicio', 'mensaje' => sprintf(
                 'Se cruza con otra cita del %s de %s a %s.',
                 self::formatDate($fecha),
                 self::formatMinutes($conflict->startMinutes()),
@@ -93,15 +93,27 @@ class AgendaService
     }
 
     /**
-     * Same as rangeUnavailabilityReason() for an appointment of the default duration starting at $hora.
+     * Validate the range of an appointment as sent by the user ("H:i" times): both on the
+     * PASO_MINUTOS grid, at least DURACION_MINIMA long and free in the agenda.
      *
-     * @return array{campo: 'fecha'|'hora', mensaje: string}|null
+     * @return array{campo: 'fecha'|'hora_inicio'|'hora_fin', mensaje: string}|null
      */
-    public function unavailabilityReason(CarbonInterface $fecha, string $hora, ?Appointment $ignoring = null): ?array
+    public function appointmentRangeError(CarbonInterface $fecha, string $horaInicio, string $horaFin, ?Appointment $ignoring = null): ?array
     {
-        $start = self::toMinutes($hora);
+        $start = self::toMinutes($horaInicio);
+        $end = self::toMinutes($horaFin);
 
-        return $this->rangeUnavailabilityReason($fecha, $start, $start + $this->appointmentDuration(), $ignoring);
+        foreach (['hora_inicio' => $start, 'hora_fin' => $end] as $campo => $minutes) {
+            if ($minutes % self::PASO_MINUTOS !== 0) {
+                return ['campo' => $campo, 'mensaje' => 'Las horas van en pasos de 15 minutos (por ejemplo 09:00, 09:15, 09:30 o 09:45).'];
+            }
+        }
+
+        if ($end - $start < self::DURACION_MINIMA) {
+            return ['campo' => 'hora_fin', 'mensaje' => 'La cita debe durar al menos '.self::DURACION_MINIMA.' minutos.'];
+        }
+
+        return $this->rangeUnavailabilityReason($fecha, $start, $end, $ignoring);
     }
 
     /**
@@ -210,7 +222,7 @@ class AgendaService
             ->whereDate('fecha', '>=', $block->fecha_inicio)
             ->whereDate('fecha', '<=', $block->fecha_fin)
             ->orderBy('fecha')
-            ->orderBy('hora')
+            ->orderBy('hora_inicio')
             ->get()
             ->filter(fn (Appointment $appointment) => $this->blockOverlaps($block, $appointment->startMinutes(), $appointment->endMinutes()))
             ->values();
@@ -237,7 +249,7 @@ class AgendaService
             ->pending()
             ->whereRaw('EXTRACT(ISODOW FROM fecha) = ?', [$shift->dia_semana])
             ->orderBy('fecha')
-            ->orderBy('hora')
+            ->orderBy('hora_inicio')
             ->get()
             ->filter(function (Appointment $appointment) use ($shift, $remainingShifts): bool {
                 $start = $appointment->startMinutes();
@@ -258,7 +270,7 @@ class AgendaService
      */
     public function appointmentsToReschedule(): Collection
     {
-        $appointments = Appointment::with('patient')->pending()->orderBy('fecha')->orderBy('hora')->get();
+        $appointments = Appointment::with('patient')->pending()->orderBy('fecha')->orderBy('hora_inicio')->get();
 
         if ($appointments->isEmpty()) {
             return $appointments;
