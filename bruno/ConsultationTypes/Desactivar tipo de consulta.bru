@@ -1,0 +1,21 @@
+meta {
+  name: Desactivar tipo de consulta
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/consultation-types/{{consultationTypeId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "activo": false
+  }
+}
+
+docs {
+  Solo admin. Los tipos no se borran: se desactivan y dejan de ofrecerse al agendar; las citas conservan su tipo.
+}

@@ -73,6 +73,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Citas por reprogramar | — | sí | sí |
 | Notificaciones (solo las propias) | sí | sí | sí |
 | Horarios libres | sí | sí | sí |
+| Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
 
@@ -260,6 +261,19 @@ cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o s
 ```
 
 ---
+
+## Tipos de consulta — `/consultation-types`
+**ConsultationType**: `{ "id": 1, "nombre": "Primera consulta", "duracion_minutos": 45, "activo": true }`
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/consultation-types[?activo=1]` | Todos los roles. Lista completa (sin paginar), orden por nombre. `activo=1`: solo los que se pueden elegir |
+| POST | `/consultation-types` | Solo admin. `nombre*` (único, máx. 100), `duracion_minutos` (múltiplo de 15, 15–720, o `null`), `activo` (bool) |
+| GET | `/consultation-types/{id}` | |
+| PUT | `/consultation-types/{id}` | Solo admin. Todos opcionales. Desactivar: `{ "activo": false }` |
+
+No hay `DELETE`: un tipo usado en citas se desactiva. La migración carga: Revisión / control (30), Consejería (30),
+Primera consulta (45), Procedimiento menor (60), Cesárea y Parto natural (sin duración sugerida).
 
 ## Horario de atención y días no laborables
 

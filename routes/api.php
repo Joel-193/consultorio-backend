@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailableSlotController;
 use App\Http\Controllers\BusinessHourController;
 use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\ConsultationTypeController;
 use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
@@ -28,6 +29,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/patients/{patient}/consultations', [ConsultationController::class, 'forPatient'])->withTrashed()->name('patients.consultations');
 
     Route::apiResource('consultations', ConsultationController::class)->except('destroy');
+
+    Route::apiResource('consultation-types', ConsultationTypeController::class)->parameters(['consultation-types' => 'consultationType'])->except('destroy');
 
     Route::get('/appointments/to-reschedule', [AppointmentController::class, 'toReschedule'])->name('appointments.to-reschedule');
     Route::get('/appointments/agenda', [AppointmentController::class, 'agenda'])->name('appointments.agenda');
