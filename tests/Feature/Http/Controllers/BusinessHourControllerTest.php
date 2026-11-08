@@ -43,19 +43,39 @@ it('creates a second shift on the same day', function (string $rol) {
     expect(BusinessHour::where('dia_semana', 2)->count())->toBe(2);
 })->with(['admin', 'medico']);
 
-it('returns 422 for a third shift or overlapping shifts', function () {
-    BusinessHour::factory()->create(['dia_semana' => 1]);
-    BusinessHour::factory()->tarde()->create(['dia_semana' => 1]);
-    BusinessHour::factory()->create(['dia_semana' => 3]);
+it('allows up to the maximum of shifts per day and rejects one more', function () {
+    foreach (range(0, BusinessHour::MAX_TURNOS_POR_DIA - 2) as $i) {
+        BusinessHour::factory()->create(['dia_semana' => 1, 'hora_inicio' => sprintf('%02d:00', 6 + $i), 'hora_fin' => sprintf('%02d:30', 6 + $i)]);
+    }
     Sanctum::actingAs(User::factory()->medico()->create());
 
-    $this->postJson('/api/schedule/hours', ['dia_semana' => 1, 'hora_inicio' => '19:00', 'hora_fin' => '20:00'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['dia_semana' => 'El lunes ya tiene 2 turnos de atención.']);
+    $this->postJson('/api/schedule/hours', ['dia_semana' => 1, 'hora_inicio' => '20:00', 'hora_fin' => '21:00'])->assertCreated();
 
-    $this->postJson('/api/schedule/hours', ['dia_semana' => 3, 'hora_inicio' => '12:00', 'hora_fin' => '14:00'])
+    $this->postJson('/api/schedule/hours', ['dia_semana' => 1, 'hora_inicio' => '21:00', 'hora_fin' => '22:00'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['dia_semana' => 'El lunes ya tiene '.BusinessHour::MAX_TURNOS_POR_DIA.' turnos de atención.']);
+});
+
+it('returns 422 for overlapping shifts on the same day', function (string $inicio, string $fin) {
+    BusinessHour::factory()->create(['dia_semana' => 3]);
+    BusinessHour::factory()->create(['dia_semana' => 4, 'hora_inicio' => '12:00', 'hora_fin' => '14:00']);
+    Sanctum::actingAs(User::factory()->medico()->create());
+
+    $this->postJson('/api/schedule/hours', ['dia_semana' => 3, 'hora_inicio' => $inicio, 'hora_fin' => $fin])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['hora_inicio' => 'El turno se cruza con el de 09:00 a 13:00 del miércoles.']);
+})->with([
+    'overlaps the end' => ['12:00', '14:00'],
+    'overlaps the start' => ['08:00', '09:30'],
+    'inside' => ['10:00', '11:00'],
+    'contains it' => ['08:00', '14:00'],
+]);
+
+it('accepts a shift that starts exactly when another ends', function () {
+    BusinessHour::factory()->create(['dia_semana' => 3]);
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->postJson('/api/schedule/hours', ['dia_semana' => 3, 'hora_inicio' => '13:00', 'hora_fin' => '14:00'])->assertCreated();
 });
 
 it('returns 422 for an invalid weekday or an end before the start', function () {

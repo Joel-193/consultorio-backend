@@ -53,7 +53,7 @@ class SaveBusinessHourRequest extends FormRequest
     }
 
     /**
-     * A weekday allows up to two shifts that must not overlap.
+     * A weekday allows up to MAX_TURNOS_POR_DIA shifts that must not overlap.
      *
      * @return array<int, callable(Validator): void>
      */

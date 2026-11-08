@@ -275,7 +275,7 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/schedule/hours` | Lista completa (sin paginar), orden por día y hora |
-| POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 2 turnos por día, sin cruces |
+| POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 8 turnos por día (`BusinessHour::MAX_TURNOS_POR_DIA`), sin cruces |
 | GET | `/schedule/hours/{id}` | |
 | PUT | `/schedule/hours/{id}` | Mismos campos (todos requeridos). Devuelve `{ "data": { ...BusinessHour }, "citas_afectadas": [ ...CitaAfectada ] }` |
 | DELETE | `/schedule/hours/{id}` | **200** (no 204) con `{ "citas_afectadas": [ ...CitaAfectada ] }` |

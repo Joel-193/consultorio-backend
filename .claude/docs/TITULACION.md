@@ -17,7 +17,7 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - Login con roles: `admin`, `medico`, `secretaria`.
 - CRUD de pacientes con búsqueda (nombre, cédula, n.º de historia).
 - Agenda de citas: crear, reprogramar, cancelar, marcar asistió / no asistió.
-- Horario de atención configurable (hasta dos turnos por día) y días no laborables
+- Horario de atención configurable (hasta ocho turnos por día) y días no laborables
   (feriados, vacaciones, congresos; de día completo o por horas). La agenda solo acepta
   citas dentro del horario, fuera de los bloqueos y en fechas futuras, y ofrece los horarios libres de cada día.
 - Historia clínica gineco-obstétrica: antecedentes, consultas, embarazos y controles prenatales.
@@ -68,7 +68,7 @@ patients 1──< pregnancies 1──< prenatal_controls
 prenatal_controls 0..1──1 consultations
 patients 1──< payments >──0..1 consultations
 payments >──1 services                    (catálogo: consulta, ecografía, procedimiento + precio)
-business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 2 turnos/día)
+business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 8 turnos/día)
 schedule_blocks >──1 users                (días no laborables: fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por)
 ```
 **Campos gineco-obstétricos mínimos** (⚠ validar con el doctor antes de cerrar migraciones):
