@@ -28,6 +28,19 @@ class ScheduleBlock extends Model
     use HasFactory;
 
     /**
+     * Longest physician absence, in months from fecha_inicio to fecha_fin. Clinic closures have no limit.
+     */
+    public const int MAX_DURACION_BLOQUEO_MEDICO_MESES = 1;
+
+    /**
+     * Last allowed end date of a physician absence that starts on the given date.
+     */
+    public static function maxAbsenceEnd(CarbonInterface $inicio): CarbonImmutable
+    {
+        return CarbonImmutable::instance($inicio)->addMonthsNoOverflow(self::MAX_DURACION_BLOQUEO_MEDICO_MESES);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -321,6 +321,10 @@ Si ese día no se atiende, `horarios` e `intervalos` llegan vacíos y `mensaje` 
 
 `citas_afectadas` lista las citas programadas y aún no terminadas que cabían en el turno y quedan fuera del horario resultante, también si `PUT` mueve el turno a otro día (se revisa el día anterior). No repite las que ya estaban fuera de horario. Ver **CitaAfectada** en Bloqueos.
 
+### Configuración — `GET /schedule/settings`
+Todos los roles. Límites definidos una sola vez en el backend, para que los formularios usen los mismos valores:
+`{ "data": { "max_turnos_por_dia": 8, "max_duracion_bloqueo_medico_meses": 1, "paso_minutos": 15, "duracion_minima": 15, "duracion_cita": 30 } }`
+
 ### Bloqueos — `/schedule/blocks`
 **ScheduleBlock**:
 ```json
@@ -344,8 +348,8 @@ El admin ve las ausencias, pero no puede cambiarlas (403).
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/schedule/blocks?from=&to=&tipo=&estado=&search=` | Sin paginar. Sin filtros: los que terminan hoy o después. `tipo`, `estado` (con `estado` y sin `from` incluye los pasados) y `search` (en el motivo) son opcionales. Orden por inicio; con `estado=pasado`, del más reciente al más antiguo |
-| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo; **prohibidas en cierres**) |
+| GET | `/schedule/blocks?tipo=&estado=&search=&mias=&periodo=&hacia=&from=&to=&per_page=&page=` | **Paginado** (`per_page` 1–100, por defecto 20). Rango: `periodo` (`hoy`, `semana` = hoy + 6 días, `mes` = mes actual, `1m`/`3m`/`6m`/`1a` desde hoy hacia `adelante` o `atras` según `hacia`), si no `from`/`to`; sin fechas: con `search` o `estado` no hay límite, con `tipo=cierre_consultorio` el mes actual, y en otro caso de hoy en adelante. `estado`: `proximo`, `en_curso`, `pasado` o `vigente` (próximo o en curso). `mias=1`: solo los registrados por el usuario. Orden por inicio; con `estado=pasado`, del más reciente al más antiguo |
+| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio; en ausencias del médico, máx. `ScheduleBlock::MAX_DURACION_BLOQUEO_MEDICO_MESES` meses después del inicio: «Un bloqueo no puede durar más de 1 mes.»), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo; **prohibidas en cierres**) |
 | GET | `/schedule/blocks/{id}` | |
 | GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` con `patient`, sin `registrado_por` ni `consultation_id`; sin paginar y sin límite de fechas |
 | PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo. `en_curso`: no puede cambiar `fecha_inicio` ni `hora_inicio` y el nuevo fin debe ser futuro (422). `pasado` → **409** |

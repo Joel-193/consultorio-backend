@@ -26,24 +26,31 @@ use Illuminate\Support\Facades\Gate;
 class ScheduleBlockController extends Controller
 {
     /**
-     * List blocks that end today or later, or those touching ?from=&to= when given, optionally
-     * filtered by type, status (past blocks only when asked) and reason. Upcoming first; past
-     * blocks (history) most recent first. The physician and the secretary also get how many
-     * pending appointments each one leaves to reschedule.
+     * List blocks page by page, with the range and filters of IndexScheduleBlockRequest:
+     * type, status ("vigente" = upcoming or in progress), reason, and only the user's own
+     * (`mias`). Upcoming first; past blocks (history) most recent first. The physician and the
+     * secretary also get how many pending appointments each one leaves to reschedule.
      */
     public function index(IndexScheduleBlockRequest $request, AgendaService $agenda): AnonymousResourceCollection
     {
+        [$from, $to] = $request->range();
+        $status = $request->status();
+
         $blocks = ScheduleBlock::with('registradoPor')
-            ->overlappingDates($request->from(), $request->to())
+            ->overlappingDates($from, $to)
             ->when($request->type(), fn ($query, ScheduleBlockType $type) => $query->where('tipo', $type))
-            ->when($request->status(), fn ($query, ScheduleBlockStatus $status) => $query->withStatus($status))
+            ->when($status === 'vigente', fn ($query) => $query->whereNot(fn ($query) => $query->withStatus(ScheduleBlockStatus::Pasado)))
+            ->when($status instanceof ScheduleBlockStatus, fn ($query) => $query->withStatus($status))
+            ->when($request->boolean('mias'), fn ($query) => $query->where('registrado_por', $request->user()->getKey()))
             ->when($request->validated('search'), fn ($query, string $search) => $query->whereLike('motivo', '%'.addcslashes($search, '%_\\').'%'))
-            ->orderBy('fecha_inicio', $request->status() === ScheduleBlockStatus::Pasado ? 'desc' : 'asc')
+            ->orderBy('fecha_inicio', $status === ScheduleBlockStatus::Pasado ? 'desc' : 'asc')
             ->orderBy('hora_inicio')
-            ->get();
+            ->orderBy('id')
+            ->paginate($request->validated('per_page', 20))
+            ->withQueryString();
 
         if ($request->user()->hasRole(UserRole::Medico, UserRole::Secretaria)) {
-            $blocks->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $agenda->affectedAppointments($block)->count());
+            $blocks->getCollection()->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $agenda->affectedAppointments($block)->count());
         }
 
         return ScheduleBlockResource::collection($blocks);

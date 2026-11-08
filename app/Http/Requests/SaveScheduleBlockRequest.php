@@ -77,13 +77,26 @@ class SaveScheduleBlockRequest extends FormRequest
     }
 
     /**
-     * A block in progress keeps its start and must still end in the future.
+     * A physician absence lasts at most MAX_DURACION_BLOQUEO_MEDICO_MESES. A block in progress
+     * keeps its start and must still end in the future.
      *
      * @return array<int, callable(Validator): void>
      */
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['fecha_inicio', 'fecha_fin']) || $this->blockType() !== ScheduleBlockType::AusenciaMedico) {
+                    return;
+                }
+
+                $maxEnd = ScheduleBlock::maxAbsenceEnd(CarbonImmutable::parse($this->input('fecha_inicio')));
+
+                if (CarbonImmutable::parse($this->input('fecha_fin'))->gt($maxEnd)) {
+                    $meses = ScheduleBlock::MAX_DURACION_BLOQUEO_MEDICO_MESES;
+                    $validator->errors()->add('fecha_fin', 'Un bloqueo no puede durar más de '.($meses === 1 ? '1 mes' : "{$meses} meses").'.');
+                }
+            },
             function (Validator $validator): void {
                 $block = $this->route('scheduleBlock');
 

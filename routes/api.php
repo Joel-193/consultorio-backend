@@ -10,6 +10,7 @@ use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ScheduleBlockController;
+use App\Http\Controllers\ScheduleSettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('schedule')->name('schedule.')->group(function () {
         Route::get('/available-slots', AvailableSlotController::class)->name('available-slots');
+        Route::get('/settings', ScheduleSettingsController::class)->name('settings');
         Route::apiResource('hours', BusinessHourController::class)->parameters(['hours' => 'businessHour']);
         Route::get('/blocks/preview', [ScheduleBlockController::class, 'preview'])->name('blocks.preview');
         Route::post('/blocks/{scheduleBlock}/end-now', [ScheduleBlockController::class, 'endNow'])->name('blocks.end-now');
