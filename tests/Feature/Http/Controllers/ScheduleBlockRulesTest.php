@@ -213,6 +213,23 @@ describe('absence notifications and affected appointments', function () {
     });
 });
 
+it('warns how many appointments a block would cover before saving it', function () {
+    Appointment::factory()->create(['fecha' => '2026-11-04', 'hora_inicio' => '10:00']);
+    Appointment::factory()->create(['fecha' => '2026-11-04', 'hora_inicio' => '16:00']);
+    Appointment::factory()->cancelada()->create(['fecha' => '2026-11-04', 'hora_inicio' => '10:30']);
+
+    Sanctum::actingAs($this->medico);
+    $this->getJson('/api/schedule/blocks/preview?fecha_inicio=2026-11-04&fecha_fin=2026-11-04&hora_inicio=09:00&hora_fin=11:00')
+        ->assertOk()
+        ->assertExactJson(['citas_afectadas' => 1]);
+
+    Sanctum::actingAs($this->admin);
+    $this->getJson('/api/schedule/blocks/preview?fecha_inicio=2026-11-04&fecha_fin=2026-11-04')->assertExactJson(['citas_afectadas' => 2]);
+
+    Sanctum::actingAs($this->secretaria);
+    $this->getJson('/api/schedule/blocks/preview?fecha_inicio=2026-11-04&fecha_fin=2026-11-04')->assertForbidden();
+});
+
 describe('index filters', function () {
     it('filters by type, status and reason, with past blocks only when asked', function () {
         $past = ScheduleBlock::factory()->ausencia($this->medico)->create(['fecha_inicio' => '2026-10-20', 'fecha_fin' => '2026-10-20', 'motivo' => 'Compras de insumos']);

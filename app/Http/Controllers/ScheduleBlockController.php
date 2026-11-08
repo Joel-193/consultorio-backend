@@ -6,6 +6,7 @@ use App\Enums\ScheduleBlockStatus;
 use App\Enums\ScheduleBlockType;
 use App\Enums\UserRole;
 use App\Http\Requests\IndexScheduleBlockRequest;
+use App\Http\Requests\PreviewScheduleBlockRequest;
 use App\Http\Requests\SaveScheduleBlockRequest;
 use App\Http\Resources\AffectedAppointmentResource;
 use App\Http\Resources\ScheduleBlockResource;
@@ -69,6 +70,15 @@ class ScheduleBlockController extends Controller
         Gate::authorize('view', $scheduleBlock);
 
         return new ScheduleBlockResource($scheduleBlock->load('registradoPor'));
+    }
+
+    /**
+     * Count the pending appointments a block would cover, before saving it, so the user can
+     * decide whether to continue. Only the count: the administrator has no access to appointments.
+     */
+    public function preview(PreviewScheduleBlockRequest $request, AgendaService $agenda): JsonResponse
+    {
+        return response()->json(['citas_afectadas' => $agenda->appointmentsInsideBlock($request->block())->count()]);
     }
 
     /**

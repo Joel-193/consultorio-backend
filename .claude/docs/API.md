@@ -350,6 +350,7 @@ El admin ve las ausencias, pero no puede cambiarlas (403).
 | GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` con `patient`, sin `registrado_por` ni `consultation_id`; sin paginar y sin límite de fechas |
 | PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo. `en_curso`: no puede cambiar `fecha_inicio` ni `hora_inicio` y el nuevo fin debe ser futuro (422). `pasado` → **409** |
 | DELETE | `/schedule/blocks/{id}` | 204 si es `proximo`. `en_curso` → **409** «Este bloqueo ya empezó y no se puede eliminar. Use «Terminar ahora» para acortarlo.»; `pasado` → **409** «Este bloqueo ya terminó y se conserva como historial.» |
+| GET | `/schedule/blocks/preview?fecha_inicio=&fecha_fin=&hora_inicio=&hora_fin=` | Admin y médico (secretaria → 403). Antes de guardar: `{ "citas_afectadas": 2 }`, cuántas citas pendientes quedarían dentro (solo el número, también para el admin). Mismas validaciones de fechas y horas |
 | POST | `/schedule/blocks/{id}/end-now` | «Terminar ahora»: solo `en_curso` (otro → 409). Devuelve `{ "data": ScheduleBlock }`. Ver reglas abajo |
 
 **Terminar ahora** deja libre el resto de la agenda sin tocar los días ya pasados:

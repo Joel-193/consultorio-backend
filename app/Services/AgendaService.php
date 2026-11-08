@@ -217,6 +217,16 @@ class AgendaService
      */
     public function affectedAppointments(ScheduleBlock $block): Collection
     {
+        return $this->appointmentsInsideBlock($block);
+    }
+
+    /**
+     * Same as affectedAppointments() for a block that may not be saved yet (create or edit preview).
+     *
+     * @return Collection<int, Appointment>
+     */
+    public function appointmentsInsideBlock(ScheduleBlock $block): Collection
+    {
         return Appointment::with('patient')
             ->pending()
             ->whereDate('fecha', '>=', $block->fecha_inicio)
