@@ -424,10 +424,12 @@ Las notificaciones con más de 90 días se borran cada noche, leídas o no (LOPD
   "appointment_id": 10,
   "patient": { "id": 1, "nombre_completo": "María Pérez López", "numero_historia": "HC-000001", "deleted_at": null },
   "medico": { "id": 2, "nombre": "..." },
+  "control_prenatal": null,
   "created_at": "...", "updated_at": "..."
 }
 ```
 `patient` siempre viene, aunque el paciente esté eliminado (`deleted_at` ≠ `null`).
+`control_prenatal` (`PrenatalControl` o `null`) viene en `POST`, `GET /consultations/{id}` y `PUT`; no en los listados.
 
 | Método | Ruta | Notas |
 |---|---|---|
@@ -452,6 +454,13 @@ Con `appointment_id` (422 en `errors.appointment_id` o `errors.fecha` si no se c
 - `fecha` se toma de la cita; si se envía y no coincide → 422.
 - Si la cita estaba `programada`, pasa a `atendida` en la misma operación.
 - Si dos peticiones vinculan la misma cita a la vez, una recibe 422 "Esta cita ya tiene una consulta registrada.".
+
+Con `control_prenatal` (objeto opcional, solo en `POST`): se crea el control prenatal en el embarazo `en_curso` de la
+paciente, vinculado a la consulta y con su fecha, **en la misma transacción** (si algo falla no se guarda nada).
+- Campos: las mediciones del control (`peso`, `presion_sistolica`, `presion_diastolica`, `altura_uterina`, `fcf`,
+  `movimientos_fetales`, `edema`, `observaciones`), con los mismos rangos; errores en `errors["control_prenatal.<campo>"]`.
+- Sin embarazo en curso → 422 en `errors.control_prenatal`: "La paciente no tiene un embarazo en curso.".
+- Fecha de la consulta antes de la FUM o después de la semana 45 → 422 en `errors.control_prenatal`.
 
 `PUT`: solo `motivo`, `examen_fisico`, `diagnostico`, `cie10`, `tratamiento`, `indicaciones` (opcionales; `motivo` y
 `diagnostico` no pueden quedar vacíos). Paciente, cita y fecha no cambian. Cada corrección queda en la auditoría

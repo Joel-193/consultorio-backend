@@ -1,0 +1,42 @@
+meta {
+  name: Crear consulta con control prenatal
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/consultations
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patient_id": "{{patientId}}",
+    "motivo": "Control prenatal",
+    "diagnostico": "Embarazo de curso normal",
+    "cie10": "Z34.9",
+    "control_prenatal": {
+      "peso": 68.5,
+      "presion_sistolica": 110,
+      "presion_diastolica": 70,
+      "altura_uterina": 26,
+      "fcf": 140,
+      "movimientos_fetales": true,
+      "edema": false
+    }
+  }
+}
+
+tests {
+  test("responde 201 con el control vinculado", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.control_prenatal.consultation_id).to.equal(res.getBody().data.id);
+  });
+}
+
+docs {
+  Solo médico. La paciente debe tener un embarazo en curso (si no → 422 en `control_prenatal`). Consulta y control se
+  guardan juntos: si el control no es válido, tampoco se guarda la consulta. Errores de las medidas en
+  `control_prenatal.<campo>`.
+}

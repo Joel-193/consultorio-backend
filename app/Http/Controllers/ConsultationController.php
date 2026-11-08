@@ -14,6 +14,7 @@ use App\Models\Patient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -62,17 +63,28 @@ class ConsultationController extends Controller
                     $appointment->update(['estado' => AppointmentStatus::Atendida]);
                 }
 
-                return Consultation::create([
-                    ...$data,
+                $consultation = Consultation::create([
+                    ...Arr::except($data, 'control_prenatal'),
                     'fecha' => $appointment?->fecha->toDateString() ?? $data['fecha'] ?? today()->toDateString(),
                     'medico_id' => $request->user()->id,
                 ]);
+
+                // Validated in the request: the patient has an ongoing pregnancy and the date falls within it.
+                if (! empty($data['control_prenatal'])) {
+                    $request->ongoingPregnancy()->prenatalControls()->create([
+                        ...$data['control_prenatal'],
+                        'consultation_id' => $consultation->id,
+                        'fecha' => $consultation->fecha->toDateString(),
+                    ]);
+                }
+
+                return $consultation;
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['appointment_id' => StoreConsultationRequest::APPOINTMENT_TAKEN_MESSAGE]);
         }
 
-        return new ConsultationResource($consultation->load(['patient', 'medico']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
     }
 
     /**
@@ -82,7 +94,7 @@ class ConsultationController extends Controller
     {
         Gate::authorize('view', $consultation);
 
-        return new ConsultationResource($consultation->load(['patient', 'medico']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
     }
 
     /**
@@ -95,7 +107,7 @@ class ConsultationController extends Controller
 
         AuditLog::saveAudited($consultation, $request);
 
-        return new ConsultationResource($consultation->load(['patient', 'medico']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
     }
 
     /**
