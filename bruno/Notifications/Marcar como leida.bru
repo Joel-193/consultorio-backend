@@ -1,0 +1,21 @@
+meta {
+  name: Marcar como leida
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/notifications/{{notificationId}}/read
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  404 si la notificación es de otro usuario o no existe. Ejecutar antes "Listar notificaciones" para tener `notificationId`.
+}

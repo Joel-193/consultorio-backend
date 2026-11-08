@@ -1,0 +1,27 @@
+meta {
+  name: Citas por reprogramar
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/appointments/to-reschedule
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("admin: 403; médico y secretaria: 200 con motivo_reprogramar", function () {
+    if (bru.getEnvVar("rol") === "admin") {
+      expect(res.getStatus()).to.equal(403);
+      return;
+    }
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+    res.getBody().data.forEach((cita) => expect(cita.motivo_reprogramar).to.be.a("string"));
+  });
+}
+
+docs {
+  Citas programadas y no terminadas que caen en un bloqueo o fuera de todos los turnos de su día. Sin paginar.
+}

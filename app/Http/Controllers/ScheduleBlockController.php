@@ -8,8 +8,11 @@ use App\Http\Resources\AffectedAppointmentResource;
 use App\Http\Resources\ScheduleBlockResource;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
+use App\Services\ScheduleNotifier;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -34,11 +37,13 @@ class ScheduleBlockController extends Controller
      * Create a block even when it overlaps scheduled appointments, and return
      * those appointments so they can be rescheduled.
      */
-    public function store(SaveScheduleBlockRequest $request, AgendaService $agenda): ScheduleBlockResource
+    public function store(SaveScheduleBlockRequest $request, AgendaService $agenda, ScheduleNotifier $notifier): ScheduleBlockResource
     {
-        $block = $request->user()->scheduleBlocksRegistered()->create($request->validated());
+        return DB::transaction(function () use ($request, $agenda, $notifier) {
+            $block = $request->user()->scheduleBlocksRegistered()->create($request->validated());
 
-        return $this->withAffectedAppointments($block, $agenda);
+            return $this->withAffectedAppointments($request, $block, $agenda, $notifier, created: true);
+        });
     }
 
     /**
@@ -64,15 +69,17 @@ class ScheduleBlockController extends Controller
     /**
      * Replace the specified block and return the scheduled appointments it now covers.
      */
-    public function update(SaveScheduleBlockRequest $request, ScheduleBlock $scheduleBlock, AgendaService $agenda): ScheduleBlockResource
+    public function update(SaveScheduleBlockRequest $request, ScheduleBlock $scheduleBlock, AgendaService $agenda, ScheduleNotifier $notifier): ScheduleBlockResource
     {
-        $scheduleBlock->update([
-            'hora_inicio' => null,
-            'hora_fin' => null,
-            ...$request->validated(),
-        ]);
+        return DB::transaction(function () use ($request, $scheduleBlock, $agenda, $notifier) {
+            $scheduleBlock->update([
+                'hora_inicio' => null,
+                'hora_fin' => null,
+                ...$request->validated(),
+            ]);
 
-        return $this->withAffectedAppointments($scheduleBlock, $agenda);
+            return $this->withAffectedAppointments($request, $scheduleBlock, $agenda, $notifier, created: false);
+        });
     }
 
     /**
@@ -87,10 +94,16 @@ class ScheduleBlockController extends Controller
         return response()->noContent();
     }
 
-    private function withAffectedAppointments(ScheduleBlock $block, AgendaService $agenda): ScheduleBlockResource
+    /**
+     * Return the block with the scheduled appointments it covers, and notify the other roles when there are any.
+     */
+    private function withAffectedAppointments(Request $request, ScheduleBlock $block, AgendaService $agenda, ScheduleNotifier $notifier, bool $created): ScheduleBlockResource
     {
+        $affected = $agenda->affectedAppointments($block);
+        $notifier->blockSaved($request->user(), $block, $created, $affected);
+
         return (new ScheduleBlockResource($block->load('registradoPor')))->additional([
-            'citas_afectadas' => AffectedAppointmentResource::collection($agenda->affectedAppointments($block)),
+            'citas_afectadas' => AffectedAppointmentResource::collection($affected),
         ]);
     }
 }

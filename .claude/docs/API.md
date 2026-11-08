@@ -54,6 +54,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `estado` (embarazo) | `en_curso`, `finalizado` *(módulo pendiente)* |
 | `riesgo` (embarazo) | `bajo`, `alto` *(módulo pendiente)* |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
+| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado` |
 
 ## Permisos por rol
 
@@ -69,6 +70,8 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Horario de atención | CRUD | CRUD | ver |
 | Bloqueos (días no laborables) | CRUD | CRUD | ver |
 | Bloqueos: ver citas afectadas | — | sí | sí |
+| Citas por reprogramar | — | sí | sí |
+| Notificaciones (solo las propias) | sí | sí | sí |
 | Horarios libres | sí | sí | sí |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
@@ -234,6 +237,15 @@ Reglas (422 con mensaje en español):
 
 Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** para llenar el selector de hora.
 
+### `GET /appointments/to-reschedule` — citas por reprogramar
+Médico y secretaria (admin → 403). Sin paginar. Citas pendientes (`programada` y aún no terminadas) que el horario actual ya
+no permite: dentro de un bloqueo o fuera de todos los turnos de su día. Orden por fecha y hora. No es un estado guardado: la
+cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o si el horario vuelve a cubrirla.
+```json
+{ "data": [ { ...Appointment, "motivo_reprogramar": "Día no laborable: Feriado" } ] }
+```
+`motivo_reprogramar`: `"Día no laborable: <motivo>"` o `"Fuera del horario de atención"`. Sin `registrado_por` ni `consultation_id`.
+
 ### `GET /appointments/agenda?from=&to=`
 `from*` y `to*` (máx. 62 días). Para la vista de calendario. Devuelve citas **no canceladas**, bloqueos y horario:
 ```json
@@ -295,6 +307,40 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 { "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
 **CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
+
+---
+
+## Notificaciones
+
+Avisos persistentes de cambios de horario que dejan citas por reprogramar. Se crean solo si hay citas afectadas:
+- `turno_editado` (`PUT /schedule/hours/{id}`) y `turno_eliminado` (`DELETE /schedule/hours/{id}`).
+- `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`).
+- Crear un turno o eliminar un bloqueo solo libera horas: no notifican.
+
+Destinatarios: los usuarios activos de los otros roles. El admin notifica al médico y a la secretaria, y el médico al admin y
+a la secretaria. Nunca se notifica a quien hizo el cambio ni a otros usuarios de su mismo rol. Cada destinatario tiene su
+propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en la respuesta.
+
+**Notification**:
+```json
+{
+  "id": 4, "tipo": "turno_editado", "titulo": "Turno actualizado",
+  "mensaje": "Cambió el turno del lunes de 09:00 a 13:00 al lunes de 11:00 a 13:00. 1 cita quedó por reprogramar.",
+  "creado_por": { "id": 1, "nombre": "...", "rol": "admin" },
+  "fecha": "2026-11-09",
+  "citas": [ { "id": 10, "fecha": "2026-11-09", "hora": "10:00", "paciente": "Ana Pérez" } ],
+  "leida": false, "leida_en": null, "created_at": "..."
+}
+```
+`fecha`: primera fecha afectada (para abrir la agenda). `citas` es la foto del momento del cambio: la cita pudo reprogramarse
+después (ver `GET /appointments/to-reschedule`). El admin recibe `citas` sin `paciente`.
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/notifications?no_leidas=&per_page=` | Paginado (`per_page` 1–50, por defecto 20). Más nuevas primero. `no_leidas=1`: solo no leídas |
+| GET | `/notifications/unread-count` | `{ "data": { "no_leidas": 3 } }` |
+| PATCH | `/notifications/{id}/read` | 204. Volver a marcarla conserva la primera `leida_en`. De otro usuario o inexistente → 404 |
+| POST | `/notifications/read-all` | `{ "data": { "actualizadas": 3 } }` |
 
 ---
 

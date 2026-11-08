@@ -1,0 +1,18 @@
+meta {
+  name: Marcar todas como leidas
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/notifications/read-all
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con las actualizadas", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.actualizadas).to.be.a("number");
+  });
+}

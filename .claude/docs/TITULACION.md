@@ -116,6 +116,7 @@ Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínic
 - [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (ilike por palabra en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
 - [x] Citas / agenda (RF14–RF18): crear, reprogramar, filtrar y cambiar estado (programada → atendida | no_asistio | cancelada); `GET /appointments/agenda`. Rechazo con mensaje en español de fechas pasadas, días sin atención, días u horas bloqueados, horas fuera de turno y horarios ocupados; índice único parcial evita dobles reservas simultáneas. Secretaria agenda; médico lee y marca estado; admin sin acceso
 - [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
+- [x] Notificaciones de cambios de horario (complemento de RF26–RF27): tablas `notifications` + `notification_recipients` (leído por usuario). Editar o eliminar un turno, o crear o editar un bloqueo, con citas afectadas notifica a los usuarios activos de los otros roles (nunca al autor; la secretaria no genera). `GET /notifications`, `unread-count`, `PATCH {id}/read`, `POST read-all`. «Por reprogramar» es calculado, no un estado: `GET /appointments/to-reschedule`
 - [x] Consultas (RF10–RF13): `apiResource consultations` sin `destroy` + `GET /patients/{id}/consultations`. Solo médico; edita solo el autor y cada corrección queda en `audit_logs` (misma transacción). Vincular una cita programada la marca atendida; CIE-10 opcional con o sin decimal
 - [ ] Embarazos y controles prenatales
 - [ ] Pagos + recibo PDF + cierre de caja
@@ -130,6 +131,8 @@ Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínic
 ## Pendiente en el documento de la tesis
 - RF27: agregar que la secretaria y el médico pueden consultar las citas afectadas de un bloqueo ya guardado, y que el admin solo ve fecha y hora de esas citas (LOPDP).
 - RF26: agregar a la especificación que modificar o eliminar un turno informa las citas programadas que quedan fuera del horario (mismo criterio que RF27). Reflejarlo en su prueba de aceptación.
+
+- RF26–RF27: mencionar las notificaciones a los otros roles y la lista «Por reprogramar» de la secretaria (sin nuevo estado de cita).
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.

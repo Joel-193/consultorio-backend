@@ -1,0 +1,18 @@
+meta {
+  name: Contar no leidas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/notifications/unread-count
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con el número de no leídas", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.no_leidas).to.be.a("number");
+  });
+}
