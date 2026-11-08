@@ -90,6 +90,37 @@ describe('closures panel', function () {
     });
 });
 
+describe('automatic period', function () {
+    it('picks the first period with closures, or the first one when there are none', function () {
+        Sanctum::actingAs($this->secretaria);
+        $query = 'tipo=cierre_consultorio&periodo=auto&periodos[]=1m&periodos[]=3m&periodos[]=6m&periodos[]=1a';
+
+        $this->getJson("/api/schedule/blocks?{$query}")->assertOk()->assertJsonPath('periodo', '1m')->assertJsonCount(0, 'data');
+
+        $marzo = ScheduleBlock::factory()->create(['fecha_inicio' => '2027-03-02', 'fecha_fin' => '2027-03-03']);
+        $this->getJson("/api/schedule/blocks?{$query}")->assertJsonPath('periodo', '6m')->assertJsonPath('data.0.id', $marzo->id);
+
+        $navidad = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25']);
+        $this->getJson("/api/schedule/blocks?{$query}")->assertJsonPath('periodo', '3m')->assertJsonPath('data.*.id', [$navidad->id]);
+    });
+
+    it('moves the secretary absences from day to week to month', function () {
+        Sanctum::actingAs($this->secretaria);
+        $query = 'tipo=ausencia_medico&periodo=auto&periodos=hoy,semana,mes';
+
+        $this->getJson("/api/schedule/blocks?{$query}")->assertJsonPath('periodo', 'hoy');
+
+        ScheduleBlock::factory()->ausencia($this->medico)->create(['fecha_inicio' => '2026-11-10', 'fecha_fin' => '2026-11-10']);
+        $this->getJson("/api/schedule/blocks?{$query}")->assertJsonPath('periodo', 'semana')->assertJsonCount(1, 'data');
+    });
+
+    it('requires the candidate periods', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->getJson('/api/schedule/blocks?periodo=auto')->assertUnprocessable()->assertJsonValidationErrors('periodos');
+    });
+});
+
 describe('physician panels', function () {
     it('lists only their own current absences, and their history backwards by period', function () {
         $otro = User::factory()->medico()->create();

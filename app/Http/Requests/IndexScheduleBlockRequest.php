@@ -29,6 +29,16 @@ class IndexScheduleBlockRequest extends FormRequest
     }
 
     /**
+     * Accept `periodos=1m,3m` as well as `periodos[]=1m&periodos[]=3m`.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('periodos'))) {
+            $this->merge(['periodos' => array_values(array_filter(explode(',', $this->input('periodos'))))]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -38,7 +48,9 @@ class IndexScheduleBlockRequest extends FormRequest
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'periodo' => ['nullable', Rule::in(self::PERIODOS)],
+            'periodo' => ['nullable', Rule::in([...self::PERIODOS, 'auto'])],
+            'periodos' => ['required_if:periodo,auto', 'array', 'min:1'],
+            'periodos.*' => [Rule::in(self::PERIODOS)],
             'hacia' => ['nullable', Rule::in(['adelante', 'atras'])],
             'tipo' => ['nullable', Rule::enum(ScheduleBlockType::class)],
             'estado' => ['nullable', Rule::in([...array_column(ScheduleBlockStatus::cases(), 'value'), 'vigente'])],
@@ -56,20 +68,33 @@ class IndexScheduleBlockRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'periodo.in' => 'El período debe ser hoy, semana, mes, 1m, 3m, 6m o 1a.',
+            'periodo.in' => 'El período debe ser hoy, semana, mes, 1m, 3m, 6m, 1a o auto.',
+            'periodos.required_if' => 'Indique los períodos que se prueban con periodo=auto.',
+            'periodos.*.in' => 'Cada período debe ser hoy, semana, mes, 1m, 3m, 6m o 1a.',
             'estado.in' => 'El estado debe ser proximo, en_curso, pasado o vigente.',
         ];
     }
 
     /**
+     * Periods tried in order with `periodo=auto`: the first one with blocks is used, or the first
+     * one when none has any. Empty when the period is fixed.
+     *
+     * @return list<string>
+     */
+    public function autoPeriods(): array
+    {
+        return $this->validated('periodo') === 'auto' ? array_values($this->validated('periodos')) : [];
+    }
+
+    /**
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    public function range(): array
+    public function range(?string $periodo = null): array
     {
         $today = CarbonImmutable::today();
-        $periodo = $this->validated('periodo');
+        $periodo ??= $this->validated('periodo');
 
-        if ($periodo !== null) {
+        if ($periodo !== null && $periodo !== 'auto') {
             return match ($periodo) {
                 'hoy' => [$today, $today],
                 'semana' => [$today, $today->addDays(6)],

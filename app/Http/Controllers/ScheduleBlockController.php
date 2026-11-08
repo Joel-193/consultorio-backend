@@ -28,21 +28,28 @@ class ScheduleBlockController extends Controller
     /**
      * List blocks page by page, with the range and filters of IndexScheduleBlockRequest:
      * type, status ("vigente" = upcoming or in progress), reason, and only the user's own
-     * (`mias`). Upcoming first; past blocks (history) most recent first. The physician and the
+     * (`mias`). With `periodo=auto` the response says which of `periodos` was used. Upcoming
+     * first; past blocks (history) most recent first. The physician and the
      * secretary also get how many pending appointments each one leaves to reschedule.
      */
     public function index(IndexScheduleBlockRequest $request, AgendaService $agenda): AnonymousResourceCollection
     {
-        [$from, $to] = $request->range();
         $status = $request->status();
-
-        $blocks = ScheduleBlock::with('registradoPor')
-            ->overlappingDates($from, $to)
+        $filtered = fn (?string $periodo) => ScheduleBlock::with('registradoPor')
+            ->overlappingDates(...$request->range($periodo))
             ->when($request->type(), fn ($query, ScheduleBlockType $type) => $query->where('tipo', $type))
             ->when($status === 'vigente', fn ($query) => $query->whereNot(fn ($query) => $query->withStatus(ScheduleBlockStatus::Pasado)))
             ->when($status instanceof ScheduleBlockStatus, fn ($query) => $query->withStatus($status))
             ->when($request->boolean('mias'), fn ($query) => $query->where('registrado_por', $request->user()->getKey()))
-            ->when($request->validated('search'), fn ($query, string $search) => $query->whereLike('motivo', '%'.addcslashes($search, '%_\\').'%'))
+            ->when($request->validated('search'), fn ($query, string $search) => $query->whereLike('motivo', '%'.addcslashes($search, '%_\\').'%'));
+
+        // periodo=auto: the first period (in the given order) that has any block, or the first one.
+        $candidates = $request->autoPeriods();
+        $periodo = $candidates === []
+            ? null
+            : collect($candidates)->first(fn (string $candidate) => $filtered($candidate)->exists(), $candidates[0]);
+
+        $blocks = $filtered($periodo)
             ->orderBy('fecha_inicio', $status === ScheduleBlockStatus::Pasado ? 'desc' : 'asc')
             ->orderBy('hora_inicio')
             ->orderBy('id')
@@ -53,7 +60,7 @@ class ScheduleBlockController extends Controller
             $blocks->getCollection()->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $agenda->affectedAppointments($block)->count());
         }
 
-        return ScheduleBlockResource::collection($blocks);
+        return ScheduleBlockResource::collection($blocks)->additional($periodo === null ? [] : ['periodo' => $periodo]);
     }
 
     /**
