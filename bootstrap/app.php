@@ -3,11 +3,13 @@
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,5 +42,19 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'message' => $authorization->response()?->message() ?? 'No tiene permiso para realizar esta acción.',
             ], 403);
+        });
+
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $isFrameworkMessage = $e->getPrevious() instanceof ModelNotFoundException
+                || $e->getMessage() === ''
+                || str_starts_with($e->getMessage(), 'The route ');
+
+            return response()->json([
+                'message' => $isFrameworkMessage ? 'El recurso solicitado no existe.' : $e->getMessage(),
+            ], 404);
         });
     })->create();
