@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ScheduleBlockStatus;
+use App\Enums\ScheduleBlockType;
+use App\Enums\UserRole;
 use App\Http\Requests\IndexScheduleBlockRequest;
 use App\Http\Requests\SaveScheduleBlockRequest;
 use App\Http\Resources\AffectedAppointmentResource;
@@ -9,6 +12,7 @@ use App\Http\Resources\ScheduleBlockResource;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
 use App\Services\ScheduleNotifier;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -21,14 +25,25 @@ use Illuminate\Support\Facades\Gate;
 class ScheduleBlockController extends Controller
 {
     /**
-     * List blocks that end today or later, or those touching ?from=&to= when given.
+     * List blocks that end today or later, or those touching ?from=&to= when given, optionally
+     * filtered by type, status (past blocks only when asked) and reason. Upcoming first; past
+     * blocks (history) most recent first. The physician and the secretary also get how many
+     * pending appointments each one leaves to reschedule.
      */
-    public function index(IndexScheduleBlockRequest $request): AnonymousResourceCollection
+    public function index(IndexScheduleBlockRequest $request, AgendaService $agenda): AnonymousResourceCollection
     {
         $blocks = ScheduleBlock::with('registradoPor')
             ->overlappingDates($request->from(), $request->to())
-            ->orderBy('fecha_inicio')
+            ->when($request->type(), fn ($query, ScheduleBlockType $type) => $query->where('tipo', $type))
+            ->when($request->status(), fn ($query, ScheduleBlockStatus $status) => $query->withStatus($status))
+            ->when($request->validated('search'), fn ($query, string $search) => $query->whereLike('motivo', '%'.addcslashes($search, '%_\\').'%'))
+            ->orderBy('fecha_inicio', $request->status() === ScheduleBlockStatus::Pasado ? 'desc' : 'asc')
+            ->orderBy('hora_inicio')
             ->get();
+
+        if ($request->user()->hasRole(UserRole::Medico, UserRole::Secretaria)) {
+            $blocks->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $agenda->affectedAppointments($block)->count());
+        }
 
         return ScheduleBlockResource::collection($blocks);
     }
@@ -40,7 +55,7 @@ class ScheduleBlockController extends Controller
     public function store(SaveScheduleBlockRequest $request, AgendaService $agenda, ScheduleNotifier $notifier): ScheduleBlockResource
     {
         return DB::transaction(function () use ($request, $agenda, $notifier) {
-            $block = $request->user()->scheduleBlocksRegistered()->create($request->validated());
+            $block = $request->user()->scheduleBlocksRegistered()->create([...$request->validated(), 'tipo' => $request->blockType()]);
 
             return $this->withAffectedAppointments($request, $block, $agenda, $notifier, created: true);
         });
@@ -69,8 +84,12 @@ class ScheduleBlockController extends Controller
     /**
      * Replace the specified block and return the scheduled appointments it now covers.
      */
-    public function update(SaveScheduleBlockRequest $request, ScheduleBlock $scheduleBlock, AgendaService $agenda, ScheduleNotifier $notifier): ScheduleBlockResource
+    public function update(SaveScheduleBlockRequest $request, ScheduleBlock $scheduleBlock, AgendaService $agenda, ScheduleNotifier $notifier): ScheduleBlockResource|JsonResponse
     {
+        if ($scheduleBlock->status() === ScheduleBlockStatus::Pasado) {
+            return $this->historyResponse();
+        }
+
         return DB::transaction(function () use ($request, $scheduleBlock, $agenda, $notifier) {
             $scheduleBlock->update([
                 'hora_inicio' => null,
@@ -83,15 +102,45 @@ class ScheduleBlockController extends Controller
     }
 
     /**
-     * Remove the specified block, reopening its days.
+     * Remove an upcoming block, reopening its days. A block in progress can only be shortened
+     * and a past one is kept as history (409).
      */
-    public function destroy(ScheduleBlock $scheduleBlock): Response
+    public function destroy(ScheduleBlock $scheduleBlock): Response|JsonResponse
     {
         Gate::authorize('delete', $scheduleBlock);
 
-        $scheduleBlock->delete();
+        return match ($scheduleBlock->status()) {
+            ScheduleBlockStatus::Pasado => $this->historyResponse(),
+            ScheduleBlockStatus::EnCurso => response()->json([
+                'message' => 'Este bloqueo ya empezó y no se puede eliminar. Use «Terminar ahora» para acortarlo.',
+            ], 409),
+            ScheduleBlockStatus::Proximo => tap(response()->noContent(), fn () => $scheduleBlock->delete()),
+        };
+    }
 
-        return response()->noContent();
+    /**
+     * "Terminar ahora": shorten a block in progress so it ends at this moment and frees the
+     * rest of the agenda. When the physician ends an absence early, the secretary is notified.
+     */
+    public function endNow(Request $request, ScheduleBlock $scheduleBlock, ScheduleNotifier $notifier): ScheduleBlockResource|JsonResponse
+    {
+        Gate::authorize('update', $scheduleBlock);
+
+        if ($scheduleBlock->status() !== ScheduleBlockStatus::EnCurso) {
+            return response()->json(['message' => 'Solo se puede terminar ahora un bloqueo en curso.'], 409);
+        }
+
+        DB::transaction(function () use ($request, $scheduleBlock, $notifier) {
+            $scheduleBlock->endNow();
+            $notifier->absenceEndedEarly($request->user(), $scheduleBlock);
+        });
+
+        return new ScheduleBlockResource($scheduleBlock->load('registradoPor'));
+    }
+
+    private function historyResponse(): JsonResponse
+    {
+        return response()->json(['message' => 'Este bloqueo ya terminó y se conserva como historial.'], 409);
     }
 
     /**

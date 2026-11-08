@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ScheduleBlockStatus;
+use App\Enums\ScheduleBlockType;
 use App\Models\ScheduleBlock;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexScheduleBlockRequest extends FormRequest
 {
@@ -27,15 +30,19 @@ class IndexScheduleBlockRequest extends FormRequest
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'tipo' => ['nullable', Rule::enum(ScheduleBlockType::class)],
+            'estado' => ['nullable', Rule::enum(ScheduleBlockStatus::class)],
+            'search' => ['nullable', 'string', 'max:100'],
         ];
     }
 
     /**
-     * Start of the range; defaults to today so past blocks are hidden.
+     * Start of the range; defaults to today so past blocks are hidden, unless a status is
+     * requested (past blocks are the history).
      */
     public function from(): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->validated('from') ?? today());
+        return CarbonImmutable::parse($this->validated('from') ?? ($this->status() ? '0001-01-01' : today()));
     }
 
     /**
@@ -44,5 +51,15 @@ class IndexScheduleBlockRequest extends FormRequest
     public function to(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->validated('to') ?? '9999-12-31');
+    }
+
+    public function type(): ?ScheduleBlockType
+    {
+        return ScheduleBlockType::tryFrom($this->validated('tipo') ?? '');
+    }
+
+    public function status(): ?ScheduleBlockStatus
+    {
+        return ScheduleBlockStatus::tryFrom($this->validated('estado') ?? '');
     }
 }

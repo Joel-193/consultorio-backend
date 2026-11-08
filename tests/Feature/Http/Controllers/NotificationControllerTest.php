@@ -59,18 +59,22 @@ describe('who is notified', function () {
             ->assertJsonPath('data.0.leida', false);
     });
 
-    it('notifies the admin and the secretary when the physician blocks a full day, hiding the patient from the admin', function () {
-        Sanctum::actingAs($this->medico);
-        $this->postJson('/api/schedule/blocks', ['fecha_inicio' => '2026-11-09', 'fecha_fin' => '2026-11-09', 'motivo' => 'Congreso'])
+    it('notifies the physician and the secretary when the admin closes the clinic, and hides the patient from the admin', function () {
+        Sanctum::actingAs($this->admin);
+        $this->postJson('/api/schedule/blocks', ['fecha_inicio' => '2026-11-09', 'fecha_fin' => '2026-11-09', 'motivo' => 'Feriado'])
             ->assertCreated();
 
-        expect(unreadCount($this->medico))->toBe(0);
+        expect(unreadCount($this->admin))->toBe(0)
+            ->and(unreadCount($this->medico))->toBe(1);
 
         Sanctum::actingAs($this->secretaria);
         $this->getJson('/api/notifications')
             ->assertJsonPath('data.0.tipo', 'bloqueo_creado')
-            ->assertJsonPath('data.0.mensaje', 'Registró como no laborable el 09/11/2026 (Congreso). 1 cita quedó por reprogramar.')
+            ->assertJsonPath('data.0.mensaje', 'Registró como no laborable el 09/11/2026 (Feriado). 1 cita quedó por reprogramar.')
             ->assertJsonPath('data.0.citas.0.paciente', 'Ana Pérez');
+
+        Sanctum::actingAs($this->medico);
+        $this->deleteJson("/api/schedule/hours/{$this->shift->id}")->assertOk();
 
         Sanctum::actingAs($this->admin);
         $response = $this->getJson('/api/notifications')->assertOk();
@@ -79,11 +83,9 @@ describe('who is notified', function () {
     });
 
     it('notifies when a shift is deleted or a block is edited over appointments', function () {
-        Sanctum::actingAs($this->medico);
-        $block = $this->postJson('/api/schedule/blocks', ['fecha_inicio' => '2026-11-10', 'fecha_fin' => '2026-11-10', 'motivo' => 'Feriado'])->json('data.id');
-        $this->putJson("/api/schedule/blocks/{$block}", ['fecha_inicio' => '2026-11-09', 'fecha_fin' => '2026-11-10', 'hora_inicio' => '09:00', 'hora_fin' => '11:00', 'motivo' => 'Feriado'])->assertOk();
-
         Sanctum::actingAs($this->admin);
+        $block = $this->postJson('/api/schedule/blocks', ['fecha_inicio' => '2026-11-10', 'fecha_fin' => '2026-11-10', 'motivo' => 'Feriado'])->json('data.id');
+        $this->putJson("/api/schedule/blocks/{$block}", ['fecha_inicio' => '2026-11-09', 'fecha_fin' => '2026-11-10', 'motivo' => 'Feriado'])->assertOk();
         $this->deleteJson("/api/schedule/hours/{$this->shift->id}")->assertOk();
 
         Sanctum::actingAs($this->secretaria);
@@ -92,7 +94,7 @@ describe('who is notified', function () {
             ->assertJsonPath('data.0.tipo', 'turno_eliminado')
             ->assertJsonPath('data.0.mensaje', 'Eliminó el turno del lunes de 09:00 a 13:00. 1 cita quedó por reprogramar.')
             ->assertJsonPath('data.1.tipo', 'bloqueo_editado')
-            ->assertJsonPath('data.1.mensaje', 'Cambió el día no laborable a del 09/11/2026 al 10/11/2026 de 09:00 a 11:00 (Feriado). 1 cita quedó por reprogramar.');
+            ->assertJsonPath('data.1.mensaje', 'Cambió el día no laborable a del 09/11/2026 al 10/11/2026 (Feriado). 1 cita quedó por reprogramar.');
     });
 
     it('does not notify when no appointment is affected', function () {

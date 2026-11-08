@@ -1,0 +1,15 @@
+meta {
+  name: Terminar ahora
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}/end-now
+  body: none
+  auth: inherit
+}
+
+docs {
+  Admin (cierres) o médico (sus ausencias). Solo bloqueos `en_curso` (si no, 409). Acorta el bloqueo hasta ahora (hora redondeada a 15 min) y libera el resto de la agenda. Si es una ausencia, notifica a la secretaria (`ausencia_terminada`).
+}

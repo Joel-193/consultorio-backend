@@ -102,7 +102,7 @@ describe('store', function () {
 
 describe('update', function () {
     it('turns a partial block into a full-day one and reports the newly affected appointments', function () {
-        $block = ScheduleBlock::factory()->parcial('15:00', '19:00')->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12']);
+        $block = ScheduleBlock::factory()->ausencia($this->medico)->parcial('15:00', '19:00')->create(['fecha_inicio' => '2026-11-12', 'fecha_fin' => '2026-11-12']);
         $morning = Appointment::factory()->create(['fecha' => '2026-11-12', 'hora_inicio' => '10:00']);
         Sanctum::actingAs($this->medico);
 
@@ -161,8 +161,9 @@ describe('citas_afectadas by role', function () {
 
     it('sends the physician the reason and the patient', function (string $method, string $url) {
         Sanctum::actingAs($this->medico);
+        $absence = ScheduleBlock::factory()->ausencia($this->medico)->create(['fecha_inicio' => '2026-11-20', 'fecha_fin' => '2026-11-20']);
 
-        $this->json($method, str_replace('{block}', $this->block->id, $url), $this->payload)
+        $this->json($method, str_replace('{block}', $absence->id, $url), $this->payload)
             ->assertSuccessful()
             ->assertJsonPath('citas_afectadas.0.motivo', 'Motivo reservado')
             ->assertJsonPath('citas_afectadas.0.observaciones', 'Observacion reservada')
@@ -251,7 +252,7 @@ describe('affected appointments of a saved block', function () {
 
 describe('destroy', function () {
     it('removes the block and reopens the day', function () {
-        $block = ScheduleBlock::factory()->create();
+        $block = ScheduleBlock::factory()->ausencia($this->medico)->create();
         Sanctum::actingAs($this->medico);
 
         $this->deleteJson("/api/schedule/blocks/{$block->id}")->assertNoContent();

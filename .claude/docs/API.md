@@ -54,7 +54,9 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `estado` (embarazo) | `en_curso`, `finalizado` *(módulo pendiente)* |
 | `riesgo` (embarazo) | `bajo`, `alto` *(módulo pendiente)* |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
-| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado` |
+| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado`, `ausencia_creada`, `ausencia_terminada` |
+| `tipo` (bloqueo) | `cierre_consultorio`, `ausencia_medico` |
+| `estado` (bloqueo) | `proximo`, `en_curso`, `pasado` (calculado) |
 
 ## Permisos por rol
 
@@ -68,7 +70,8 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Citas: crear, reprogramar | — | — | sí |
 | Citas: cambiar estado | — | sí | sí |
 | Horario de atención | CRUD | CRUD | ver |
-| Bloqueos (días no laborables) | CRUD | CRUD | ver |
+| Bloqueos: cierres del consultorio | CRUD | ver | ver |
+| Bloqueos: ausencias del médico | ver | CRUD (solo las propias) | ver |
 | Bloqueos: ver citas afectadas | — | sí | sí |
 | Citas por reprogramar | — | sí | sí |
 | Notificaciones (solo las propias) | sí | sí | sí |
@@ -322,21 +325,38 @@ Si ese día no se atiende, `horarios` e `intervalos` llegan vacíos y `mensaje` 
 **ScheduleBlock**:
 ```json
 {
-  "id": 1, "fecha_inicio": "2026-12-25", "fecha_fin": "2026-12-25",
+  "id": 1, "tipo": "cierre_consultorio", "estado": "proximo",
+  "fecha_inicio": "2026-12-25", "fecha_fin": "2026-12-25",
   "dia_completo": true, "hora_inicio": null, "hora_fin": null,
-  "motivo": "Navidad", "registrado_por": { "id": 1, "nombre": "..." },
+  "motivo": "Navidad", "citas_por_reprogramar": 0, "registrado_por": { "id": 1, "nombre": "..." },
   "created_at": "...", "updated_at": "..."
 }
 ```
+- `tipo`: `cierre_consultorio` (lo registra el **admin**, siempre por días completos: feriados, vacaciones, cierres) o
+  `ausencia_medico` (lo registra el **médico**, por días completos o por horas: salidas, reuniones, congresos). El tipo lo fija
+  el servidor según el rol; si se envía `tipo` y no corresponde al rol → 422. `registrado_por` es quien lo creó. Los bloqueos
+  anteriores al 08/11/2026 quedaron como `cierre_consultorio`.
+- `estado` (calculado con la hora de `America/Guayaquil`): `proximo` (aún no empieza), `en_curso`, `pasado`.
+- `citas_por_reprogramar`: solo en `GET /schedule/blocks` y solo para médico y secretaria. Citas pendientes dentro del bloqueo.
+
+Permisos: admin crea, edita, elimina y termina **cierres**; el médico, solo **sus ausencias**; la secretaria solo ve (403).
+El admin ve las ausencias, pero no puede cambiarlas (403).
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/schedule/blocks?from=&to=` | Sin paginar. Sin filtros: los que terminan hoy o después |
-| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo) |
+| GET | `/schedule/blocks?from=&to=&tipo=&estado=&search=` | Sin paginar. Sin filtros: los que terminan hoy o después. `tipo`, `estado` (con `estado` y sin `from` incluye los pasados) y `search` (en el motivo) son opcionales. Orden por inicio; con `estado=pasado`, del más reciente al más antiguo |
+| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo; **prohibidas en cierres**) |
 | GET | `/schedule/blocks/{id}` | |
 | GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` con `patient`, sin `registrado_por` ni `consultation_id`; sin paginar y sin límite de fechas |
-| PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo |
-| DELETE | `/schedule/blocks/{id}` | 204 |
+| PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo. `en_curso`: no puede cambiar `fecha_inicio` ni `hora_inicio` y el nuevo fin debe ser futuro (422). `pasado` → **409** |
+| DELETE | `/schedule/blocks/{id}` | 204 si es `proximo`. `en_curso` → **409** «Este bloqueo ya empezó y no se puede eliminar. Use «Terminar ahora» para acortarlo.»; `pasado` → **409** «Este bloqueo ya terminó y se conserva como historial.» |
+| POST | `/schedule/blocks/{id}/end-now` | «Terminar ahora»: solo `en_curso` (otro → 409). Devuelve `{ "data": ScheduleBlock }`. Ver reglas abajo |
+
+**Terminar ahora** deja libre el resto de la agenda sin tocar los días ya pasados:
+- La parte de hoy está en curso y el bloqueo empezó hoy: termina hoy a la hora actual redondeada hacia arriba a 15 min
+  (un día completo pasa a `00:00`–esa hora).
+- La parte de hoy está en curso o aún no empieza, y el bloqueo empezó otro día: termina ayer.
+- Las horas de hoy ya pasaron: termina hoy.
 
 POST y PUT devuelven además las citas pendientes que quedaron dentro del bloqueo, para avisar y reprogramar. Una cita es pendiente si está `programada` y aún no termina, según fecha y hora en `America/Guayaquil` (la que está en curso todavía cuenta):
 ```json
@@ -350,8 +370,14 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 
 Avisos persistentes de cambios de horario que dejan citas por reprogramar. Se crean solo si hay citas afectadas:
 - `turno_editado` (`PUT /schedule/hours/{id}`) y `turno_eliminado` (`DELETE /schedule/hours/{id}`).
-- `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`).
+- `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`), solo para **cierres**.
 - Crear un turno o eliminar un bloqueo solo libera horas: no notifican.
+
+Ausencias del médico: **solo a la secretaria**, y solo dos eventos:
+- `ausencia_creada` (`POST /schedule/blocks` del médico), **siempre**, aunque no haya citas: fecha, horas, motivo y cuántas
+  citas quedaron por reprogramar (en `citas`). Editar una ausencia no notifica.
+- `ausencia_terminada` (`POST /schedule/blocks/{id}/end-now` de una ausencia), con `citas` vacío.
+- Ambas traen `datos.bloqueo_id` (no se expone en la respuesta; el frontend enlaza a Días no laborables).
 
 Destinatarios: los usuarios activos de los otros roles. El admin notifica al médico y a la secretaria, y el médico al admin y
 a la secretaria. Nunca se notifica a quien hizo el cambio ni a otros usuarios de su mismo rol. Cada destinatario tiene su

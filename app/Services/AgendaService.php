@@ -288,7 +288,7 @@ class AgendaService
                 && $this->blockOverlaps($block, $start, $end));
 
             if ($block) {
-                $appointment->motivo_reprogramar = "Día no laborable: {$block->motivo}";
+                $appointment->motivo_reprogramar = ($block->isAbsence() ? 'Ausencia del doctor: ' : 'Día no laborable: ').$block->motivo;
 
                 return true;
             }
@@ -345,12 +345,15 @@ class AgendaService
 
     private function blockMessage(CarbonImmutable $fecha, ScheduleBlock $block): string
     {
+        $quien = $block->isAbsence() ? 'El doctor no atiende' : 'El consultorio no atiende';
+
         if ($block->isFullDay()) {
-            return 'El consultorio no atiende el '.self::formatDate($fecha).": {$block->motivo}";
+            return "{$quien} el ".self::formatDate($fecha).": {$block->motivo}";
         }
 
         return sprintf(
-            'El consultorio no atiende el %s de %s a %s: %s',
+            '%s el %s de %s a %s: %s',
+            $quien,
             self::formatDate($fecha),
             self::formatTime($block->hora_inicio),
             self::formatTime($block->hora_fin),

@@ -71,7 +71,7 @@ patients 1──< payments >──0..1 consultations
 payments >──1 services                    (catálogo: consulta, ecografía, procedimiento + precio)
 consultation_types                        (tipos de consulta: nombre único, duracion_minutos sugerida, activo; solo el admin los gestiona)
 business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 8 turnos/día)
-schedule_blocks >──1 users                (días no laborables: fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por)
+schedule_blocks >──1 users                (tipo: cierre_consultorio [admin, días completos] | ausencia_medico [médico, días u horas]; fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por = quién lo creó)
 ```
 **Campos gineco-obstétricos mínimos** (⚠ validar con el doctor antes de cerrar migraciones):
 - `medical_histories`: menarquia, ciclos, G-P-A-C (gestas, partos, abortos, cesáreas), FUM, método anticonceptivo, último PAP, alergias, antecedentes patológicos y familiares.
