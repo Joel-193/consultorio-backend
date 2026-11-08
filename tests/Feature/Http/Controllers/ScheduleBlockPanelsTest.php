@@ -78,6 +78,17 @@ describe('closures panel', function () {
             ->and(blockIds('tipo=cierre_consultorio&periodo=1m&search=navidad'))->toBe([]);
     });
 
+    it('returns every closure with estado=todos: current and upcoming first, then the history', function () {
+        $past = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-10-12', 'fecha_fin' => '2026-10-12']);
+        $older = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-05-01', 'fecha_fin' => '2026-05-01']);
+        $navidad = ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25']);
+        $marzo = ScheduleBlock::factory()->create(['fecha_inicio' => '2027-03-02', 'fecha_fin' => '2027-03-03']);
+        Sanctum::actingAs($this->admin);
+
+        expect(blockIds('tipo=cierre_consultorio'))->toBe([])
+            ->and(blockIds('tipo=cierre_consultorio&estado=todos'))->toBe([$navidad->id, $marzo->id, $past->id, $older->id]);
+    });
+
     it('paginates on the server', function () {
         ScheduleBlock::factory()->count(5)->sequence(fn ($s) => ['fecha_inicio' => '2026-11-1'.$s->index, 'fecha_fin' => '2026-11-1'.$s->index])->create();
         Sanctum::actingAs($this->admin);

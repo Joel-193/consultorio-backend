@@ -53,7 +53,7 @@ class IndexScheduleBlockRequest extends FormRequest
             'periodos.*' => [Rule::in(self::PERIODOS)],
             'hacia' => ['nullable', Rule::in(['adelante', 'atras'])],
             'tipo' => ['nullable', Rule::enum(ScheduleBlockType::class)],
-            'estado' => ['nullable', Rule::in([...array_column(ScheduleBlockStatus::cases(), 'value'), 'vigente'])],
+            'estado' => ['nullable', Rule::in([...array_column(ScheduleBlockStatus::cases(), 'value'), 'vigente', 'todos'])],
             'search' => ['nullable', 'string', 'max:100'],
             'mias' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
@@ -71,7 +71,7 @@ class IndexScheduleBlockRequest extends FormRequest
             'periodo.in' => 'El período debe ser hoy, semana, mes, 1m, 3m, 6m, 1a o auto.',
             'periodos.required_if' => 'Indique los períodos que se prueban con periodo=auto.',
             'periodos.*.in' => 'Cada período debe ser hoy, semana, mes, 1m, 3m, 6m o 1a.',
-            'estado.in' => 'El estado debe ser proximo, en_curso, pasado o vigente.',
+            'estado.in' => 'El estado debe ser proximo, en_curso, pasado, vigente o todos.',
         ];
     }
 
@@ -127,13 +127,14 @@ class IndexScheduleBlockRequest extends FormRequest
     }
 
     /**
-     * Requested status, or "vigente" (upcoming or in progress).
+     * Requested status, "vigente" (upcoming or in progress) or "todos" (any status; without
+     * dates it lifts the default date limit).
      */
     public function status(): ScheduleBlockStatus|string|null
     {
         $estado = $this->validated('estado');
 
-        return $estado === 'vigente' ? 'vigente' : ScheduleBlockStatus::tryFrom($estado ?? '');
+        return in_array($estado, ['vigente', 'todos'], true) ? $estado : ScheduleBlockStatus::tryFrom($estado ?? '');
     }
 
     /**

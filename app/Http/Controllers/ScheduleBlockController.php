@@ -49,7 +49,13 @@ class ScheduleBlockController extends Controller
             ? null
             : collect($candidates)->first(fn (string $candidate) => $filtered($candidate)->exists(), $candidates[0]);
 
+        $today = today()->toDateString();
         $blocks = $filtered($periodo)
+            // "todos": current and upcoming first (soonest first), then the history (most recent first).
+            ->when($status === 'todos', fn ($query) => $query
+                ->orderByRaw('CASE WHEN fecha_fin < ? THEN 1 ELSE 0 END', [$today])
+                ->orderByRaw('CASE WHEN fecha_fin >= ? THEN fecha_inicio END ASC', [$today])
+                ->orderByDesc('fecha_inicio'))
             ->orderBy('fecha_inicio', $status === ScheduleBlockStatus::Pasado ? 'desc' : 'asc')
             ->orderBy('hora_inicio')
             ->orderBy('id')
