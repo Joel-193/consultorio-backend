@@ -34,7 +34,7 @@ Revisado: 2026-11-06 (`citas_afectadas` según el rol y en `PUT`/`DELETE` de tur
 |---|---|---|
 | 401 | Sin token, token inválido o vencido (8 h) | `{ "message": "No autenticado." }` → cerrar sesión y volver al login |
 | 403 | El rol no tiene permiso | `{ "message": "No tiene permiso para realizar esta acción." }` (o mensaje propio de la policy) |
-| 404 | Recurso inexistente (o paciente eliminado) | `{ "message": "..." }` |
+| 404 | Recurso o ruta inexistente (o paciente eliminado) | `{ "message": "El recurso solicitado no existe." }`; algunas rutas devuelven un mensaje propio (p. ej. «La notificación no existe.») |
 | 409 | La acción no aplica al estado actual (p. ej. restaurar un paciente no eliminado) | `{ "message": "..." }` |
 | 422 | Validación | `{ "message": "...", "errors": { "campo": ["mensaje en español", ...] } }` |
 | 429 | Más de 5 intentos de login por minuto | `{ "message": "..." }` |
@@ -401,6 +401,7 @@ propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en
 ```
 `fecha`: primera fecha afectada (para abrir la agenda). `citas` es la foto del momento del cambio: la cita pudo reprogramarse
 después (ver `GET /appointments/to-reschedule`). El admin recibe `citas` sin `paciente`.
+Las notificaciones con más de 90 días se borran cada noche, leídas o no (LOPDP).
 
 | Método | Ruta | Notas |
 |---|---|---|

@@ -120,34 +120,34 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `e0d4c6d`.
 
 ## 2026-11-06 - `citas_afectadas` reducido para el admin
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-06, commit frontend `68fa15f`)
 
 - Qué cambió: atiende la recomendación del frontend "`citas_afectadas` envía al admin datos de pacientes y citas" (opción A).
-  Cada cita de `citas_afectadas` llega al admin solo con `id`, `fecha` y `hora`. El médico la sigue recibiendo completa.
+  Cada cita de `citas_afectadas` llega al admin solo con `id`, `fecha` y `hora`. El médico la sigue recibiendo con `patient`, sin `registrado_por` ni `consultation_id`.
 - Endpoints o datos afectados: `POST` y `PUT /schedule/blocks` (y `PUT`/`DELETE /schedule/hours/{id}`, ver la entrada de turnos).
 - Qué debe hacer el frontend: nada obligatorio, porque `toAffected` solo usa `patient` para el médico. Puede tipar la cita
   del admin sin `patient` en lugar de `Appointment`.
-- Commit relacionado: backend `be5154a` (merge `c48138d`).
+- Commit relacionado: backend `be5154a` (merge `c48138d`). La recomendación atendida sigue `Pendiente` en `recomendaciones-para-backend.md`: la marca la sesión del frontend.
 
 ## 2026-11-06 - ⚠ Cambio incompatible: `DELETE /schedule/hours/{id}` responde 200 con `citas_afectadas`
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-06, commit frontend `71fb159`)
 
 - Qué cambió: atiende la recomendación "Editar o eliminar un turno no informa qué citas quedan fuera del horario" (opción A).
   **`DELETE /schedule/hours/{id}` pasa de 204 sin cuerpo a 200 con cuerpo** (rompe el contrato anterior), y `PUT` agrega un campo.
 - Endpoints o datos afectados:
   - `DELETE /schedule/hours/{id}` → 200 `{ "citas_afectadas": [ ... ] }`. `DELETE /schedule/blocks/{id}` sigue en 204.
   - `PUT /schedule/hours/{id}` → 200 `{ "data": { ...BusinessHour }, "citas_afectadas": [ ... ] }`.
-  - Filtro por rol igual que en los bloqueos: médico → `Appointment` completo; admin → solo `id`, `fecha` y `hora`.
+  - Filtro por rol igual que en los bloqueos: médico → `Appointment` con `patient`, sin `registrado_por` ni `consultation_id`; admin → solo `id`, `fecha` y `hora`.
   - Incluye las citas programadas y aún no terminadas que cabían en el turno y quedan fuera del horario resultante.
     Si `PUT` cambia `dia_semana`, se revisa el día anterior. No repite las que ya estaban fuera de horario.
 - Qué debe hacer el frontend:
   - Leer `citas_afectadas` en `useDeleteBusinessHour` y en el guardado de turnos, y mostrar el aviso que ya existe para los bloqueos
     (reutilizar `toAffected`), en lugar de pedir que se revise la Agenda.
   - Si algo espera exactamente un 204 en este `DELETE`, cambiarlo. `api.delete` ya acepta el 200, pero hoy ignoraría el aviso.
-- Commit relacionado: backend `7eaf70f` (merge `c48138d`).
+- Commit relacionado: backend `7eaf70f` (merge `c48138d`). La recomendación atendida sigue `Pendiente` en `recomendaciones-para-backend.md`: la marca la sesión del frontend.
 
 ## 2026-11-06 - Citas afectadas de un bloqueo guardado (`GET /schedule/blocks/{id}/affected-appointments`)
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-06, commit frontend `c548223`)
 
 - Qué cambió: atiende la recomendación "Consultar las citas afectadas de un bloqueo ya guardado" (opción A). Endpoint nuevo, sin límite de
   62 días. Además, `citas_afectadas` ya no incluye citas que terminaron.
@@ -160,4 +160,53 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   - Reemplazar `pendingForBlock` y `useUpcomingAgenda` por este endpoint (`PendingAppointments`, `BlocksPage`).
   - Quitar `agendaWindow`, `blockCoverage` y los textos "hasta el…" / "revisado…" si dejan de usarse: ya no hay cobertura parcial.
   - No pedirlo como admin (403). Hay una llamada por bloqueo; pedirla al desplegar evita varias llamadas si hay muchos bloqueos.
-- Commit relacionado: backend `0ee5dc0` (merge `c48138d`).
+- Commit relacionado: backend `0ee5dc0` (merge `c48138d`). La recomendación atendida sigue `Pendiente` en `recomendaciones-para-backend.md`: la marca la sesión del frontend.
+
+## 2026-11-07 - Notificaciones de cambios de horario y citas por reprogramar
+**Estado:** Aplicado (2026-11-07, commit frontend `6e23621`)
+
+- Qué cambió: editar o eliminar un turno, o crear o editar un bloqueo, con citas afectadas crea una notificación para los
+  usuarios activos de los otros roles (nunca para el autor). Nueva lista calculada de citas por reprogramar.
+- Endpoints o datos afectados: `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read`,
+  `POST /notifications/read-all`, `GET /appointments/to-reschedule`. Migración `2026_11_07_000001_create_notifications_tables`.
+  Las respuestas de `schedule/hours` y `schedule/blocks` no cambian.
+- Qué debe hacer el frontend: campana con insignia y panel, pestaña «Por reprogramar» y distintivo en la agenda. Hecho en esta sesión.
+- Commit relacionado: backend `602bb07`, frontend `6e23621`.
+
+## 2026-11-08 - Turnos, tipos de consulta, citas con inicio y fin, y bloqueos por tipo
+**Estado:** Aplicado (frontend `26ac8ec`, `ffd7661`, `170fa5f`, `605c1d7`, `3f9b3a1`; rama `feature/turnos-tipos-bloqueos`)
+
+- Qué cambió:
+  - Hasta 8 turnos por día (`BusinessHour::MAX_TURNOS_POR_DIA`).
+  - `AgendaService` decide si un rango está libre (turnos, bloqueos, citas activas) para los selectores, las citas y los bloqueos.
+  - Catálogo `consultation_types` (solo el admin lo gestiona; no se borra, se desactiva).
+  - Citas: `hora` → `hora_inicio` + `hora_fin` (pasos de 15 min, mínimo 15), `duracion_minutos` y `consultation_type`.
+    Las citas existentes quedaron de 30 min y sin tipo.
+  - Bloqueos: `tipo` (`cierre_consultorio` del admin, siempre días completos; `ausencia_medico` del médico), `estado`,
+    reglas de editar/eliminar según el estado, `POST /schedule/blocks/{id}/end-now`, filtros `tipo`, `estado`, `search`,
+    `citas_por_reprogramar` y `GET /schedule/blocks/preview`. Los bloqueos existentes quedaron como cierres.
+  - Notificaciones `ausencia_creada` y `ausencia_terminada`, solo a la secretaria.
+- Endpoints o datos afectados: `/schedule/hours`, `/schedule/available-slots` (`intervalos`, `ignore_appointment_id`),
+  `/appointments*`, `/consultation-types`, `/schedule/blocks*`, `/notifications`.
+- Qué debe hacer el frontend: nada pendiente; ya integrado en la misma rama.
+- Commit relacionado: backend `e0ba491`, `a235263`, `eb32794`, `3ce92d1`, `d95f306`, `cecf3b6`.
+
+## 2026-11-08 - Bloqueos paginados, períodos y tope de duración del médico
+**Estado:** Aplicado (frontend `a1937d9`)
+
+- Qué cambió: `GET /schedule/blocks` ahora es **paginado** (`data`, `meta`, `links`; `per_page` 1–100, 20 por defecto) y
+  acepta `periodo` (`hoy`, `semana` = hoy + 6 días, `mes`, `1m`/`3m`/`6m`/`1a`) con `hacia` (`adelante`/`atras`), `mias=1` y
+  `estado=vigente`. Sin fechas, los cierres devuelven el mes actual. Ausencias del médico: máximo
+  `ScheduleBlock::MAX_DURACION_BLOQUEO_MEDICO_MESES` (1). Nuevo `GET /schedule/settings` con los límites.
+- Endpoints o datos afectados: `GET /schedule/blocks`, `POST`/`PUT /schedule/blocks`, `GET /schedule/settings`.
+- Qué debe hacer el frontend: nada pendiente; ya integrado.
+- Commit relacionado: backend `8f71a58`.
+
+## 2026-11-08 - Período automático en la lista de bloqueos
+**Estado:** Aplicado (frontend, mismo día)
+
+- Qué cambió: `GET /schedule/blocks?periodo=auto&periodos=1m,3m,6m,1a` usa el primer período con bloqueos (o el primero)
+  y lo devuelve en `periodo` junto a `data` y `meta`.
+- Endpoints o datos afectados: `GET /schedule/blocks`.
+- Qué debe hacer el frontend: nada pendiente; ya integrado.
+- Commit relacionado: backend `82a1620`.
