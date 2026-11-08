@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An opening shift of the clinic for one weekday (ISO: 1 = Monday ... 7 = Sunday).
- * A weekday may have up to two shifts, e.g. morning and afternoon (RF26).
+ * A weekday may have several shifts (up to MAX_TURNOS_POR_DIA) that never overlap (RF26).
  */
 #[Fillable(['dia_semana', 'hora_inicio', 'hora_fin'])]
 class BusinessHour extends Model
@@ -22,7 +22,7 @@ class BusinessHour extends Model
     /**
      * Maximum number of shifts per weekday.
      */
-    public const int MAX_TURNOS_POR_DIA = 2;
+    public const int MAX_TURNOS_POR_DIA = 8;
 
     /**
      * Spanish weekday names indexed by ISO weekday number.

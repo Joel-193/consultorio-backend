@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Appointment;
 use App\Models\BusinessHour;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -26,7 +27,16 @@ class AvailableSlotsRequest extends FormRequest
     {
         return [
             'date' => ['required', 'date_format:Y-m-d'],
+            'ignore_appointment_id' => ['nullable', 'integer', 'exists:appointments,id'],
         ];
+    }
+
+    /**
+     * Appointment being edited: its own range does not count as taken.
+     */
+    public function ignoredAppointment(): ?Appointment
+    {
+        return Appointment::find($this->validated('ignore_appointment_id'));
     }
 
     public function selectedDate(): CarbonImmutable

@@ -17,7 +17,7 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - Login con roles: `admin`, `medico`, `secretaria`.
 - CRUD de pacientes con búsqueda (nombre, cédula, n.º de historia).
 - Agenda de citas: crear, reprogramar, cancelar, marcar asistió / no asistió.
-- Horario de atención configurable (hasta dos turnos por día) y días no laborables
+- Horario de atención configurable (hasta ocho turnos por día) y días no laborables
   (feriados, vacaciones, congresos; de día completo o por horas). La agenda solo acepta
   citas dentro del horario, fuera de los bloqueos y en fechas futuras, y ofrece los horarios libres de cada día.
 - Historia clínica gineco-obstétrica: antecedentes, consultas, embarazos y controles prenatales.
@@ -61,6 +61,7 @@ users (rol: admin|medico|secretaria)
 
 patients 1──1 medical_histories          (antecedentes personales, familiares, gineco-obstétricos)
 patients 1──< appointments >──1 users     (quién agendó)
+appointments >──0..1 consultation_types   (tipo de consulta; hora_inicio y hora_fin)
 patients 1──< consultations               (cada atención)
 appointments 1──0..1 consultations
 consultations >──1 users (medico)
@@ -68,8 +69,9 @@ patients 1──< pregnancies 1──< prenatal_controls
 prenatal_controls 0..1──1 consultations
 patients 1──< payments >──0..1 consultations
 payments >──1 services                    (catálogo: consulta, ecografía, procedimiento + precio)
-business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 2 turnos/día)
-schedule_blocks >──1 users                (días no laborables: fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por)
+consultation_types                        (tipos de consulta: nombre único, duracion_minutos sugerida, activo; solo el admin los gestiona)
+business_hours                            (horario de atención: dia_semana 1–7, hora_inicio, hora_fin; ≤ 8 turnos/día)
+schedule_blocks >──1 users                (tipo: cierre_consultorio [admin, días completos] | ausencia_medico [médico, días u horas]; fecha_inicio, fecha_fin, hora_inicio/hora_fin opcionales, motivo, registrado_por = quién lo creó)
 ```
 **Campos gineco-obstétricos mínimos** (⚠ validar con el doctor antes de cerrar migraciones):
 - `medical_histories`: menarquia, ciclos, G-P-A-C (gestas, partos, abortos, cesáreas), FUM, método anticonceptivo, último PAP, alergias, antecedentes patológicos y familiares.
@@ -79,7 +81,7 @@ schedule_blocks >──1 users                (días no laborables: fecha_inicio
 
 **Reglas:** los registros clínicos no se borran (soft delete y solo el médico puede editarlos);
 `appointments.estado` ∈ {programada, atendida, cancelada, no_asistio}; `payments.estado` ∈ {pagado, pendiente, anulado}.
-Cada cita dura `CONSULTORIO_DURACION_CITA` minutos (30 por defecto); no puede haber dos citas programadas que se crucen.
+Cada cita tiene `hora_inicio` y `hora_fin` (pasos de 15 min, mínimo 15 min; 30 min por defecto si el tipo de consulta no sugiere duración); no puede haber dos citas programadas que se crucen.
 Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 
 ## Endpoints (API REST, prefijo `/api`)

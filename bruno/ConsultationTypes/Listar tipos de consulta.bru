@@ -1,0 +1,28 @@
+meta {
+  name: Listar tipos de consulta
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/consultation-types?activo=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  activo: 1
+}
+
+tests {
+  test("responde 200 con el catálogo sin paginar", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+    const ids = res.getBody().data.map((t) => t.id);
+    if (ids.length > 0) bru.setEnvVar("consultationTypeId", ids[0]);
+  });
+}
+
+docs {
+  Todos los roles. `activo=1` devuelve solo los tipos que se pueden elegir al agendar. Guarda el primer id en `consultationTypeId`.
+}

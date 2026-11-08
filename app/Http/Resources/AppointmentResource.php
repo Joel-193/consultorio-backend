@@ -23,7 +23,13 @@ class AppointmentResource extends JsonResource
         return [
             'id' => $this->id,
             'fecha' => $this->fecha->toDateString(),
-            'hora' => AgendaService::formatTime($this->hora),
+            'hora_inicio' => AgendaService::formatTime($this->hora_inicio),
+            'hora_fin' => AgendaService::formatTime($this->hora_fin),
+            'duracion_minutos' => $this->durationMinutes(),
+            'consultation_type' => $this->whenLoaded('consultationType', fn () => $this->consultationType ? [
+                'id' => $this->consultationType->id,
+                'nombre' => $this->consultationType->nombre,
+            ] : null),
             'motivo' => $this->motivo,
             'estado' => $this->estado,
             'observaciones' => $this->observaciones,

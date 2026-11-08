@@ -54,7 +54,9 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `estado` (embarazo) | `en_curso`, `finalizado` *(módulo pendiente)* |
 | `riesgo` (embarazo) | `bajo`, `alto` *(módulo pendiente)* |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
-| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado` |
+| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado`, `ausencia_creada`, `ausencia_terminada` |
+| `tipo` (bloqueo) | `cierre_consultorio`, `ausencia_medico` |
+| `estado` (bloqueo) | `proximo`, `en_curso`, `pasado` (calculado) |
 
 ## Permisos por rol
 
@@ -68,11 +70,13 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Citas: crear, reprogramar | — | — | sí |
 | Citas: cambiar estado | — | sí | sí |
 | Horario de atención | CRUD | CRUD | ver |
-| Bloqueos (días no laborables) | CRUD | CRUD | ver |
+| Bloqueos: cierres del consultorio | CRUD | ver | ver |
+| Bloqueos: ausencias del médico | ver | CRUD (solo las propias) | ver |
 | Bloqueos: ver citas afectadas | — | sí | sí |
 | Citas por reprogramar | — | sí | sí |
 | Notificaciones (solo las propias) | sí | sí | sí |
 | Horarios libres | sí | sí | sí |
+| Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
 
@@ -201,7 +205,8 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 **Appointment**:
 ```json
 {
-  "id": 10, "fecha": "2026-11-05", "hora": "09:30",
+  "id": 10, "fecha": "2026-11-05", "hora_inicio": "09:30", "hora_fin": "10:15", "duracion_minutos": 45,
+  "consultation_type": { "id": 3, "nombre": "Primera consulta" },
   "motivo": "Control", "estado": "programada", "observaciones": null,
   "patient": { ...Patient },
   "registrado_por": { "id": 3, "nombre": "..." },
@@ -212,14 +217,16 @@ Campos: `cedula*` (cédula ecuatoriana válida, única), `nombres*`, `apellidos*
 `consultation_id` (`number | null`): id de la consulta registrada para la cita (`null` si no tiene). **Solo para el
 médico**, en `GET /appointments`, `GET /appointments/{id}`, `GET /appointments/agenda` y `PATCH /appointments/{id}/status`;
 para secretaria se omite el campo (igual que en las demás respuestas que incluyen citas).
-`registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`). Cada cita dura `duracion_cita` minutos (30).
+`registrado_por` solo aparece en `GET /appointments/{id}`. `patient` siempre viene, aunque el paciente esté eliminado (`patient.deleted_at` ≠ `null`).
+`consultation_type` es `null` en las citas sin tipo (todas las anteriores al 08/11/2026, que quedaron de 30 min). Cada cita
+dura de `hora_inicio` a `hora_fin`; no hay una duración fija.
 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/appointments?date=&from=&to=&status=&patient_id=&sort=&per_page=` | Paginado. Todos los filtros opcionales. Ver orden abajo |
-| POST | `/appointments` | `patient_id*`, `fecha*`, `hora*` (`HH:mm`), `motivo`, `observaciones` |
+| POST | `/appointments` | `patient_id*`, `consultation_type_id` (activo), `fecha*`, `hora_inicio*`, `hora_fin*` (`HH:mm`, pasos de 15 min, fin > inicio), `motivo`, `observaciones` |
 | GET | `/appointments/{id}` | |
-| PUT | `/appointments/{id}` | Reprogramar: `fecha`, `hora`, `motivo`, `observaciones` (opcionales). Solo citas `programada` |
+| PUT | `/appointments/{id}` | Reprogramar o editar: `consultation_type_id`, `fecha`, `hora_inicio` + `hora_fin` (van juntos), `motivo`, `observaciones` (opcionales). Solo citas `programada`. Acepta el tipo actual aunque se haya desactivado |
 | PATCH | `/appointments/{id}/status` | `estado*` ∈ `atendida` \| `no_asistio` \| `cancelada`, `observaciones` |
 
 No hay DELETE: las citas se **cancelan**.
@@ -232,10 +239,14 @@ Orden del listado (`sort`):
 - Otro valor → 422 en `errors.sort`. El id como último criterio deja la paginación estable.
 
 Reglas (422 con mensaje en español):
-- Crear o reprogramar: fecha/hora futura, dentro de un turno de atención, fuera de bloqueos y sin cruce con otra cita programada.
+- Crear o reprogramar: horas en pasos de 15 min, duración mínima 15 min, inicio futuro, todo el rango dentro de **un** turno,
+  fuera de bloqueos y sin cruce con otra cita programada o atendida. Al editar, el rango de la propia cita no cuenta como ocupado.
+  Errores en `fecha` (día cerrado, bloqueo, pasado), `hora_inicio` (fuera de turno, cruce con otra cita) u `hora_fin`.
+- Al guardar, el servidor bloquea el día y vuelve a validar el rango, así dos personas no pueden agendar el mismo hueco a la vez.
 - Cambiar estado: solo desde `programada`; `atendida` y `no_asistio` no se permiten en fechas futuras.
 
-Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** para llenar el selector de hora.
+Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** (con `ignore_appointment_id` al editar) para llenar
+los selectores de hora de inicio y de fin.
 
 ### `GET /appointments/to-reschedule` — citas por reprogramar
 Médico y secretaria (admin → 403). Sin paginar. Citas pendientes (`programada` y aún no terminadas) que el horario actual ya
@@ -251,7 +262,7 @@ cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o s
 ```json
 {
   "data": {
-    "desde": "2026-11-01", "hasta": "2026-11-30", "duracion_cita": 30,
+    "desde": "2026-11-01", "hasta": "2026-11-30", "duracion_cita": 30,   // por defecto; cada cita trae su hora_fin
     "horarios": [ ...BusinessHour ],
     "citas": [ ...Appointment ],
     "bloqueos": [ ...ScheduleBlock ]
@@ -261,13 +272,41 @@ cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o s
 
 ---
 
+## Tipos de consulta — `/consultation-types`
+**ConsultationType**: `{ "id": 1, "nombre": "Primera consulta", "duracion_minutos": 45, "activo": true }`
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/consultation-types[?activo=1]` | Todos los roles. Lista completa (sin paginar), orden por nombre. `activo=1`: solo los que se pueden elegir |
+| POST | `/consultation-types` | Solo admin. `nombre*` (único, máx. 100), `duracion_minutos` (múltiplo de 15, 15–720, o `null`), `activo` (bool) |
+| GET | `/consultation-types/{id}` | |
+| PUT | `/consultation-types/{id}` | Solo admin. Todos opcionales. Desactivar: `{ "activo": false }` |
+
+No hay `DELETE`: un tipo usado en citas se desactiva. La migración carga: Revisión / control (30), Consejería (30),
+Primera consulta (45), Procedimiento menor (60), Cesárea y Parto natural (sin duración sugerida).
+
 ## Horario de atención y días no laborables
 
-### Horarios libres — `GET /schedule/available-slots?date=YYYY-MM-DD`
+### Horarios libres — `GET /schedule/available-slots?date=YYYY-MM-DD[&ignore_appointment_id=ID]`
 ```json
-{ "data": { "fecha": "2026-11-05", "duracion_cita": 30, "horarios": ["09:00", "09:30", "10:30"], "mensaje": null } }
+{ "data": {
+  "fecha": "2026-11-05", "duracion_cita": 30, "paso_minutos": 15, "duracion_minima": 15,
+  "horarios": ["09:00", "09:15", "09:30", "10:30"],
+  "intervalos": [{ "inicio": "09:00", "fin": "09:45" }, { "inicio": "10:30", "fin": "13:00" }],
+  "mensaje": null
+} }
 ```
-Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué (p. ej. "El consultorio no atiende los domingos." o el motivo del bloqueo).
+- Un único servicio (`AgendaService::rangeUnavailabilityReason` / `freeIntervals`) decide si un rango está libre: turnos, bloqueos
+  y citas activas (programadas y atendidas; las canceladas no ocupan). Se usa para este endpoint, para validar citas y para
+  calcular las citas afectadas de un bloqueo.
+- `intervalos`: rangos libres del día (inicio redondeado al siguiente múltiplo de `paso_minutos`; se omiten los menores a
+  `duracion_minima`). Un inicio válido es cualquier múltiplo de 15 min con al menos 15 min libres antes del fin de su intervalo;
+  el fin máximo es el `fin` de ese intervalo (fin de turno, siguiente cita o siguiente bloqueo).
+- `horarios`: los inicios válidos ya calculados, cada 15 min.
+- `duracion_cita`: duración por defecto (min) cuando el tipo de consulta no sugiere una.
+- `ignore_appointment_id`: al editar una cita, su propio rango cuenta como libre.
+
+Si ese día no se atiende, `horarios` e `intervalos` llegan vacíos y `mensaje` explica por qué (p. ej. "El consultorio no atiende los domingos." o el motivo del bloqueo).
 
 ### Turnos — `/schedule/hours`
 **BusinessHour**: `{ "id": 1, "dia_semana": 1, "dia": "lunes", "hora_inicio": "09:00", "hora_fin": "13:00" }`
@@ -275,38 +314,60 @@ Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué 
 | Método | Ruta | Notas |
 |---|---|---|
 | GET | `/schedule/hours` | Lista completa (sin paginar), orden por día y hora |
-| POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 2 turnos por día, sin cruces |
+| POST | `/schedule/hours` | `dia_semana*` (1–7), `hora_inicio*`, `hora_fin*` (> inicio). Máx. 8 turnos por día (`BusinessHour::MAX_TURNOS_POR_DIA`), sin cruces |
 | GET | `/schedule/hours/{id}` | |
 | PUT | `/schedule/hours/{id}` | Mismos campos (todos requeridos). Devuelve `{ "data": { ...BusinessHour }, "citas_afectadas": [ ...CitaAfectada ] }` |
 | DELETE | `/schedule/hours/{id}` | **200** (no 204) con `{ "citas_afectadas": [ ...CitaAfectada ] }` |
 
 `citas_afectadas` lista las citas programadas y aún no terminadas que cabían en el turno y quedan fuera del horario resultante, también si `PUT` mueve el turno a otro día (se revisa el día anterior). No repite las que ya estaban fuera de horario. Ver **CitaAfectada** en Bloqueos.
 
+### Configuración — `GET /schedule/settings`
+Todos los roles. Límites definidos una sola vez en el backend, para que los formularios usen los mismos valores:
+`{ "data": { "max_turnos_por_dia": 8, "max_duracion_bloqueo_medico_meses": 1, "paso_minutos": 15, "duracion_minima": 15, "duracion_cita": 30 } }`
+
 ### Bloqueos — `/schedule/blocks`
 **ScheduleBlock**:
 ```json
 {
-  "id": 1, "fecha_inicio": "2026-12-25", "fecha_fin": "2026-12-25",
+  "id": 1, "tipo": "cierre_consultorio", "estado": "proximo",
+  "fecha_inicio": "2026-12-25", "fecha_fin": "2026-12-25",
   "dia_completo": true, "hora_inicio": null, "hora_fin": null,
-  "motivo": "Navidad", "registrado_por": { "id": 1, "nombre": "..." },
+  "motivo": "Navidad", "citas_por_reprogramar": 0, "registrado_por": { "id": 1, "nombre": "..." },
   "created_at": "...", "updated_at": "..."
 }
 ```
+- `tipo`: `cierre_consultorio` (lo registra el **admin**, siempre por días completos: feriados, vacaciones, cierres) o
+  `ausencia_medico` (lo registra el **médico**, por días completos o por horas: salidas, reuniones, congresos). El tipo lo fija
+  el servidor según el rol; si se envía `tipo` y no corresponde al rol → 422. `registrado_por` es quien lo creó. Los bloqueos
+  anteriores al 08/11/2026 quedaron como `cierre_consultorio`.
+- `estado` (calculado con la hora de `America/Guayaquil`): `proximo` (aún no empieza), `en_curso`, `pasado`.
+- `citas_por_reprogramar`: solo en `GET /schedule/blocks` y solo para médico y secretaria. Citas pendientes dentro del bloqueo.
+
+Permisos: admin crea, edita, elimina y termina **cierres**; el médico, solo **sus ausencias**; la secretaria solo ve (403).
+El admin ve las ausencias, pero no puede cambiarlas (403).
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/schedule/blocks?from=&to=` | Sin paginar. Sin filtros: los que terminan hoy o después |
-| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo) |
+| GET | `/schedule/blocks?tipo=&estado=&search=&mias=&periodo=&hacia=&from=&to=&per_page=&page=` | **Paginado** (`per_page` 1–100, por defecto 20). Rango: `periodo` (`hoy`, `semana` = hoy + 6 días, `mes` = mes actual, `1m`/`3m`/`6m`/`1a` desde hoy hacia `adelante` o `atras` según `hacia`), si no `from`/`to`; sin fechas: con `search` o `estado` no hay límite, con `tipo=cierre_consultorio` el mes actual, y en otro caso de hoy en adelante. `estado`: `proximo`, `en_curso`, `pasado`, `vigente` (próximo o en curso) o `todos` (cualquier estado; sin fechas, sin límite: primero los actuales y próximos, luego el historial del más reciente al más antiguo). `mias=1`: solo los registrados por el usuario. `periodo=auto&periodos=1m,3m,6m,1a`: el servidor usa el primer período de la lista que tenga bloqueos (o el primero si ninguno tiene) y lo devuelve en `periodo`, junto a `data` y `meta`. Orden por inicio; con `estado=pasado`, del más reciente al más antiguo |
+| POST | `/schedule/blocks` | `fecha_inicio*` (≥ hoy), `fecha_fin*` (≥ inicio; en ausencias del médico, máx. `ScheduleBlock::MAX_DURACION_BLOQUEO_MEDICO_MESES` meses después del inicio: «Un bloqueo no puede durar más de 1 mes.»), `motivo*`, `hora_inicio` + `hora_fin` (juntos; si se omiten, día completo; **prohibidas en cierres**) |
 | GET | `/schedule/blocks/{id}` | |
 | GET | `/schedule/blocks/{id}/affected-appointments` | Médico y secretaria (admin → 403). `{ "data": [ ...Appointment ] }` con `patient`, sin `registrado_por` ni `consultation_id`; sin paginar y sin límite de fechas |
-| PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo |
-| DELETE | `/schedule/blocks/{id}` | 204 |
+| PUT | `/schedule/blocks/{id}` | Mismos campos; si no se envían horas pasa a día completo. `en_curso`: no puede cambiar `fecha_inicio` ni `hora_inicio` y el nuevo fin debe ser futuro (422). `pasado` → **409** |
+| DELETE | `/schedule/blocks/{id}` | 204 si es `proximo`. `en_curso` → **409** «Este bloqueo ya empezó y no se puede eliminar. Use «Terminar ahora» para acortarlo.»; `pasado` → **409** «Este bloqueo ya terminó y se conserva como historial.» |
+| GET | `/schedule/blocks/preview?fecha_inicio=&fecha_fin=&hora_inicio=&hora_fin=` | Admin y médico (secretaria → 403). Antes de guardar: `{ "citas_afectadas": 2 }`, cuántas citas pendientes quedarían dentro (solo el número, también para el admin). Mismas validaciones de fechas y horas |
+| POST | `/schedule/blocks/{id}/end-now` | «Terminar ahora»: solo `en_curso` (otro → 409). Devuelve `{ "data": ScheduleBlock }`. Ver reglas abajo |
+
+**Terminar ahora** deja libre el resto de la agenda sin tocar los días ya pasados:
+- La parte de hoy está en curso y el bloqueo empezó hoy: termina hoy a la hora actual redondeada hacia arriba a 15 min
+  (un día completo pasa a `00:00`–esa hora).
+- La parte de hoy está en curso o aún no empieza, y el bloqueo empezó otro día: termina ayer.
+- Las horas de hoy ya pasaron: termina hoy.
 
 POST y PUT devuelven además las citas pendientes que quedaron dentro del bloqueo, para avisar y reprogramar. Una cita es pendiente si está `programada` y aún no termina, según fecha y hora en `America/Guayaquil` (la que está en curso todavía cuenta):
 ```json
 { "data": { ...ScheduleBlock }, "citas_afectadas": [ ...CitaAfectada ] }
 ```
-**CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora": "10:00" }`, porque no tiene acceso a Citas ni a Pacientes.
+**CitaAfectada** depende del rol: médico → `Appointment` con `patient`, pero sin `registrado_por` ni `consultation_id`; admin → solo `{ "id": 10, "fecha": "2026-11-20", "hora_inicio": "10:00", "hora_fin": "10:30" }`, porque no tiene acceso a Citas ni a Pacientes.
 
 ---
 
@@ -314,8 +375,14 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 
 Avisos persistentes de cambios de horario que dejan citas por reprogramar. Se crean solo si hay citas afectadas:
 - `turno_editado` (`PUT /schedule/hours/{id}`) y `turno_eliminado` (`DELETE /schedule/hours/{id}`).
-- `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`).
+- `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`), solo para **cierres**.
 - Crear un turno o eliminar un bloqueo solo libera horas: no notifican.
+
+Ausencias del médico: **solo a la secretaria**, y solo dos eventos:
+- `ausencia_creada` (`POST /schedule/blocks` del médico), **siempre**, aunque no haya citas: fecha, horas, motivo y cuántas
+  citas quedaron por reprogramar (en `citas`). Editar una ausencia no notifica.
+- `ausencia_terminada` (`POST /schedule/blocks/{id}/end-now` de una ausencia), con `citas` vacío.
+- Ambas traen `datos.bloqueo_id` (no se expone en la respuesta; el frontend enlaza a Días no laborables).
 
 Destinatarios: los usuarios activos de los otros roles. El admin notifica al médico y a la secretaria, y el médico al admin y
 a la secretaria. Nunca se notifica a quien hizo el cambio ni a otros usuarios de su mismo rol. Cada destinatario tiene su
@@ -328,7 +395,7 @@ propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en
   "mensaje": "Cambió el turno del lunes de 09:00 a 13:00 al lunes de 11:00 a 13:00. 1 cita quedó por reprogramar.",
   "creado_por": { "id": 1, "nombre": "...", "rol": "admin" },
   "fecha": "2026-11-09",
-  "citas": [ { "id": 10, "fecha": "2026-11-09", "hora": "10:00", "paciente": "Ana Pérez" } ],
+  "citas": [ { "id": 10, "fecha": "2026-11-09", "hora": "10:00", "hora_fin": "10:30", "paciente": "Ana Pérez" } ],
   "leida": false, "leida_en": null, "created_at": "..."
 }
 ```

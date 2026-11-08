@@ -17,7 +17,17 @@ use Illuminate\Database\Eloquent\Collection;
 class AgendaService
 {
     /**
-     * Get the length of an appointment in minutes.
+     * Minutes between the selectable times of an appointment (start and end).
+     */
+    public const int PASO_MINUTOS = 15;
+
+    /**
+     * Shortest appointment allowed, in minutes.
+     */
+    public const int DURACION_MINIMA = 15;
+
+    /**
+     * Get the default length of an appointment in minutes, used when its type has no suggested duration.
      */
     public function appointmentDuration(): int
     {
@@ -25,16 +35,18 @@ class AgendaService
     }
 
     /**
-     * Explain why an appointment cannot be booked at the given date and time,
-     * or return null when the slot is bookable.
+     * Single source of truth for "is this range free?": explain why an appointment cannot
+     * take the given range, or return null when it can. It checks, in order: the past, the
+     * blocks, the shifts and the other active appointments (cancelled ones never count).
      *
-     * @return array{campo: 'fecha'|'hora', mensaje: string}|null
+     * @param  int  $start  Minutes since midnight.
+     * @param  int  $end  Minutes since midnight, after $start.
+     * @param  Appointment|null  $ignoring  Appointment being edited, so its own range is not taken.
+     * @return array{campo: 'fecha'|'hora_inicio', mensaje: string}|null
      */
-    public function unavailabilityReason(CarbonInterface $fecha, string $hora, ?Appointment $ignoring = null): ?array
+    public function rangeUnavailabilityReason(CarbonInterface $fecha, int $start, int $end, ?Appointment $ignoring = null): ?array
     {
         $fecha = CarbonImmutable::instance($fecha)->startOfDay();
-        $start = self::toMinutes($hora);
-        $end = $start + $this->appointmentDuration();
 
         if ($fecha->addMinutes($start)->isPast()) {
             return ['campo' => 'fecha', 'mensaje' => 'No se pueden agendar citas en fechas u horas pasadas.'];
@@ -55,10 +67,10 @@ class AgendaService
         $fitsInAShift = $shifts->contains(fn (BusinessHour $shift) => $this->shiftContains($shift, $start, $end));
 
         if (! $fitsInAShift) {
-            return ['campo' => 'hora', 'mensaje' => sprintf(
-                'La cita de las %s (%d minutos) queda fuera del horario de atención del %s %s: %s.',
+            return ['campo' => 'hora_inicio', 'mensaje' => sprintf(
+                'La cita de %s a %s queda fuera del horario de atención del %s %s: %s.',
                 self::formatMinutes($start),
-                $this->appointmentDuration(),
+                self::formatMinutes($end),
                 BusinessHour::DIAS[$fecha->dayOfWeekIso],
                 self::formatDate($fecha),
                 $shifts->map(fn (BusinessHour $shift) => self::formatTime($shift->hora_inicio).'–'.self::formatTime($shift->hora_fin))->join(' y '),
@@ -69,14 +81,39 @@ class AgendaService
             ->first(fn (Appointment $appointment) => $this->appointmentOverlaps($appointment, $start, $end));
 
         if ($conflict) {
-            return ['campo' => 'hora', 'mensaje' => sprintf(
-                'Ya existe una cita el %s a las %s.',
+            return ['campo' => 'hora_inicio', 'mensaje' => sprintf(
+                'Se cruza con otra cita del %s de %s a %s.',
                 self::formatDate($fecha),
-                self::formatTime($conflict->hora),
+                self::formatMinutes($conflict->startMinutes()),
+                self::formatMinutes($conflict->endMinutes()),
             )];
         }
 
         return null;
+    }
+
+    /**
+     * Validate the range of an appointment as sent by the user ("H:i" times): both on the
+     * PASO_MINUTOS grid, at least DURACION_MINIMA long and free in the agenda.
+     *
+     * @return array{campo: 'fecha'|'hora_inicio'|'hora_fin', mensaje: string}|null
+     */
+    public function appointmentRangeError(CarbonInterface $fecha, string $horaInicio, string $horaFin, ?Appointment $ignoring = null): ?array
+    {
+        $start = self::toMinutes($horaInicio);
+        $end = self::toMinutes($horaFin);
+
+        foreach (['hora_inicio' => $start, 'hora_fin' => $end] as $campo => $minutes) {
+            if ($minutes % self::PASO_MINUTOS !== 0) {
+                return ['campo' => $campo, 'mensaje' => 'Las horas van en pasos de 15 minutos (por ejemplo 09:00, 09:15, 09:30 o 09:45).'];
+            }
+        }
+
+        if ($end - $start < self::DURACION_MINIMA) {
+            return ['campo' => 'hora_fin', 'mensaje' => 'La cita debe durar al menos '.self::DURACION_MINIMA.' minutos.'];
+        }
+
+        return $this->rangeUnavailabilityReason($fecha, $start, $end, $ignoring);
     }
 
     /**
@@ -105,11 +142,13 @@ class AgendaService
     }
 
     /**
-     * Get the free appointment start times of a day, in "H:i" format.
+     * Get the free ranges of a day: the shifts minus the blocks, the active appointments
+     * (except $ignoring) and the time already past. Starts are rounded up to the next
+     * PASO_MINUTOS and ranges shorter than DURACION_MINIMA are dropped.
      *
-     * @return list<string>
+     * @return list<array{0: int, 1: int}> Pairs of minutes since midnight, ordered.
      */
-    public function availableSlots(CarbonInterface $fecha): array
+    public function freeIntervals(CarbonInterface $fecha, ?Appointment $ignoring = null): array
     {
         $fecha = CarbonImmutable::instance($fecha)->startOfDay();
 
@@ -117,24 +156,54 @@ class AgendaService
             return [];
         }
 
-        $duration = $this->appointmentDuration();
-        $blocks = $this->blocksOn($fecha);
-        $appointments = $this->activeAppointmentsOn($fecha);
-        $slots = [];
+        $taken = $this->activeAppointmentsOn($fecha, $ignoring)
+            ->map(fn (Appointment $appointment) => [$appointment->startMinutes(), $appointment->endMinutes()])
+            ->merge($this->blocksOn($fecha)->map(fn (ScheduleBlock $block) => [self::toMinutes($block->hora_inicio), self::toMinutes($block->hora_fin)]));
+
+        if ($fecha->isToday()) {
+            $now = now();
+            $taken->push([0, $now->hour * 60 + $now->minute + ($now->second > 0 ? 1 : 0)]);
+        }
+
+        $intervals = [];
 
         foreach (BusinessHour::forDate($fecha) as $shift) {
-            $shiftEnd = self::toMinutes($shift->hora_fin);
+            $free = [[self::toMinutes($shift->hora_inicio), self::toMinutes($shift->hora_fin)]];
 
-            for ($start = self::toMinutes($shift->hora_inicio); $start + $duration <= $shiftEnd; $start += $duration) {
-                $end = $start + $duration;
+            foreach ($taken as [$takenStart, $takenEnd]) {
+                $free = collect($free)->flatMap(fn (array $range) => $takenEnd <= $range[0] || $takenStart >= $range[1]
+                    ? [$range]
+                    : array_filter([[$range[0], $takenStart], [$takenEnd, $range[1]]], fn (array $part) => $part[0] < $part[1])
+                )->all();
+            }
 
-                $isTaken = $fecha->addMinutes($start)->isPast()
-                    || $blocks->contains(fn (ScheduleBlock $block) => $this->blockOverlaps($block, $start, $end))
-                    || $appointments->contains(fn (Appointment $appointment) => $this->appointmentOverlaps($appointment, $start, $end));
+            foreach ($free as [$freeStart, $freeEnd]) {
+                $freeStart = (int) (ceil($freeStart / self::PASO_MINUTOS) * self::PASO_MINUTOS);
 
-                if (! $isTaken) {
-                    $slots[] = self::formatMinutes($start);
+                if ($freeEnd - $freeStart >= self::DURACION_MINIMA) {
+                    $intervals[] = [$freeStart, $freeEnd];
                 }
+            }
+        }
+
+        usort($intervals, fn (array $a, array $b) => $a[0] <=> $b[0]);
+
+        return $intervals;
+    }
+
+    /**
+     * Get the free appointment start times of a day, in "H:i" format, every PASO_MINUTOS
+     * minutes, leaving at least DURACION_MINIMA free after each one.
+     *
+     * @return list<string>
+     */
+    public function availableSlots(CarbonInterface $fecha, ?Appointment $ignoring = null): array
+    {
+        $slots = [];
+
+        foreach ($this->freeIntervals($fecha, $ignoring) as [$freeStart, $freeEnd]) {
+            for ($start = $freeStart; $start + self::DURACION_MINIMA <= $freeEnd; $start += self::PASO_MINUTOS) {
+                $slots[] = self::formatMinutes($start);
             }
         }
 
@@ -148,18 +217,24 @@ class AgendaService
      */
     public function affectedAppointments(ScheduleBlock $block): Collection
     {
+        return $this->appointmentsInsideBlock($block);
+    }
+
+    /**
+     * Same as affectedAppointments() for a block that may not be saved yet (create or edit preview).
+     *
+     * @return Collection<int, Appointment>
+     */
+    public function appointmentsInsideBlock(ScheduleBlock $block): Collection
+    {
         return Appointment::with('patient')
             ->pending()
             ->whereDate('fecha', '>=', $block->fecha_inicio)
             ->whereDate('fecha', '<=', $block->fecha_fin)
             ->orderBy('fecha')
-            ->orderBy('hora')
+            ->orderBy('hora_inicio')
             ->get()
-            ->filter(fn (Appointment $appointment) => $this->blockOverlaps(
-                $block,
-                self::toMinutes($appointment->hora),
-                self::toMinutes($appointment->hora) + $this->appointmentDuration(),
-            ))
+            ->filter(fn (Appointment $appointment) => $this->blockOverlaps($block, $appointment->startMinutes(), $appointment->endMinutes()))
             ->values();
     }
 
@@ -184,11 +259,11 @@ class AgendaService
             ->pending()
             ->whereRaw('EXTRACT(ISODOW FROM fecha) = ?', [$shift->dia_semana])
             ->orderBy('fecha')
-            ->orderBy('hora')
+            ->orderBy('hora_inicio')
             ->get()
             ->filter(function (Appointment $appointment) use ($shift, $remainingShifts): bool {
-                $start = self::toMinutes($appointment->hora);
-                $end = $start + $this->appointmentDuration();
+                $start = $appointment->startMinutes();
+                $end = $appointment->endMinutes();
 
                 return $this->shiftContains($shift, $start, $end)
                     && ! $remainingShifts->contains(fn (BusinessHour $remaining) => $this->shiftContains($remaining, $start, $end));
@@ -205,7 +280,7 @@ class AgendaService
      */
     public function appointmentsToReschedule(): Collection
     {
-        $appointments = Appointment::with('patient')->pending()->orderBy('fecha')->orderBy('hora')->get();
+        $appointments = Appointment::with('patient')->pending()->orderBy('fecha')->orderBy('hora_inicio')->get();
 
         if ($appointments->isEmpty()) {
             return $appointments;
@@ -215,15 +290,15 @@ class AgendaService
         $blocks = ScheduleBlock::overlappingDates($appointments->first()->fecha, $appointments->last()->fecha)->get();
 
         return $appointments->filter(function (Appointment $appointment) use ($shifts, $blocks): bool {
-            $start = self::toMinutes($appointment->hora);
-            $end = $start + $this->appointmentDuration();
+            $start = $appointment->startMinutes();
+            $end = $appointment->endMinutes();
 
             $block = $blocks->first(fn (ScheduleBlock $block) => $block->fecha_inicio->lte($appointment->fecha)
                 && $block->fecha_fin->gte($appointment->fecha)
                 && $this->blockOverlaps($block, $start, $end));
 
             if ($block) {
-                $appointment->motivo_reprogramar = "Día no laborable: {$block->motivo}";
+                $appointment->motivo_reprogramar = ($block->isAbsence() ? 'Ausencia del doctor: ' : 'Día no laborable: ').$block->motivo;
 
                 return true;
             }
@@ -275,19 +350,20 @@ class AgendaService
 
     private function appointmentOverlaps(Appointment $appointment, int $start, int $end): bool
     {
-        $appointmentStart = self::toMinutes($appointment->hora);
-
-        return $start < $appointmentStart + $this->appointmentDuration() && $appointmentStart < $end;
+        return $start < $appointment->endMinutes() && $appointment->startMinutes() < $end;
     }
 
     private function blockMessage(CarbonImmutable $fecha, ScheduleBlock $block): string
     {
+        $quien = $block->isAbsence() ? 'El doctor no atiende' : 'El consultorio no atiende';
+
         if ($block->isFullDay()) {
-            return 'El consultorio no atiende el '.self::formatDate($fecha).": {$block->motivo}";
+            return "{$quien} el ".self::formatDate($fecha).": {$block->motivo}";
         }
 
         return sprintf(
-            'El consultorio no atiende el %s de %s a %s: %s',
+            '%s el %s de %s a %s: %s',
+            $quien,
             self::formatDate($fecha),
             self::formatTime($block->hora_inicio),
             self::formatTime($block->hora_fin),
@@ -328,7 +404,10 @@ class AgendaService
         return $fecha->format('d/m/Y');
     }
 
-    private static function formatMinutes(int $minutes): string
+    /**
+     * Format minutes since midnight as "H:i".
+     */
+    public static function formatMinutes(int $minutes): string
     {
         return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
