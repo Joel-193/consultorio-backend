@@ -38,12 +38,12 @@ describe('unavailabilityReason', function () {
         expect(reasonFor('2026-11-08', '10:00'))->toBe(['campo' => 'fecha', 'mensaje' => 'El consultorio no atiende los domingos.']);
     });
 
-    it('rejects times outside the shifts or appointments that would end after closing', function (string $hora) {
+    it('rejects times outside the shifts or appointments that would end after closing', function (string $hora, string $fin) {
         expect(reasonFor('2026-11-03', $hora))->toBe([
             'campo' => 'hora',
-            'mensaje' => "La cita de las {$hora} (30 minutos) queda fuera del horario de atención del martes 03/11/2026: 09:00–13:00 y 15:00–19:00.",
+            'mensaje' => "La cita de {$hora} a {$fin} queda fuera del horario de atención del martes 03/11/2026: 09:00–13:00 y 15:00–19:00.",
         ]);
-    })->with(['08:30', '12:45', '13:00', '14:00', '18:45', '19:00']);
+    })->with([['08:30', '09:00'], ['12:45', '13:15'], ['13:00', '13:30'], ['14:00', '14:30'], ['18:45', '19:15'], ['19:00', '19:30']]);
 
     it('rejects a fully blocked day with its reason', function () {
         ScheduleBlock::factory()->create(['fecha_inicio' => '2026-12-25', 'fecha_fin' => '2026-12-25', 'motivo' => 'Navidad']);
@@ -68,7 +68,7 @@ describe('unavailabilityReason', function () {
     it('rejects an appointment overlapping another scheduled one', function (string $hora) {
         Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '10:00']);
 
-        expect(reasonFor('2026-11-03', $hora))->toBe(['campo' => 'hora', 'mensaje' => 'Ya existe una cita el 03/11/2026 a las 10:00.']);
+        expect(reasonFor('2026-11-03', $hora))->toBe(['campo' => 'hora', 'mensaje' => 'Se cruza con otra cita del 03/11/2026 de 10:00 a 10:30.']);
     })->with(['10:00', '09:45', '10:15']);
 
     it('ignores cancelled appointments and the appointment being rescheduled', function () {
@@ -80,21 +80,77 @@ describe('unavailabilityReason', function () {
     });
 });
 
-describe('availableSlots', function () {
-    it('lists every 30 minute slot of both shifts', function () {
-        expect($this->agenda->availableSlots(CarbonImmutable::parse('2026-11-03')))->toBe([
-            '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
-            '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+describe('rangeUnavailabilityReason', function () {
+    it('accepts any range that fits in a shift, down to the minimum duration', function (int $start, int $end) {
+        expect($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), $start, $end))->toBeNull();
+    })->with([
+        'whole morning' => [9 * 60, 13 * 60],
+        '15 minutes' => [12 * 60 + 45, 13 * 60],
+        '1 h 15 min' => [15 * 60, 16 * 60 + 15],
+    ]);
+
+    it('rejects an appointment that goes past the end of its shift', function () {
+        expect($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), 12 * 60, 13 * 60 + 15))->toBe([
+            'campo' => 'hora',
+            'mensaje' => 'La cita de 12:00 a 13:15 queda fuera del horario de atención del martes 03/11/2026: 09:00–13:00 y 15:00–19:00.',
         ]);
     });
 
-    it('excludes taken slots, partially blocked hours and past times', function () {
+    it('rejects a range that crosses a partial block', function () {
+        ScheduleBlock::factory()->parcial('11:00', '12:00')->create(['fecha_inicio' => '2026-11-03', 'fecha_fin' => '2026-11-03', 'motivo' => 'Reunión']);
+
+        expect($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), 10 * 60, 11 * 60 + 15)['mensaje'])
+            ->toBe('El consultorio no atiende el 03/11/2026 de 11:00 a 12:00: Reunión')
+            ->and($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), 10 * 60, 11 * 60))->toBeNull();
+    });
+
+    it('rejects a long appointment that runs into another one', function () {
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '11:00']);
+
+        expect($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), 10 * 60, 11 * 60 + 15)['mensaje'])
+            ->toBe('Se cruza con otra cita del 03/11/2026 de 11:00 a 11:30.')
+            ->and($this->agenda->rangeUnavailabilityReason(CarbonImmutable::parse('2026-11-03'), 10 * 60, 11 * 60))->toBeNull();
+    });
+});
+
+describe('freeIntervals', function () {
+    it('returns the shifts minus appointments, partial blocks and the past', function () {
+        $this->travelTo('2026-11-03 10:10');
+        Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '11:00']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2026-11-03', 'hora' => '12:00']);
+        ScheduleBlock::factory()->parcial('15:00', '17:00')->create(['fecha_inicio' => '2026-11-03', 'fecha_fin' => '2026-11-03']);
+
+        expect($this->agenda->freeIntervals(CarbonImmutable::parse('2026-11-03')))->toBe([
+            [10 * 60 + 15, 11 * 60],
+            [11 * 60 + 30, 13 * 60],
+            [17 * 60, 19 * 60],
+        ]);
+    });
+
+    it('counts the ignored appointment as free', function () {
+        $appointment = Appointment::factory()->create(['fecha' => '2026-11-07', 'hora' => '10:00']);
+
+        expect($this->agenda->freeIntervals(CarbonImmutable::parse('2026-11-07')))->toBe([[9 * 60, 10 * 60], [10 * 60 + 30, 13 * 60]])
+            ->and($this->agenda->freeIntervals(CarbonImmutable::parse('2026-11-07'), $appointment))->toBe([[9 * 60, 13 * 60]]);
+    });
+});
+
+describe('availableSlots', function () {
+    it('lists every 15 minute start that leaves at least 15 free minutes', function () {
+        expect($this->agenda->availableSlots(CarbonImmutable::parse('2026-11-07')))->toBe([
+            '09:00', '09:15', '09:30', '09:45', '10:00', '10:15', '10:30', '10:45',
+            '11:00', '11:15', '11:30', '11:45', '12:00', '12:15', '12:30', '12:45',
+        ]);
+    });
+
+    it('excludes taken ranges, partially blocked hours and past times', function () {
         $this->travelTo('2026-11-03 10:10');
         Appointment::factory()->create(['fecha' => '2026-11-03', 'hora' => '11:00']);
         ScheduleBlock::factory()->parcial('15:00', '17:00')->create(['fecha_inicio' => '2026-11-03', 'fecha_fin' => '2026-11-03']);
 
         expect($this->agenda->availableSlots(CarbonImmutable::parse('2026-11-03')))->toBe([
-            '10:30', '11:30', '12:00', '12:30', '17:00', '17:30', '18:00', '18:30',
+            '10:15', '10:30', '10:45', '11:30', '11:45', '12:00', '12:15', '12:30', '12:45',
+            '17:00', '17:15', '17:30', '17:45', '18:00', '18:15', '18:30', '18:45',
         ]);
     });
 
@@ -103,12 +159,6 @@ describe('availableSlots', function () {
 
         expect($this->agenda->availableSlots(CarbonImmutable::parse($fecha)))->toBe([]);
     })->with(['sunday' => '2026-11-08', 'holiday' => '2026-12-25', 'past' => '2026-10-30']);
-
-    it('uses the configured appointment duration', function () {
-        config(['consultorio.duracion_cita' => 60]);
-
-        expect($this->agenda->availableSlots(CarbonImmutable::parse('2026-11-07')))->toBe(['09:00', '10:00', '11:00', '12:00']);
-    });
 });
 
 describe('affectedAppointments', function () {

@@ -263,11 +263,26 @@ cita sigue `programada` y sale de la lista sola al reprogramarla, cancelarla o s
 
 ## Horario de atención y días no laborables
 
-### Horarios libres — `GET /schedule/available-slots?date=YYYY-MM-DD`
+### Horarios libres — `GET /schedule/available-slots?date=YYYY-MM-DD[&ignore_appointment_id=ID]`
 ```json
-{ "data": { "fecha": "2026-11-05", "duracion_cita": 30, "horarios": ["09:00", "09:30", "10:30"], "mensaje": null } }
+{ "data": {
+  "fecha": "2026-11-05", "duracion_cita": 30, "paso_minutos": 15, "duracion_minima": 15,
+  "horarios": ["09:00", "09:15", "09:30", "10:30"],
+  "intervalos": [{ "inicio": "09:00", "fin": "09:45" }, { "inicio": "10:30", "fin": "13:00" }],
+  "mensaje": null
+} }
 ```
-Si ese día no se atiende, `horarios` llega vacío y `mensaje` explica por qué (p. ej. "El consultorio no atiende los domingos." o el motivo del bloqueo).
+- Un único servicio (`AgendaService::rangeUnavailabilityReason` / `freeIntervals`) decide si un rango está libre: turnos, bloqueos
+  y citas activas (programadas y atendidas; las canceladas no ocupan). Se usa para este endpoint, para validar citas y para
+  calcular las citas afectadas de un bloqueo.
+- `intervalos`: rangos libres del día (inicio redondeado al siguiente múltiplo de `paso_minutos`; se omiten los menores a
+  `duracion_minima`). Un inicio válido es cualquier múltiplo de 15 min con al menos 15 min libres antes del fin de su intervalo;
+  el fin máximo es el `fin` de ese intervalo (fin de turno, siguiente cita o siguiente bloqueo).
+- `horarios`: los inicios válidos ya calculados, cada 15 min.
+- `duracion_cita`: duración por defecto (min) cuando el tipo de consulta no sugiere una.
+- `ignore_appointment_id`: al editar una cita, su propio rango cuenta como libre.
+
+Si ese día no se atiende, `horarios` e `intervalos` llegan vacíos y `mensaje` explica por qué (p. ej. "El consultorio no atiende los domingos." o el motivo del bloqueo).
 
 ### Turnos — `/schedule/hours`
 **BusinessHour**: `{ "id": 1, "dia_semana": 1, "dia": "lunes", "hora_inicio": "09:00", "hora_fin": "13:00" }`

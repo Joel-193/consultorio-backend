@@ -163,8 +163,8 @@ describe('store', function () {
         'holiday' => [['fecha' => '2026-12-25', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende el 25/12/2026: Navidad'],
         'past' => [['fecha' => '2026-10-30', 'hora' => '10:00'], 'fecha', 'No se pueden agendar citas en fechas u horas pasadas.'],
         'sunday' => [['fecha' => '2026-11-08', 'hora' => '10:00'], 'fecha', 'El consultorio no atiende los domingos.'],
-        'outside hours' => [['fecha' => '2026-11-07', 'hora' => '15:00'], 'hora', 'La cita de las 15:00 (30 minutos) queda fuera del horario de atención del sábado 07/11/2026: 09:00–13:00.'],
-        'taken' => [['fecha' => '2026-11-03', 'hora' => '10:00'], 'hora', 'Ya existe una cita el 03/11/2026 a las 10:00.'],
+        'outside hours' => [['fecha' => '2026-11-07', 'hora' => '15:00'], 'hora', 'La cita de 15:00 a 15:30 queda fuera del horario de atención del sábado 07/11/2026: 09:00–13:00.'],
+        'taken' => [['fecha' => '2026-11-03', 'hora' => '10:00'], 'hora', 'Se cruza con otra cita del 03/11/2026 de 10:00 a 10:30.'],
     ]);
 
     it('returns 422 when required fields are missing or the patient was deleted', function () {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use App\Services\AgendaService;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -66,6 +67,22 @@ class Appointment extends Model
     public function consultation(): HasOne
     {
         return $this->hasOne(Consultation::class);
+    }
+
+    /**
+     * Get the start time in minutes since midnight.
+     */
+    public function startMinutes(): int
+    {
+        return AgendaService::toMinutes($this->hora);
+    }
+
+    /**
+     * Get the end time in minutes since midnight.
+     */
+    public function endMinutes(): int
+    {
+        return $this->startMinutes() + config('consultorio.duracion_cita');
     }
 
     /**
