@@ -109,6 +109,17 @@ class StorePrenatalControlRequest extends FormRequest
     }
 
     /**
+     * Whether at least one measurement or observation was sent (an empty control is useless).
+     *
+     * @param  array<string, mixed>  $control
+     */
+    public static function hasAnyMeasurement(array $control): bool
+    {
+        return collect(array_keys(self::measurementRules()))
+            ->contains(fn (string $field) => isset($control[$field]) && $control[$field] !== '');
+    }
+
+    /**
      * The diastolic pressure must be lower than the systolic one.
      */
     public static function validatePressure(Validator $validator, mixed $systolic, mixed $diastolic, string $prefix = ''): void

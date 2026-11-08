@@ -16,6 +16,11 @@ use Illuminate\Validation\Validator;
 class StoreConsultationRequest extends FormRequest
 {
     /**
+     * Ongoing pregnancy found while validating `control_prenatal`.
+     */
+    private ?Pregnancy $ongoingPregnancy = null;
+
+    /**
      * Message shown when the appointment already has a consultation.
      */
     public const APPOINTMENT_TAKEN_MESSAGE = 'Esta cita ya tiene una consulta registrada.';
@@ -103,7 +108,13 @@ class StoreConsultationRequest extends FormRequest
                 }
             },
             function (Validator $validator): void {
-                if (! $this->filled('control_prenatal') || $validator->errors()->hasAny(['patient_id', 'appointment_id', 'fecha', 'control_prenatal'])) {
+                if (! $this->has('control_prenatal') || $this->input('control_prenatal') === null || $validator->errors()->hasAny(['patient_id', 'appointment_id', 'fecha', 'control_prenatal'])) {
+                    return;
+                }
+
+                if (! StorePrenatalControlRequest::hasAnyMeasurement((array) $this->input('control_prenatal'))) {
+                    $validator->errors()->add('control_prenatal', 'Ingrese al menos un dato del control prenatal.');
+
                     return;
                 }
 
@@ -131,7 +142,8 @@ class StoreConsultationRequest extends FormRequest
      */
     public function ongoingPregnancy(): ?Pregnancy
     {
-        return Pregnancy::query()
+        // Memoized: the controller records the control in the pregnancy that was validated.
+        return $this->ongoingPregnancy ??= Pregnancy::query()
             ->where('patient_id', $this->integer('patient_id'))
             ->where('estado', PregnancyStatus::EnCurso)
             ->first();

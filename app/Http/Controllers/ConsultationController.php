@@ -70,7 +70,7 @@ class ConsultationController extends Controller
                 ]);
 
                 // Validated in the request: the patient has an ongoing pregnancy and the date falls within it.
-                if (! empty($data['control_prenatal'])) {
+                if (isset($data['control_prenatal'])) {
                     $request->ongoingPregnancy()->prenatalControls()->create([
                         ...$data['control_prenatal'],
                         'consultation_id' => $consultation->id,

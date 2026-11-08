@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Enums\PregnancyStatus;
 use App\Models\Appointment;
 use App\Models\AuditLog;
@@ -447,6 +448,32 @@ describe('prenatal control', function () {
 
         expect(Consultation::count())->toBe(0)->and(PrenatalControl::count())->toBe(0);
     });
+
+    it('keeps the appointment scheduled when the control is rejected', function () {
+        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-08', 'hora_inicio' => '09:00']);
+        $this->pregnancy->update(['estado' => PregnancyStatus::Finalizado]);
+
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'appointment_id' => $appointment->id,
+            'control_prenatal' => ['peso' => 60],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal']);
+
+        expect($appointment->fresh()->estado)->toBe(AppointmentStatus::Programada)
+            ->and(Consultation::count())->toBe(0);
+    });
+
+    it('rejects an empty control', function (array $control) {
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => $control,
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal' => 'Ingrese al menos un dato del control prenatal.']);
+
+        expect(Consultation::count())->toBe(0);
+    })->with([
+        'empty object' => [[]],
+        'all null' => [['peso' => null, 'fcf' => null, 'edema' => null]],
+    ]);
 
     it('keeps working without control_prenatal', function () {
         $this->postJson('/api/consultations', validConsultationPayload(['patient_id' => $this->patient->id]))
