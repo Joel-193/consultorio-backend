@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PregnancyRisk;
 use App\Enums\PregnancyStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\PregnancyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,11 @@ class Pregnancy extends Model
     public const int DIAS_GESTACION = 280;
 
     /**
+     * Longest plausible pregnancy, in completed weeks, for an ongoing pregnancy or a prenatal control.
+     */
+    public const int MAX_SEMANAS_GESTACION = 45;
+
+    /**
      * Calculate the due date (FPP) whenever the last menstrual period (FUM) changes.
      */
     protected static function booted(): void
@@ -43,6 +49,24 @@ class Pregnancy extends Model
                 $pregnancy->fpp = $pregnancy->fum->copy()->addDays(self::DIAS_GESTACION);
             }
         });
+    }
+
+    /**
+     * Completed weeks of gestation on the given date (today by default).
+     */
+    public function weeksOn(?CarbonInterface $date = null): int
+    {
+        return intdiv((int) $this->fum->diffInDays($date ?? today()), 7);
+    }
+
+    /**
+     * Recalculate the gestational age of every prenatal control after the FUM changes.
+     */
+    public function recalculateControlWeeks(): void
+    {
+        $this->prenatalControls()->get()->each(
+            fn (PrenatalControl $control) => $control->forceFill(['semanas_gestacion' => $this->weeksOn($control->fecha)])->saveQuietly(),
+        );
     }
 
     /**
@@ -61,11 +85,13 @@ class Pregnancy extends Model
     }
 
     /**
+     * Get the patient, even if it was soft deleted, so the clinical record keeps showing whose it is.
+     *
      * @return BelongsTo<Patient, $this>
      */
     public function patient(): BelongsTo
     {
-        return $this->belongsTo(Patient::class);
+        return $this->belongsTo(Patient::class)->withTrashed();
     }
 
     /**

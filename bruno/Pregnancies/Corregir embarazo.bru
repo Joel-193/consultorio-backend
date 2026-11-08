@@ -1,0 +1,29 @@
+meta {
+  name: Corregir embarazo
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/pregnancies/{{pregnancyId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "riesgo": "alto",
+    "observaciones": "Hipertensión gestacional"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Campos opcionales: `fum`, `estado`, `riesgo`, `observaciones`. Con otra `fum` se recalculan la FPP y las semanas de
+  todos los controles (422 si la FUM queda después de algún control). Reabrir (`en_curso`) con otro embarazo en curso → 422.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Listar controles
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 en orden cronológico", function () {
+    expect(res.getStatus()).to.equal(200);
+    const fechas = res.getBody().data.map((control) => control.fecha);
+    expect(fechas).to.deep.equal([...fechas].sort());
+  });
+}

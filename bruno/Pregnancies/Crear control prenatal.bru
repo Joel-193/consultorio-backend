@@ -1,0 +1,42 @@
+meta {
+  name: Crear control prenatal
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "peso": 68.5,
+    "presion_sistolica": 110,
+    "presion_diastolica": 70,
+    "altura_uterina": 12,
+    "fcf": 145,
+    "movimientos_fetales": true,
+    "edema": false
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("prenatalControlId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y calcula las semanas", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.semanas_gestacion).to.be.a("number");
+  });
+}
+
+docs {
+  `fecha` opcional (hoy por defecto; no futura, desde la FUM y hasta la semana 45). Para vincular la consulta del día
+  agregue `"consultation_id": "{{consultationId}}"` (misma paciente, sin otro control; la fecha se toma de la consulta).
+  Todas las mediciones son opcionales; la presión se envía completa y la diastólica debe ser menor que la sistólica.
+}

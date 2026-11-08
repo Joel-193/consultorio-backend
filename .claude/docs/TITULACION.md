@@ -41,7 +41,7 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
 - **RF19–21 Pagos:** registrar pago, historial por paciente, valor y estado de pago.
 - **RF22–25 Reportes:** pacientes, citas por período, pagos, resumen de actividad.
 - **RF26 Horario de atención:** registrar, modificar y eliminar los turnos de atención por día de la semana
-  (máximo dos por día, sin cruces); las citas fuera del horario se rechazan y se consultan los horarios libres de un día.
+  (máximo ocho por día, sin cruces); las citas fuera del horario se rechazan y se consultan los horarios libres de un día.
   Al modificar o eliminar un turno se informan las citas programadas que quedan fuera del horario para reprogramarlas.
 - **RF27 Días no laborables:** registrar bloqueos de agenda por rango de fechas, de día completo o por horas,
   con motivo; las citas en días bloqueados se rechazan con el motivo, y al crear un bloqueo se informan las
@@ -106,7 +106,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínicos, restauración de pacientes, verificación de cédula, `consultation_id` en citas y citas afectadas por cambios de horario y bloqueos).
+Revisado el 2026-11-08 (actualizado con tipos de consulta, citas con hora de inicio y fin, bloqueos por rol, embarazos y controles prenatales, 404 en español y purga de notificaciones).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -117,16 +117,17 @@ Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínic
 - [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
 - [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (ilike por palabra en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
 - [x] Citas / agenda (RF14–RF18): crear, reprogramar, filtrar y cambiar estado (programada → atendida | no_asistio | cancelada); `GET /appointments/agenda`. Rechazo con mensaje en español de fechas pasadas, días sin atención, días u horas bloqueados, horas fuera de turno y horarios ocupados; índice único parcial evita dobles reservas simultáneas. Secretaria agenda; médico lee y marca estado; admin sin acceso
-- [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
+- [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots` (con intervalos libres). Hasta 8 turnos por día. Bloqueos de dos tipos: `cierre_consultorio` (admin) y `ausencia_medico` (médico, máx. 1 mes), con estado calculado, «terminar ahora» y vista previa de citas afectadas. Catálogo `consultation-types` (admin) y citas con `hora_inicio`/`hora_fin`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
 - [x] Notificaciones de cambios de horario (complemento de RF26–RF27): tablas `notifications` + `notification_recipients` (leído por usuario). Editar o eliminar un turno, o crear o editar un bloqueo, con citas afectadas notifica a los usuarios activos de los otros roles (nunca al autor; la secretaria no genera). `GET /notifications`, `unread-count`, `PATCH {id}/read`, `POST read-all`. «Por reprogramar» es calculado, no un estado: `GET /appointments/to-reschedule`
 - [x] Consultas (RF10–RF13): `apiResource consultations` sin `destroy` + `GET /patients/{id}/consultations`. Solo médico; edita solo el autor y cada corrección queda en `audit_logs` (misma transacción). Vincular una cita programada la marca atendida; CIE-10 opcional con o sin decimal
-- [ ] Embarazos y controles prenatales
+- [x] Embarazos y controles prenatales: `apiResource pregnancies` + `pregnancies.controls` sin `destroy`. Solo médico; FPP y semanas calculadas (se recalculan al corregir la FUM); un solo embarazo `en_curso` por paciente (índice único parcial); control opcionalmente vinculado a una consulta de la misma paciente; rangos de signos vitales validados; correcciones en `audit_logs`
+- [x] 404 de la API en español y purga diaria de notificaciones con más de 90 días (LOPDP)
 - [ ] Pagos + recibo PDF + cierre de caja
 - [ ] Reportes + dashboard
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 325 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, consultas, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule y Consultations. Falta: embarazos, pagos, reportes
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 451 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations y Pregnancies. Falta: pagos, reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 
@@ -134,13 +135,14 @@ Revisado el 2026-11-06 (actualizado con consultas, auditoría de cambios clínic
 - RF27: agregar que la secretaria y el médico pueden consultar las citas afectadas de un bloqueo ya guardado, y que el admin solo ve fecha y hora de esas citas (LOPDP).
 - RF26: agregar a la especificación que modificar o eliminar un turno informa las citas programadas que quedan fuera del horario (mismo criterio que RF27). Reflejarlo en su prueba de aceptación.
 
+- RF26: el límite es de ocho turnos por día, no dos (corregido aquí el 2026-11-08; falta en el documento).
 - RF26–RF27: mencionar las notificaciones a los otros roles y la lista «Por reprogramar» de la secretaria (sin nuevo estado de cita).
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.
 2. ~~Revisar el backend existente y ajustar las migraciones al modelo de arriba.~~
 3. ~~Auth con Sanctum + roles + policies (base de todo lo demás).~~
-4. ~~Pacientes + historia → citas~~ → consultas y controles prenatales.
+4. ~~Pacientes + historia → citas → consultas y controles prenatales.~~
 5. Pagos + recibo PDF → reportes y dashboard.
 6. Frontend React por módulo, en paralelo a cada módulo del backend.
 7. Feature tests por RF, despliegue y pruebas con el consultorio.

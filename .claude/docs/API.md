@@ -51,8 +51,8 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `estado` (cita) | `programada`, `atendida`, `cancelada`, `no_asistio` |
 | `estado_civil` (paciente) | `soltera`, `casada`, `union_libre`, `divorciada`, `viuda` |
 | `estado` (pago) | `pagado`, `pendiente`, `anulado` *(módulo pendiente)* |
-| `estado` (embarazo) | `en_curso`, `finalizado` *(módulo pendiente)* |
-| `riesgo` (embarazo) | `bajo`, `alto` *(módulo pendiente)* |
+| `estado` (embarazo) | `en_curso`, `finalizado` |
+| `riesgo` (embarazo) | `bajo`, `alto` |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
 | `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado`, `ausencia_creada`, `ausencia_terminada` |
 | `tipo` (bloqueo) | `cierre_consultorio`, `ausencia_medico` |
@@ -66,6 +66,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Pacientes (datos básicos) | — | ver | CRUD |
 | Historia clínica | — | ver y editar | — (403) |
 | Consultas | — | ver y crear; editar solo las propias | — (403) |
+| Embarazos y controles prenatales | — | ver, crear y editar | — (403) |
 | Citas: listar, ver, agenda | — | ver | ver |
 | Citas: crear, reprogramar | — | — | sí |
 | Citas: cambiar estado | — | sí | sí |
@@ -458,7 +459,67 @@ Con `appointment_id` (422 en `errors.appointment_id` o `errors.fecha` si no se c
 
 ---
 
+## Embarazos y controles prenatales (solo médico)
+
+**Pregnancy**:
+```json
+{
+  "id": 3, "fum": "2026-05-01", "fpp": "2027-02-05", "semanas_actuales": 27,
+  "estado": "en_curso", "riesgo": "bajo", "observaciones": null,
+  "patient": { "id": 1, "nombre_completo": "María Pérez López", "numero_historia": "HC-000001", "deleted_at": null },
+  "controles_count": 2,
+  "controles": [ ...PrenatalControl ],
+  "created_at": "...", "updated_at": "..."
+}
+```
+- `fpp` = FUM + 280 días (Naegele), calculada en el servidor.
+- `semanas_actuales`: semanas cumplidas a hoy; `null` si está `finalizado`.
+- `controles` solo viene en `GET /pregnancies/{id}` y en la respuesta del `PUT` (orden cronológico).
+
+**PrenatalControl**:
+```json
+{
+  "id": 9, "pregnancy_id": 3, "consultation_id": null, "fecha": "2026-11-06", "semanas_gestacion": 27,
+  "peso": 68.25, "presion_sistolica": 110, "presion_diastolica": 70, "altura_uterina": 26.5, "fcf": 140,
+  "movimientos_fetales": true, "edema": false, "observaciones": null,
+  "created_at": "...", "updated_at": "..."
+}
+```
+`semanas_gestacion` se calcula con la FUM y la fecha del control. `peso` y `altura_uterina` son números (no strings).
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/pregnancies?patient_id=&estado=&riesgo=&per_page=` | Paginado. Primero los `en_curso`, luego FUM más reciente. Sin `controles`, con `controles_count` |
+| POST | `/pregnancies` | → 201. Campos abajo |
+| GET | `/pregnancies/{id}` | Detalle con `controles`. También para pacientes eliminados |
+| PUT | `/pregnancies/{id}` | Corrección; queda en la auditoría |
+| GET | `/pregnancies/{id}/controls` | Controles en orden cronológico (sin paginar) |
+| POST | `/pregnancies/{id}/controls` | → 201. Campos abajo |
+| GET | `/pregnancies/{id}/controls/{controlId}` | Detalle. Control de otro embarazo → 404 |
+| PUT | `/pregnancies/{id}/controls/{controlId}` | Corrección; queda en la auditoría |
+
+No hay DELETE: se corrigen con PUT (cada cambio queda en `audit_logs` con los valores anteriores y nuevos).
+
+Embarazo (`POST`; en `PUT` todo es opcional y no se cambia `patient_id`):
+- `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, no futura), `estado` (por defecto `en_curso`),
+  `riesgo` (por defecto `bajo`), `observaciones`.
+- Una paciente solo puede tener **un embarazo `en_curso`** → 422 en `errors.patient_id` (`POST`) o `errors.estado` (`PUT`, al reabrir):
+  "La paciente ya tiene un embarazo en curso.". Se pueden registrar embarazos anteriores como `finalizado`.
+- Un embarazo `en_curso` no puede tener más de 45 semanas → 422 en `errors.fum`.
+- `PUT` con otra `fum`: se recalculan `fpp` y las `semanas_gestacion` de todos sus controles. 422 si la nueva FUM es
+  posterior a algún control.
+
+Control (`POST`; en `PUT` todo es opcional):
+- `fecha` (`YYYY-MM-DD`, no futura; por defecto la de la consulta o hoy), entre la FUM y la semana 45 → 422 en `errors.fecha`.
+- `consultation_id` (opcional, solo en `POST`): consulta de la misma paciente, sin otro control; `fecha` se toma de ella
+  y si se envía distinta → 422. La fecha de un control vinculado no se cambia en `PUT`.
+- Mediciones, todas opcionales: `peso` (kg, 20–300), `presion_sistolica` (50–250) y `presion_diastolica` (30–150, menor que la
+  sistólica; se envían juntas), `altura_uterina` (cm, 0–50), `fcf` (lpm, 60–220), `movimientos_fetales` y `edema` (booleanos),
+  `observaciones`.
+
+---
+
 ## Pendientes (aún no existen en el backend)
 
-Embarazos y controles prenatales, servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
+Servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
 Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.

@@ -216,6 +216,15 @@ return [
         'cie10' => 'CIE-10',
         'tratamiento' => 'tratamiento',
         'indicaciones' => 'indicaciones',
+        'riesgo' => 'riesgo',
+        'observaciones' => 'observaciones',
+        'peso' => 'peso',
+        'presion_sistolica' => 'presión sistólica',
+        'presion_diastolica' => 'presión diastólica',
+        'altura_uterina' => 'altura uterina',
+        'fcf' => 'FCF',
+        'movimientos_fetales' => 'movimientos fetales',
+        'edema' => 'edema',
     ],
 
 ];

@@ -25,7 +25,7 @@ class PrenatalControl extends Model
     {
         static::saving(function (PrenatalControl $control): void {
             if ($control->isDirty(['fecha', 'pregnancy_id'])) {
-                $control->semanas_gestacion = intdiv((int) $control->pregnancy->fum->diffInDays($control->fecha), 7);
+                $control->semanas_gestacion = $control->pregnancy->weeksOn($control->fecha);
             }
         });
     }

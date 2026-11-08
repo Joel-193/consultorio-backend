@@ -1,0 +1,28 @@
+meta {
+  name: Corregir control prenatal
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls/{{prenatalControlId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "peso": 69,
+    "observaciones": "Peso corregido"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Control de otro embarazo → 404. La fecha de un control vinculado a una consulta no se cambia.
+}

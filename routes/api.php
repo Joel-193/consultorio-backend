@@ -9,6 +9,8 @@ use App\Http\Controllers\ConsultationTypeController;
 use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PregnancyController;
+use App\Http\Controllers\PrenatalControlController;
 use App\Http\Controllers\ScheduleBlockController;
 use App\Http\Controllers\ScheduleSettingsController;
 use App\Http\Controllers\UserController;
@@ -30,6 +32,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/patients/{patient}/consultations', [ConsultationController::class, 'forPatient'])->withTrashed()->name('patients.consultations');
 
     Route::apiResource('consultations', ConsultationController::class)->except('destroy');
+
+    Route::apiResource('pregnancies', PregnancyController::class)->except('destroy');
+    Route::apiResource('pregnancies.controls', PrenatalControlController::class)->parameters(['controls' => 'prenatalControl'])->scoped(['prenatalControl' => 'id'])->except('destroy');
 
     Route::apiResource('consultation-types', ConsultationTypeController::class)->parameters(['consultation-types' => 'consultationType'])->except('destroy');
 

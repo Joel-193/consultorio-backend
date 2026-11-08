@@ -1,0 +1,36 @@
+meta {
+  name: Listar embarazos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/pregnancies?estado=en_curso&per_page=15
+  body: none
+  auth: inherit
+}
+
+params:query {
+  estado: en_curso
+  per_page: 15
+  ~patient_id: {{patientId}}
+  ~riesgo: alto
+}
+
+script:post-response {
+  // Toma un embarazo en curso para las siguientes peticiones (Crear embarazo lo reemplaza si responde 201).
+  if (res.getStatus() === 200 && res.getBody().data.length > 0) {
+    bru.setEnvVar("pregnancyId", res.getBody().data[0].id);
+  }
+}
+
+tests {
+  test("responde 200 y pagina", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().meta).to.have.property("total");
+  });
+}
+
+docs {
+  Primero los `en_curso`, luego por FUM más reciente. Incluye `controles_count`, no los controles.
+}
