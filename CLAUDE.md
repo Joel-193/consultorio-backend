@@ -20,7 +20,7 @@ API REST en Laravel que consume el frontend en React (`../frontend`).
 4. Revisa si la tarea afecta al frontend y regístralo según la sección "Coordinación con el frontend".
 5. Indica qué registraste. Si no hubo nada, escribe: `Coordinación: sin cambios`.
 
-### Al cerrar una sesión
+## Al cerrar una sesión
 
 Cuando yo diga "termina la sesión", "cierra la sesión" o algo equivalente:
 
@@ -30,8 +30,18 @@ Cuando yo diga "termina la sesión", "cierra la sesión" o algo equivalente:
 4. El log debe tener un máximo de 40 líneas, escritas en listas:
    - Qué se hizo (módulos, con hash de commit)
    - Decisiones tomadas y por qué
+   - Pendiente / siguiente paso
+5. No hagas un commit solo para guardar el log:
+   - Si todo el trabajo ya tiene commit, deja el log sin commit: entrará en el siguiente commit (ver "Al hacer un commit").
+   - Si quedan otros cambios sin commit, avísame y espera mis instrucciones.
 
-No hagas un commit solo para guardar el log. Si todo el trabajo ya tiene commit, deja el log sin commit para que entre en el siguiente. Si quedan otros cambios sin commit, avísame y espera mis instrucciones.
+## Al hacer un commit
+
+Antes de cada commit, incluye también lo que haya pendiente en `.claude/docs/` (logs de sesiones nuevos o modificados y archivos de coordinación).
+
+1. Agrega los archivos del código y además `.claude/docs/` (por ejemplo `git add <archivos del código> .claude/docs/`).
+2. Antes de confirmar, revisa con `git status` que no quede ningún log ni archivo de coordinación sin commit.
+3. Si quedan archivos que no son del trabajo actual ni de `.claude/docs/`, avísame y espera mis instrucciones.
 
 ## Skills
 

@@ -1,9 +1,13 @@
 <?php
 
+use App\Enums\AppointmentStatus;
+use App\Enums\PregnancyStatus;
 use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Patient;
+use App\Models\Pregnancy;
+use App\Models\PrenatalControl;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -372,5 +376,119 @@ describe('update', function () {
 
         expect(AuditLog::count())->toBe(0)
             ->and($consultation->fresh()->diagnostico)->toBe('Original');
+    });
+});
+
+describe('prenatal control', function () {
+    beforeEach(function () {
+        $this->travelTo('2026-11-08 10:00');
+        $this->pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-05-01']);
+        Sanctum::actingAs($this->medico);
+    });
+
+    it('creates the consultation and its prenatal control together', function () {
+        $response = $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => ['peso' => 68.5, 'presion_sistolica' => 110, 'presion_diastolica' => 70],
+        ]))->assertCreated();
+
+        $response
+            ->assertJsonPath('data.control_prenatal.consultation_id', $response->json('data.id'))
+            ->assertJsonPath('data.control_prenatal.pregnancy_id', $this->pregnancy->id)
+            ->assertJsonPath('data.control_prenatal.fecha', '2026-11-08')
+            ->assertJsonPath('data.control_prenatal.semanas_gestacion', 27)
+            ->assertJsonPath('data.control_prenatal.peso', 68.5);
+        expect(PrenatalControl::count())->toBe(1);
+    });
+
+    it('takes the appointment date for the control', function () {
+        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-08', 'hora_inicio' => '09:00']);
+
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'appointment_id' => $appointment->id,
+            'control_prenatal' => ['fcf' => 140],
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.control_prenatal.fecha', '2026-11-08')
+            ->assertJsonPath('data.control_prenatal.fcf', 140);
+    });
+
+    it('rejects a control when the patient has no ongoing pregnancy', function () {
+        $this->pregnancy->update(['estado' => PregnancyStatus::Finalizado]);
+
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => ['peso' => 60],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal' => 'La paciente no tiene un embarazo en curso.']);
+
+        expect(Consultation::count())->toBe(0);
+    });
+
+    it('rejects a diastolic pressure not lower than the systolic', function () {
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => ['presion_sistolica' => 90, 'presion_diastolica' => 90],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal.presion_diastolica']);
+    });
+
+    it('validates the measurement ranges', function () {
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => ['peso' => 10, 'fcf' => 300],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal.peso', 'control_prenatal.fcf']);
+    });
+
+    it('rolls back everything when the date is outside the pregnancy', function () {
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'fecha' => '2026-04-01',
+            'control_prenatal' => ['peso' => 60],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal']);
+
+        expect(Consultation::count())->toBe(0)->and(PrenatalControl::count())->toBe(0);
+    });
+
+    it('keeps the appointment scheduled when the control is rejected', function () {
+        $appointment = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-08', 'hora_inicio' => '09:00']);
+        $this->pregnancy->update(['estado' => PregnancyStatus::Finalizado]);
+
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'appointment_id' => $appointment->id,
+            'control_prenatal' => ['peso' => 60],
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal']);
+
+        expect($appointment->fresh()->estado)->toBe(AppointmentStatus::Programada)
+            ->and(Consultation::count())->toBe(0);
+    });
+
+    it('rejects an empty control', function (array $control) {
+        $this->postJson('/api/consultations', validConsultationPayload([
+            'patient_id' => $this->patient->id,
+            'control_prenatal' => $control,
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['control_prenatal' => 'Ingrese al menos un dato del control prenatal.']);
+
+        expect(Consultation::count())->toBe(0);
+    })->with([
+        'empty object' => [[]],
+        'all null' => [['peso' => null, 'fcf' => null, 'edema' => null]],
+    ]);
+
+    it('keeps working without control_prenatal', function () {
+        $this->postJson('/api/consultations', validConsultationPayload(['patient_id' => $this->patient->id]))
+            ->assertCreated()
+            ->assertJsonPath('data.control_prenatal', null);
+
+        expect(PrenatalControl::count())->toBe(0);
+    });
+
+    it('shows the linked control in the consultation detail', function () {
+        $consultation = Consultation::factory()->for($this->patient)->create(['fecha' => '2026-11-02', 'medico_id' => $this->medico->id]);
+        $control = PrenatalControl::factory()->for($this->pregnancy)->create(['consultation_id' => $consultation->id, 'fecha' => '2026-11-02']);
+
+        $this->getJson("/api/consultations/{$consultation->id}")
+            ->assertOk()
+            ->assertJsonPath('data.control_prenatal.id', $control->id);
     });
 });

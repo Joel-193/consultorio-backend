@@ -109,26 +109,37 @@ class StorePrenatalControlRequest extends FormRequest
     }
 
     /**
+     * Whether at least one measurement or observation was sent (an empty control is useless).
+     *
+     * @param  array<string, mixed>  $control
+     */
+    public static function hasAnyMeasurement(array $control): bool
+    {
+        return collect(array_keys(self::measurementRules()))
+            ->contains(fn (string $field) => isset($control[$field]) && $control[$field] !== '');
+    }
+
+    /**
      * The diastolic pressure must be lower than the systolic one.
      */
-    public static function validatePressure(Validator $validator, mixed $systolic, mixed $diastolic): void
+    public static function validatePressure(Validator $validator, mixed $systolic, mixed $diastolic, string $prefix = ''): void
     {
-        if (is_numeric($systolic) && is_numeric($diastolic) && ! $validator->errors()->hasAny(['presion_sistolica', 'presion_diastolica']) && (int) $diastolic >= (int) $systolic) {
-            $validator->errors()->add('presion_diastolica', 'La presión diastólica debe ser menor que la sistólica.');
+        if (is_numeric($systolic) && is_numeric($diastolic) && ! $validator->errors()->hasAny([$prefix.'presion_sistolica', $prefix.'presion_diastolica']) && (int) $diastolic >= (int) $systolic) {
+            $validator->errors()->add($prefix.'presion_diastolica', 'La presión diastólica debe ser menor que la sistólica.');
         }
     }
 
     /**
      * The control must be on or after the FUM and within the longest plausible gestation.
      */
-    public static function validateDateWithinPregnancy(Validator $validator, Pregnancy $pregnancy, string $date): void
+    public static function validateDateWithinPregnancy(Validator $validator, Pregnancy $pregnancy, string $date, string $key = 'fecha'): void
     {
         $fecha = CarbonImmutable::parse($date);
 
         if ($fecha->lt($pregnancy->fum)) {
-            $validator->errors()->add('fecha', 'La fecha del control no puede ser anterior a la FUM ('.AgendaService::formatDate($pregnancy->fum).').');
+            $validator->errors()->add($key, 'La fecha del control no puede ser anterior a la FUM ('.AgendaService::formatDate($pregnancy->fum).').');
         } elseif ($pregnancy->weeksOn($fecha) > Pregnancy::MAX_SEMANAS_GESTACION) {
-            $validator->errors()->add('fecha', 'En esa fecha el embarazo tendría más de '.Pregnancy::MAX_SEMANAS_GESTACION.' semanas.');
+            $validator->errors()->add($key, 'En esa fecha el embarazo tendría más de '.Pregnancy::MAX_SEMANAS_GESTACION.' semanas.');
         }
     }
 }

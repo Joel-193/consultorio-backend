@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\PregnancyStatus;
 use App\Models\Appointment;
 use App\Models\Consultation;
+use App\Models\Pregnancy;
 use App\Services\AgendaService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +15,11 @@ use Illuminate\Validation\Validator;
 
 class StoreConsultationRequest extends FormRequest
 {
+    /**
+     * Ongoing pregnancy found while validating `control_prenatal`.
+     */
+    private ?Pregnancy $ongoingPregnancy = null;
+
     /**
      * Message shown when the appointment already has a consultation.
      */
@@ -63,6 +70,10 @@ class StoreConsultationRequest extends FormRequest
             'cie10' => ['nullable', 'string', 'regex:'.self::CIE10_PATTERN],
             'tratamiento' => ['nullable', 'string', 'max:5000'],
             'indicaciones' => ['nullable', 'string', 'max:5000'],
+            'control_prenatal' => ['nullable', 'array'],
+            ...collect(StorePrenatalControlRequest::measurementRules())
+                ->mapWithKeys(fn (array $rules, string $field) => ["control_prenatal.{$field}" => str_replace('required_with:', 'required_with:control_prenatal.', $rules)])
+                ->all(),
         ];
     }
 
@@ -96,7 +107,56 @@ class StoreConsultationRequest extends FormRequest
                     $validator->errors()->add(...$error);
                 }
             },
+            function (Validator $validator): void {
+                if (! $this->has('control_prenatal') || $this->input('control_prenatal') === null || $validator->errors()->hasAny(['patient_id', 'appointment_id', 'fecha', 'control_prenatal'])) {
+                    return;
+                }
+
+                if (! StorePrenatalControlRequest::hasAnyMeasurement((array) $this->input('control_prenatal'))) {
+                    $validator->errors()->add('control_prenatal', 'Ingrese al menos un dato del control prenatal.');
+
+                    return;
+                }
+
+                $pregnancy = $this->ongoingPregnancy();
+
+                if (! $pregnancy) {
+                    $validator->errors()->add('control_prenatal', 'La paciente no tiene un embarazo en curso.');
+
+                    return;
+                }
+
+                StorePrenatalControlRequest::validatePressure(
+                    $validator,
+                    $this->input('control_prenatal.presion_sistolica'),
+                    $this->input('control_prenatal.presion_diastolica'),
+                    'control_prenatal.',
+                );
+                StorePrenatalControlRequest::validateDateWithinPregnancy($validator, $pregnancy, $this->consultationDate(), 'control_prenatal');
+            },
         ];
+    }
+
+    /**
+     * Ongoing pregnancy of the patient, where the prenatal control is recorded.
+     */
+    public function ongoingPregnancy(): ?Pregnancy
+    {
+        // Memoized: the controller records the control in the pregnancy that was validated.
+        return $this->ongoingPregnancy ??= Pregnancy::query()
+            ->where('patient_id', $this->integer('patient_id'))
+            ->where('estado', PregnancyStatus::EnCurso)
+            ->first();
+    }
+
+    /**
+     * Date of the consultation: the appointment's, the one sent or today.
+     */
+    public function consultationDate(): string
+    {
+        return ($this->filled('appointment_id') ? Appointment::find($this->integer('appointment_id'))?->fecha->toDateString() : null)
+            ?? $this->input('fecha')
+            ?? today()->toDateString();
     }
 
     /**
