@@ -1,0 +1,26 @@
+meta {
+  name: Subir foto
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/users/{{userId}}/photo
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  foto: @file()
+}
+
+tests {
+  test("responde 200 con la foto como data URI", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.foto).to.match(/^data:image\/(png|jpeg);base64,/);
+  });
+}
+
+docs {
+  Elija un PNG o JPG de hasta 1 MB en `foto`. Admin: cualquier usuario; los demás, solo su propia foto.
+}

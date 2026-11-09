@@ -1,0 +1,29 @@
+meta {
+  name: Cambiar contraseña
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/me/password
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "current_password": "password",
+    "password": "password-nueva",
+    "password_confirmation": "password-nueva"
+  }
+}
+
+tests {
+  test("responde 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  Cierra las otras sesiones del usuario. Vuelva a poner `password` después de probarlo.
+}

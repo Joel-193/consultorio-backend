@@ -6,18 +6,27 @@ use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['nombre', 'email', 'password', 'rol', 'activo'])]
+#[Fillable(['nombre', 'email', 'telefono', 'password', 'rol', 'activo', 'foto'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * Staff phone: Ecuadorian mobile, 10 digits starting with 09 (used with "required").
+     *
+     * @var list<string>
+     */
+    public const TELEFONO_RULES = ['string', 'regex:/^09\d{8}$/'];
 
     /**
      * Mirrors the database default so new instances report it before being refreshed.
@@ -48,6 +57,23 @@ class User extends Authenticatable
     public function hasRole(UserRole ...$roles): bool
     {
         return in_array($this->rol, $roles, true);
+    }
+
+    /**
+     * Filter users whose name or email match every word of the search term (case-insensitive).
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $term): void
+    {
+        foreach (preg_split('/\s+/', trim($term), flags: PREG_SPLIT_NO_EMPTY) as $word) {
+            $pattern = '%'.addcslashes($word, '%_\\').'%';
+
+            $query->where(function (Builder $query) use ($pattern): void {
+                $query->whereLike('nombre', $pattern)->orWhereLike('email', $pattern);
+            });
+        }
     }
 
     /**

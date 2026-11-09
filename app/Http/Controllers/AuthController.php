@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\UpdatePasswordRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -53,5 +55,28 @@ class AuthController extends Controller
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user());
+    }
+
+    /**
+     * Update the authenticated user's own name and phone.
+     */
+    public function updateProfile(UpdateProfileRequest $request): UserResource
+    {
+        $user = $request->user();
+        $user->update($request->validated());
+
+        return new UserResource($user);
+    }
+
+    /**
+     * Change the authenticated user's password. Other sessions are closed; the current one stays.
+     */
+    public function updatePassword(UpdatePasswordRequest $request): Response
+    {
+        $user = $request->user();
+        $user->update(['password' => $request->validated('password')]);
+        $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+
+        return response()->noContent();
     }
 }

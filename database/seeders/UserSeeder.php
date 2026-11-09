@@ -18,9 +18,9 @@ class UserSeeder extends Seeder
 
     public function run(): void
     {
-        User::factory()->admin()->create(['nombre' => 'Administrador', 'email' => self::ADMIN]);
-        User::factory()->medico()->create(['nombre' => 'Dr. Freddy Pin', 'email' => self::MEDICO]);
-        User::factory()->secretaria()->create(['nombre' => 'María Secretaria', 'email' => self::SECRETARIA]);
-        User::factory()->secretaria()->inactivo()->create(['nombre' => 'Secretaria Anterior', 'email' => 'anterior@consultorio.test']);
+        User::factory()->admin()->create(['nombre' => 'Administrador', 'email' => self::ADMIN, 'telefono' => '0991234567']);
+        User::factory()->medico()->create(['nombre' => 'Dr. Freddy Pin', 'email' => self::MEDICO, 'telefono' => '0987654321']);
+        User::factory()->secretaria()->create(['nombre' => 'María Secretaria', 'email' => self::SECRETARIA, 'telefono' => '0998765432']);
+        User::factory()->secretaria()->inactivo()->create(['nombre' => 'Secretaria Anterior', 'email' => 'anterior@consultorio.test', 'telefono' => '0976543210']);
     }
 }

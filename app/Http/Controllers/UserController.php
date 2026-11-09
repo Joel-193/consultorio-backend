@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
@@ -13,13 +14,21 @@ use Illuminate\Support\Facades\Gate;
 class UserController extends Controller
 {
     /**
-     * Display a listing of the users.
+     * List users: general search (name or email), role and status filters, and sorting.
      */
-    public function index(): AnonymousResourceCollection
+    public function index(IndexUserRequest $request): AnonymousResourceCollection
     {
-        Gate::authorize('viewAny', User::class);
+        $users = User::query()
+            ->when($request->validated('search'), fn ($query, string $search) => $query->search($search))
+            ->when($request->validated('rol'), fn ($query, string $rol) => $query->where('rol', $rol))
+            ->when($request->filled('activo'), fn ($query) => $query->where('activo', $request->boolean('activo')))
+            ->when($request->sortColumn(), fn ($query, string $column) => $query->orderBy($column, $request->sortDirection()))
+            ->orderBy('nombre')
+            ->orderBy('id')
+            ->paginate($request->validated('per_page', 15))
+            ->withQueryString();
 
-        return UserResource::collection(User::orderBy('nombre')->paginate());
+        return UserResource::collection($users);
     }
 
     /**
@@ -41,13 +50,13 @@ class UserController extends Controller
     }
 
     /**
-     * Update the specified user. Deactivating a user revokes their tokens.
+     * Update the specified user. Deactivating a user or resetting their password revokes their tokens.
      */
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         $user->update($request->validated());
 
-        if (! $user->activo) {
+        if (! $user->activo || $request->has('password')) {
             $user->tokens()->delete();
         }
 

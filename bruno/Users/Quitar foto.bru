@@ -1,0 +1,18 @@
+meta {
+  name: Quitar foto
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/users/{{userId}}/photo
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 sin foto", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.foto).to.equal(null);
+  });
+}

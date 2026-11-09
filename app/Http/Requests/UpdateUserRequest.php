@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,7 +31,8 @@ class UpdateUserRequest extends FormRequest
         return [
             'nombre' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($this->route('user'))],
-            'password' => ['sometimes', 'required', 'string', Password::defaults()],
+            'telefono' => ['sometimes', 'required', ...User::TELEFONO_RULES],
+            'password' => ['sometimes', 'required', 'string', Password::defaults(), Rule::prohibitedIf($isUpdatingSelf)],
             'rol' => ['sometimes', 'required', Rule::enum(UserRole::class), Rule::prohibitedIf($isUpdatingSelf)],
             'activo' => ['sometimes', 'boolean', Rule::prohibitedIf($isUpdatingSelf)],
         ];
@@ -46,6 +48,7 @@ class UpdateUserRequest extends FormRequest
         return [
             'rol.prohibited' => 'No puede cambiar su propio rol.',
             'activo.prohibited' => 'No puede desactivar su propia cuenta.',
+            'password.prohibited' => 'Cambie su propia contraseña desde «Mi perfil».',
         ];
     }
 }

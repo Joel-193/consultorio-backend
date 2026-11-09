@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Strong Passwords
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, passwords need upper and lower case letters, a number and
+    | a symbol (besides 8 characters). Disabled during development so test
+    | accounts can keep simple passwords. Keep VITE_PASSWORD_STRICT in sync.
+    |
+    */
+
+    'password_strict' => (bool) env('PASSWORD_STRICT', false),
+
 ];

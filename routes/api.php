@@ -14,6 +14,7 @@ use App\Http\Controllers\PrenatalControlController;
 use App\Http\Controllers\ScheduleBlockController;
 use App\Http\Controllers\ScheduleSettingsController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserPhotoController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
@@ -21,8 +22,12 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/me', [AuthController::class, 'me'])->name('me');
+    Route::put('/me', [AuthController::class, 'updateProfile'])->name('me.update');
+    Route::put('/me/password', [AuthController::class, 'updatePassword'])->name('me.password');
 
     Route::apiResource('users', UserController::class);
+    Route::post('/users/{user}/photo', [UserPhotoController::class, 'update'])->name('users.photo.update');
+    Route::delete('/users/{user}/photo', [UserPhotoController::class, 'destroy'])->name('users.photo.destroy');
 
     Route::get('/patients/check-cedula', [PatientController::class, 'checkCedula'])->middleware('throttle:check-cedula')->name('patients.check-cedula');
     Route::apiResource('patients', PatientController::class)->withTrashed(['show']);

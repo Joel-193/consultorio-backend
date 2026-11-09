@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Password::defaults(fn () => config('auth.password_strict')
+            ? Password::min(8)->mixedCase()->numbers()->symbols()
+            : Password::min(8));
+
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)->by(Str::lower($request->string('email')).'|'.$request->ip());
         });

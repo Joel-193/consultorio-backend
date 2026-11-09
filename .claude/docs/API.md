@@ -102,6 +102,17 @@ Nota: esta respuesta **no** va envuelta en `data`.
 
 ### `POST /logout` → 204 (revoca el token actual)
 ### `GET /me` → `{ "data": User }`
+### `PUT /me` → `{ "data": User }`
+Cualquier usuario edita **sus** datos personales. Body: `nombre*`, `telefono*` (ver regla de teléfono en Usuarios).
+Otros campos (`email`, `rol`, `activo`) se ignoran: los cambia el admin. Vacío o inválido → 422 y no se guarda nada.
+
+### `PUT /me/password` → 204
+Cualquier usuario cambia **su** contraseña. Body: `current_password*`, `password*`, `password_confirmation*`.
+- `current_password` incorrecta → 422 «La contraseña actual no es correcta.»; `password` igual a la actual → 422.
+- Cierra las **otras** sesiones (revoca los demás tokens); el token actual sigue válido.
+
+**Regla de contraseña** (`password` en `/users` y `/me/password`): mínimo 8 caracteres. Con `PASSWORD_STRICT=true`
+en el `.env` del backend exige además mayúscula, minúscula, número y símbolo (en desarrollo, `false`).
 
 Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`, `secretaria@consultorio.test`, clave `password`.
 
@@ -109,15 +120,20 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
 
 ## Usuarios (solo admin)
 
-**User**: `id, nombre, email, rol, activo, created_at, updated_at`
+**User**: `id, nombre, email, telefono, rol, activo, foto, created_at, updated_at`
+- `telefono`: celular ecuatoriano, 10 dígitos que empiezan con 09 (`0991234567`). Obligatorio al crear y al editar
+  (422 «Ingrese un celular de 10 dígitos que empiece con 09.»). En la tabla es nullable: cuentas antiguas pueden venir con `null`.
+- `foto`: `null` o data URI (`data:image/jpeg;base64,...`), lista para `<img src>`. Viene también en `/login` y `/me`.
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/users` | Paginado (15), ordenado por nombre |
-| POST | `/users` | `nombre*`, `email*` (único), `password*`, `rol*`, `activo` (bool) |
+| GET | `/users` | Paginado. Filtros: `search` (nombre o email, cada palabra), `rol`, `activo` (`1`/`0`), `per_page` (1–100, def. 15). `sort`: `nombre`, `email`, `rol`, `created_at` (`-` = desc). Por defecto, por nombre |
+| POST | `/users` | `nombre*`, `email*` (único), `telefono*`, `password*`, `rol*`, `activo` (bool) |
 | GET | `/users/{id}` | |
-| PUT | `/users/{id}` | Todos opcionales. El admin no puede cambiar su propio `rol` ni `activo`. Desactivar revoca los tokens |
+| PUT | `/users/{id}` | Todos opcionales. El admin no puede cambiar su propio `rol`, `activo` ni `password` (la suya, con `PUT /me/password`). Desactivar o cambiar la contraseña revoca los tokens del usuario |
 | DELETE | `/users/{id}` | **Desactiva** (no borra) y revoca tokens → 204. No puede desactivarse a sí mismo (403) |
+| POST | `/users/{id}/photo` | multipart, campo `foto*`: PNG o JPG, máx. 1 MB y 512×512 px (el SPA envía 256×256 JPEG) → 200 `{data: User}`. **Admin o el propio usuario** (otro rol sobre otro usuario: 403) |
+| DELETE | `/users/{id}/photo` | Quita la foto → 200 `{data: User}` con `foto: null`. Mismos permisos |
 
 ---
 

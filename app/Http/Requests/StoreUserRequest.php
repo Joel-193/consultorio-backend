@@ -29,6 +29,7 @@ class StoreUserRequest extends FormRequest
         return [
             'nombre' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')],
+            'telefono' => ['required', ...User::TELEFONO_RULES],
             'password' => ['required', 'string', Password::defaults()],
             'rol' => ['required', Rule::enum(UserRole::class)],
             'activo' => ['sometimes', 'boolean'],
