@@ -210,3 +210,27 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `GET /schedule/blocks`.
 - Qué debe hacer el frontend: nada pendiente; ya integrado.
 - Commit relacionado: backend `82a1620`.
+
+## 2026-11-08 - 404 en español y purga de notificaciones
+**Estado:** Aplicado (2026-11-08, commit frontend `5ec9816`: solo comentarios; el toast global ya muestra el `message`)
+
+- Qué cambió: todo 404 de la API (modelo o ruta inexistente) responde `{ "message": "El recurso solicitado no existe." }`;
+  los 404 con mensaje propio (p. ej. «La notificación no existe.») se mantienen. Las notificaciones con más de 90 días se
+  borran cada noche.
+- Endpoints o datos afectados: cualquier 404; `GET /notifications` deja de mostrar las de más de 90 días.
+- Qué debe hacer el frontend: puede mostrar el `message` del 404 directamente en el toast global; el reemplazo propio de
+  los paneles de turnos, bloqueos y citas puede quedarse. Nada obligatorio.
+- Commit relacionado: backend `0305523`, `192f1ec`
+
+## 2026-11-08 - Embarazos y controles prenatales
+**Estado:** Aplicado (2026-11-08, commits frontend `5ec9816`, `ae491ae`, `f9b73bb`, `31ea91d`, `4c502a5`; rama `feature/embarazos`)
+
+- Qué cambió: nuevo módulo, solo para el médico (secretaria y admin → 403).
+- Endpoints o datos afectados: `GET|POST /pregnancies`, `GET|PUT /pregnancies/{id}`, `GET|POST /pregnancies/{id}/controls`,
+  `GET|PUT /pregnancies/{id}/controls/{controlId}`. Recursos `Pregnancy` y `PrenatalControl` en `API.md`. Sin DELETE.
+- Qué debe hacer el frontend: pantalla de embarazos en la ficha clínica de la paciente (lista con `?patient_id=`, alta,
+  corrección, finalizar) y controles prenatales (tabla cronológica con semanas, peso, PA, AU, FCF). `fpp`,
+  `semanas_actuales` y `semanas_gestacion` vienen calculadas. Mostrar los 422: un solo embarazo en curso por paciente,
+  FUM de más de 45 semanas, fecha del control fuera del embarazo, diastólica ≥ sistólica. Opcional: al registrar una
+  consulta de una embarazada, ofrecer crear el control con `consultation_id`.
+- Commit relacionado: backend `d9963ca`
