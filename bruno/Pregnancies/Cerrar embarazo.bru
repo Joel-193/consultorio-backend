@@ -1,0 +1,32 @@
+meta {
+  name: Cerrar embarazo
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/pregnancies/{{pregnancyId}}/close
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "motivo_cierre": "abandono",
+    "fecha_cierre": "2026-11-01",
+    "observaciones_cierre": "Dejó de asistir después del último control."
+  }
+}
+
+tests {
+  test("responde 200 o 422 si ya estaba cerrado", function () {
+    expect([200, 422]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  Solo médico. Cierra un embarazo `en_curso`. `motivo_cierre*`: `parto`, `cesarea`, `aborto_espontaneo`,
+  `aborto_inducido`, `ectopico`, `mola`, `abandono`, `traslado`, `otro` (con `otro`, `observaciones_cierre` es obligatoria).
+  `fecha_cierre*`: no futura, no antes de la FUM ni del último control; para abandono o traslado, la última fecha con
+  noticias. Embarazo ya cerrado → 422 en `estado`. Para reabrir: `PUT /pregnancies/{id}` con `estado: en_curso`.
+}

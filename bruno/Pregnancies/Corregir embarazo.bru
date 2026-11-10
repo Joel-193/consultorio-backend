@@ -24,6 +24,8 @@ tests {
 }
 
 docs {
-  Campos opcionales: `fum`, `estado`, `riesgo`, `observaciones`. Con otra `fum` se recalculan la FPP y las semanas de
-  todos los controles (422 si la FUM queda después de algún control). Reabrir (`en_curso`) con otro embarazo en curso → 422.
+  Campos opcionales: `fum`, `estado`, `riesgo`, `observaciones`, `motivo_cierre`, `fecha_cierre`, `observaciones_cierre`.
+  Con otra `fum` se recalculan la FPP y las semanas de todos los controles (422 si la FUM queda después de algún control).
+  Pasar a `finalizado` exige `motivo_cierre` y `fecha_cierre`. Reabrir (`en_curso`) borra el cierre; con otro embarazo
+  en curso o fechas cruzadas → 422.
 }

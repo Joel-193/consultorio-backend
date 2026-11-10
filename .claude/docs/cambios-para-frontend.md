@@ -234,3 +234,64 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   FUM de más de 45 semanas, fecha del control fuera del embarazo, diastólica ≥ sistólica. Opcional: al registrar una
   consulta de una embarazada, ofrecer crear el control con `consultation_id`.
 - Commit relacionado: backend `d9963ca`
+
+## 2026-11-09 - Controles vacíos, límite de contraseña y alturas uterinas del seeder
+**Estado:** Pendiente
+
+- Qué cambió:
+  - `POST /pregnancies/{id}/controls` sin ninguna medición ni observación → 422 en `errors.control`: «Ingrese al menos un
+    dato del control prenatal.» (misma regla que `control_prenatal` en `POST /consultations`).
+  - `PUT /me/password`: 6 solicitudes por minuto por usuario → 429.
+  - Con un token no personal, `PUT /me/password` revoca todos los tokens (antes daba 500). Con Bearer, sin cambios.
+  - Seeder: sin altura uterina antes de la semana 12; después, semanas ± 2 cm.
+- Endpoints o datos afectados: `POST /pregnancies/{id}/controls`, `PUT /me/password`.
+- Qué debe hacer el frontend: mostrar `errors.control` como error general del formulario (el SPA ya lo bloquea antes) y
+  el 429 de «Cambiar contraseña» como toast. Nada más.
+- Commit relacionado: backend `b09b00b`.
+
+## 2026-11-09 - Búsqueda sin distinguir tildes
+**Estado:** Pendiente
+
+- Qué cambió: `search` de `GET /patients` y `GET /users` ignora mayúsculas **y tildes** («perez» encuentra «Pérez» y
+  viceversa). Extensión `unaccent` de PostgreSQL (migración nueva).
+- Endpoints o datos afectados: `GET /patients?search=`, `GET /users?search=`.
+- Qué debe hacer el frontend: quitar del estado vacío de Pacientes el consejo «Revise la ortografía, incluidas las tildes».
+- Commit relacionado: backend `2122dff`.
+
+## 2026-11-09 - ⚠ Cierre de embarazos con motivo y fecha, y embarazos sin cruces
+**Estado:** Pendiente
+
+- Qué cambió:
+  - `Pregnancy` agrega `motivo_cierre` (`parto`, `cesarea`, `aborto_espontaneo`, `aborto_inducido`, `ectopico`, `mola`,
+    `abandono`, `traslado`, `otro`), `fecha_cierre`, `observaciones_cierre`, `semanas_al_cierre` y
+    `sin_cierre_hace_mucho` (en curso con más de 44 semanas desde la FUM).
+  - Nuevo `POST /pregnancies/{id}/close` (`motivo_cierre*`, `fecha_cierre*`, `observaciones_cierre`, obligatoria con `otro`).
+  - **Incompatible:** `PUT /pregnancies/{id}` con `estado: finalizado` sobre un embarazo en curso ahora exige
+    `motivo_cierre` y `fecha_cierre` (422 si faltan). El botón «Finalizar» de `PregnanciesTab` (envía solo `estado`) deja
+    de funcionar. `PUT estado=en_curso` reabre y borra el cierre.
+  - Un embarazo nuevo (o corregido) no puede cruzarse con otro de la paciente → 422 en `errors.fum` o `errors.fecha_cierre`.
+  - El 422 «La paciente ya tiene un embarazo en curso» ahora explica cómo cerrarlo (motivos) y da FUM y semanas del
+    embarazo en curso; si pasó de 44 semanas, avisa que probablemente se abandonó.
+  - Un embarazo cerrado no admite controles nuevos → 422 en `errors.control`.
+- Endpoints o datos afectados: `POST /pregnancies/{id}/close` (nuevo), `POST|PUT /pregnancies`, `POST /pregnancies/{id}/controls`,
+  recurso `Pregnancy`. Detalle en `API.md` (Embarazos y controles prenatales).
+- Qué debe hacer el frontend:
+  - Reemplazar «Finalizar» por un diálogo «Cerrar embarazo» (motivo agrupado: aborto o pérdida, parto o cesárea, abandono,
+    traslado, otro; fecha, por defecto el último control para abandono o traslado; observaciones) que llame a `/close`.
+  - Mostrar el motivo, la fecha y las semanas al cierre en la lista y el detalle; opción «Reabrir» (PUT `en_curso`).
+  - Marcar los embarazos con `sin_cierre_hace_mucho` (p. ej. un aviso con el botón «Cerrar»).
+  - En el formulario de embarazo anterior (`finalizado`), ofrecer `motivo_cierre` y `fecha_cierre` opcionales.
+  - Ocultar «Registrar control» en embarazos cerrados.
+- Commit relacionado: backend `2b3b483`.
+
+## 2026-11-09 - Notificación `embarazo_sin_cierre` (aviso del sistema al médico)
+**Estado:** Pendiente
+
+- Qué cambió: cada día a las 07:00 el comando `pregnancies:notify-without-closure` avisa a los médicos activos de cada
+  embarazo en curso con más de 44 semanas desde la FUM, una sola vez por embarazo. Es la primera notificación sin autor.
+- Endpoints o datos afectados: `GET /notifications`: `tipo` `embarazo_sin_cierre`, título «Embarazo sin cierre»,
+  **`creado_por: null`**, `citas: []`, y campos nuevos `embarazo_id` y `patient_id` (solo en este tipo).
+- Qué debe hacer el frontend: aceptar `creado_por` nulo (mostrar «Sistema»), un icono para el tipo nuevo y, al hacer clic,
+  abrir la ficha de `patient_id` en la pestaña de embarazos (con la acción «Cerrar embarazo»). Para verlo en desarrollo:
+  `php artisan migrate:fresh --seed` y entrar como `medico@consultorio.test` (una leída y una sin leer).
+- Commit relacionado: backend `dc3800f` (escenarios de prueba en `a987c83`).
