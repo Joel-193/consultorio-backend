@@ -60,6 +60,17 @@ test('a prenatal control calculates the gestational age in completed weeks', fun
     expect($control->semanas_gestacion)->toBe(11);
 });
 
+test('the factory leaves the fundal height empty before week 12 and close to the weeks afterwards', function () {
+    $pregnancy = Pregnancy::factory()->create(['fum' => '2026-01-01']);
+
+    $early = PrenatalControl::factory()->for($pregnancy)->create(['fecha' => '2026-03-20']);
+    $late = PrenatalControl::factory()->for($pregnancy)->create(['fecha' => '2026-07-01']);
+
+    expect($early->altura_uterina)->toBeNull()
+        ->and((float) $late->altura_uterina)->toBeGreaterThanOrEqual($late->semanas_gestacion - 2)
+        ->toBeLessThanOrEqual($late->semanas_gestacion + 2);
+});
+
 test('deleting a patient keeps the record and its clinical data', function () {
     $patient = Patient::factory()->create();
     $consultation = Consultation::factory()->for($patient)->create();

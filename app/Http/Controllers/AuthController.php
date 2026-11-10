@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -75,7 +76,11 @@ class AuthController extends Controller
     {
         $user = $request->user();
         $user->update(['password' => $request->validated('password')]);
-        $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+        $currentToken = $user->currentAccessToken();
+
+        $user->tokens()
+            ->when($currentToken instanceof PersonalAccessToken, fn ($tokens) => $tokens->whereKeyNot($currentToken->getKey()))
+            ->delete();
 
         return response()->noContent();
     }

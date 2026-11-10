@@ -113,7 +113,7 @@ class StoreConsultationRequest extends FormRequest
                 }
 
                 if (! StorePrenatalControlRequest::hasAnyMeasurement((array) $this->input('control_prenatal'))) {
-                    $validator->errors()->add('control_prenatal', 'Ingrese al menos un dato del control prenatal.');
+                    $validator->errors()->add('control_prenatal', StorePrenatalControlRequest::EMPTY_CONTROL_MESSAGE);
 
                     return;
                 }

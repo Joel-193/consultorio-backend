@@ -110,6 +110,7 @@ Otros campos (`email`, `rol`, `activo`) se ignoran: los cambia el admin. Vacío 
 Cualquier usuario cambia **su** contraseña. Body: `current_password*`, `password*`, `password_confirmation*`.
 - `current_password` incorrecta → 422 «La contraseña actual no es correcta.»; `password` igual a la actual → 422.
 - Cierra las **otras** sesiones (revoca los demás tokens); el token actual sigue válido.
+- Límite: 6 solicitudes por minuto por usuario → 429.
 
 **Regla de contraseña** (`password` en `/users` y `/me/password`): mínimo 8 caracteres. Con `PASSWORD_STRICT=true`
 en el `.env` del backend exige además mayúscula, minúscula, número y símbolo (en desarrollo, `false`).
@@ -541,6 +542,7 @@ Control (`POST`; en `PUT` todo es opcional):
 - Mediciones, todas opcionales: `peso` (kg, 20–300), `presion_sistolica` (50–250) y `presion_diastolica` (30–150, menor que la
   sistólica; se envían juntas), `altura_uterina` (cm, 0–50), `fcf` (lpm, 60–220), `movimientos_fetales` y `edema` (booleanos),
   `observaciones`.
+- Al menos una medición u `observaciones` → si no, 422 en `errors.control`: «Ingrese al menos un dato del control prenatal.».
 
 ---
 

@@ -7,6 +7,7 @@ use App\Models\Consultation;
 use App\Models\Notification;
 use App\Models\Patient;
 use App\Models\Payment;
+use App\Models\PrenatalControl;
 use App\Models\ScheduleBlock;
 use App\Models\User;
 use App\Services\AgendaService;
@@ -32,6 +33,16 @@ it('creates 30 patients with a clinical history and one deleted patient', functi
     expect(Patient::count())->toBe(30)
         ->and(Patient::onlyTrashed()->count())->toBe(1)
         ->and(Patient::doesntHave('medicalHistory')->count())->toBe(0);
+});
+
+it('seeds fundal heights consistent with the gestational age', function () {
+    $controls = PrenatalControl::all();
+
+    expect($controls)->not->toBeEmpty()
+        ->and($controls->where('semanas_gestacion', '<', 12)->whereNotNull('altura_uterina'))->toBeEmpty()
+        ->and($controls->where('semanas_gestacion', '>=', 12)->filter(
+            fn (PrenatalControl $control) => abs($control->altura_uterina - $control->semanas_gestacion) > 2,
+        ))->toBeEmpty();
 });
 
 it('books every scheduled appointment in a free range, except those an absence left to reschedule', function () {

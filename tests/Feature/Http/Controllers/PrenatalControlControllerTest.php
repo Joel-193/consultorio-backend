@@ -100,6 +100,14 @@ describe('store', function () {
             ->assertJsonValidationErrors(['fecha' => 'En esa fecha el embarazo tendría más de 45 semanas.']);
     });
 
+    it('rejects a control without any measurement or observation', function () {
+        $this->postJson(controlsUrl($this->pregnancy), ['fecha' => '2026-11-06', 'peso' => null, 'observaciones' => ''])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['control' => 'Ingrese al menos un dato del control prenatal.']);
+
+        expect($this->pregnancy->prenatalControls()->count())->toBe(0);
+    });
+
     it('validates the ranges of the measurements', function () {
         $this->postJson(controlsUrl($this->pregnancy), [
             'peso' => 5, 'presion_sistolica' => 300, 'altura_uterina' => 80, 'fcf' => 20, 'edema' => 'quizas',

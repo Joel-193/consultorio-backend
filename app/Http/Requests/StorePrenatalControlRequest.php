@@ -15,6 +15,11 @@ use Illuminate\Validation\Validator;
 class StorePrenatalControlRequest extends FormRequest
 {
     /**
+     * Message shown when a control is sent without any measurement or observation.
+     */
+    public const EMPTY_CONTROL_MESSAGE = 'Ingrese al menos un dato del control prenatal.';
+
+    /**
      * Message shown when the consultation already has a prenatal control.
      */
     public const CONSULTATION_TAKEN_MESSAGE = 'Esta consulta ya tiene un control prenatal registrado.';
@@ -73,6 +78,10 @@ class StorePrenatalControlRequest extends FormRequest
             function (Validator $validator): void {
                 /** @var Pregnancy $pregnancy */
                 $pregnancy = $this->route('pregnancy');
+
+                if (! self::hasAnyMeasurement($this->all())) {
+                    $validator->errors()->add('control', self::EMPTY_CONTROL_MESSAGE);
+                }
 
                 if ($this->filled('consultation_id') && ! $validator->errors()->hasAny(['consultation_id', 'fecha'])) {
                     $consultation = Consultation::find($this->integer('consultation_id'));

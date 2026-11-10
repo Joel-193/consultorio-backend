@@ -147,6 +147,32 @@ describe('password', function () {
             ->assertJsonValidationErrors(['password']);
     });
 
+    it('returns 429 after six attempts in one minute', function () {
+        $user = User::factory()->create();
+        $token = $user->createToken('spa')->plainTextToken;
+        $payload = ['current_password' => 'equivocada', 'password' => 'nueva-clave', 'password_confirmation' => 'nueva-clave'];
+
+        foreach (range(1, 6) as $attempt) {
+            $this->withToken($token)->putJson('/api/me/password', $payload)->assertUnprocessable();
+        }
+
+        $this->withToken($token)->putJson('/api/me/password', $payload)->assertTooManyRequests();
+    });
+
+    it('revokes every token when the current one is not a personal access token', function () {
+        $user = User::factory()->create();
+        $user->createToken('otro-dispositivo');
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/me/password', [
+            'current_password' => 'password',
+            'password' => 'nueva-clave',
+            'password_confirmation' => 'nueva-clave',
+        ])->assertNoContent();
+
+        expect($user->tokens()->count())->toBe(0);
+    });
+
     it('returns 401 without a token', function () {
         $this->putJson('/api/me/password')->assertUnauthorized();
     });

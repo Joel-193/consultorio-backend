@@ -23,7 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/me', [AuthController::class, 'me'])->name('me');
     Route::put('/me', [AuthController::class, 'updateProfile'])->name('me.update');
-    Route::put('/me/password', [AuthController::class, 'updatePassword'])->name('me.password');
+    Route::put('/me/password', [AuthController::class, 'updatePassword'])->middleware('throttle:6,1')->name('me.password');
 
     Route::apiResource('users', UserController::class);
     Route::post('/users/{user}/photo', [UserPhotoController::class, 'update'])->name('users.photo.update');
