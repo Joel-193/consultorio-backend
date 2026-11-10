@@ -22,6 +22,11 @@ class PregnancyResource extends JsonResource
             'fpp' => $this->fpp->toDateString(),
             'semanas_actuales' => $this->estado === PregnancyStatus::EnCurso ? $this->weeksOn() : null,
             'estado' => $this->estado,
+            'motivo_cierre' => $this->motivo_cierre,
+            'fecha_cierre' => $this->fecha_cierre?->toDateString(),
+            'observaciones_cierre' => $this->observaciones_cierre,
+            'semanas_al_cierre' => $this->fecha_cierre ? $this->weeksOn($this->fecha_cierre) : null,
+            'sin_cierre_hace_mucho' => $this->isProbablyAbandoned(),
             'riesgo' => $this->riesgo,
             'observaciones' => $this->observaciones,
             'patient' => $this->whenLoaded('patient', fn () => [

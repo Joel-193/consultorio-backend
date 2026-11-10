@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PregnancyClosureReason;
 use App\Enums\PregnancyStatus;
 use App\Models\Pregnancy;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -34,8 +35,9 @@ class UpdatePregnancyRequest extends FormRequest
 
     /**
      * Get the "after" validation callables for the request: the resulting
-     * pregnancy must be the patient's only ongoing one, not older than possible,
-     * and its FUM cannot be later than any of its controls.
+     * pregnancy must be the patient's only ongoing one, have consistent closure
+     * data, not overlap with her other pregnancies, and its FUM cannot be later
+     * than any of its controls. Reopening (estado en_curso) clears the closure.
      *
      * @return array<int, callable(Validator): void>
      */
@@ -43,32 +45,46 @@ class UpdatePregnancyRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->hasAny(['fum', 'estado'])) {
+                if ($validator->errors()->hasAny(['fum', 'estado', 'motivo_cierre', 'fecha_cierre'])) {
                     return;
                 }
 
                 /** @var Pregnancy $pregnancy */
                 $pregnancy = $this->route('pregnancy');
                 $fum = $this->input('fum', $pregnancy->fum->toDateString());
-                $isOngoing = $this->enum('estado', PregnancyStatus::class, $pregnancy->estado) === PregnancyStatus::EnCurso;
+                $estado = $this->enum('estado', PregnancyStatus::class, $pregnancy->estado);
+                $keepsClosure = $estado === PregnancyStatus::Finalizado && $pregnancy->estado === PregnancyStatus::Finalizado;
 
-                $otherOngoing = Pregnancy::where('patient_id', $pregnancy->patient_id)
-                    ->whereKeyNot($pregnancy->id)
-                    ->where('estado', PregnancyStatus::EnCurso)
-                    ->exists();
-
-                if ($isOngoing && $otherOngoing) {
-                    $validator->errors()->add('estado', StorePregnancyRequest::ONGOING_TAKEN_MESSAGE);
-                }
-
-                if ($isOngoing && StorePregnancyRequest::exceedsMaxWeeks($fum)) {
-                    $validator->errors()->add('fum', StorePregnancyRequest::tooOldMessage());
-                }
+                StorePregnancyRequest::validatePregnancy($validator, $pregnancy->patient_id, [
+                    'fum' => $fum,
+                    'estado' => $estado,
+                    'motivo_cierre' => $this->has('motivo_cierre') || ! $keepsClosure
+                        ? $this->enum('motivo_cierre', PregnancyClosureReason::class)
+                        : $pregnancy->motivo_cierre,
+                    'fecha_cierre' => $this->has('fecha_cierre') || ! $keepsClosure
+                        ? $this->input('fecha_cierre')
+                        : $pregnancy->fecha_cierre?->toDateString(),
+                    'observaciones_cierre' => $this->has('observaciones_cierre') || ! $keepsClosure
+                        ? $this->input('observaciones_cierre')
+                        : $pregnancy->observaciones_cierre,
+                ], ongoingKey: 'estado', current: $pregnancy, closing: $estado === PregnancyStatus::Finalizado && ! $keepsClosure);
 
                 if ($pregnancy->prenatalControls()->whereDate('fecha', '<', $fum)->exists()) {
                     $validator->errors()->add('fum', 'La FUM no puede ser posterior a la fecha de un control prenatal ya registrado.');
                 }
             },
         ];
+    }
+
+    /**
+     * Fields to save: reopening a pregnancy clears its closure.
+     *
+     * @return array<string, mixed>
+     */
+    public function pregnancyData(): array
+    {
+        return $this->enum('estado', PregnancyStatus::class) === PregnancyStatus::EnCurso
+            ? [...$this->validated(), 'motivo_cierre' => null, 'fecha_cierre' => null, 'observaciones_cierre' => null]
+            : $this->validated();
     }
 }

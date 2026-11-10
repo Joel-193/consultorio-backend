@@ -229,6 +229,9 @@ return [
         'fcf' => 'FCF',
         'movimientos_fetales' => 'movimientos fetales',
         'edema' => 'edema',
+        'motivo_cierre' => 'motivo de cierre',
+        'fecha_cierre' => 'fecha de cierre',
+        'observaciones_cierre' => 'observaciones del cierre',
     ],
 
 ];

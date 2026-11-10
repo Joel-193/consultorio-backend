@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\PregnancyClosureReason;
 use App\Enums\PregnancyRisk;
 use App\Enums\PregnancyStatus;
+use App\Services\AgendaService;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\PregnancyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['patient_id', 'fum', 'estado', 'riesgo', 'observaciones'])]
+#[Fillable(['patient_id', 'fum', 'estado', 'motivo_cierre', 'fecha_cierre', 'observaciones_cierre', 'riesgo', 'observaciones'])]
 class Pregnancy extends Model
 {
     /** @use HasFactory<PregnancyFactory> */
@@ -40,6 +43,20 @@ class Pregnancy extends Model
     public const int MAX_SEMANAS_GESTACION = 45;
 
     /**
+     * Weeks since the FUM after which an ongoing pregnancy without an outcome is probably
+     * abandoned: the physician is notified once (`pregnancies:notify-without-closure`).
+     * ⚠ Clinical threshold to confirm with the physician.
+     */
+    public const int SEMANAS_SIN_CIERRE = 44;
+
+    /**
+     * Weeks after its FUM that a finished pregnancy without a closing date occupies when
+     * checking that two pregnancies of the same patient do not overlap.
+     * ⚠ Clinical threshold to confirm with the physician.
+     */
+    public const int SEMANAS_MARGEN_SIN_CIERRE = 4;
+
+    /**
      * Calculate the due date (FPP) whenever the last menstrual period (FUM) changes.
      */
     protected static function booted(): void
@@ -57,6 +74,66 @@ class Pregnancy extends Model
     public function weeksOn(?CarbonInterface $date = null): int
     {
         return intdiv((int) $this->fum->diffInDays($date ?? today()), 7);
+    }
+
+    /**
+     * Last date the pregnancy occupies: its closing date, FUM + SEMANAS_MARGEN_SIN_CIERRE for a
+     * finished one without it, or null (open) while it is ongoing.
+     */
+    public static function endDateFor(CarbonInterface|string $fum, PregnancyStatus $estado, CarbonInterface|string|null $fechaCierre): ?CarbonImmutable
+    {
+        return match (true) {
+            $fechaCierre !== null => CarbonImmutable::parse($fechaCierre),
+            $estado === PregnancyStatus::EnCurso => null,
+            default => CarbonImmutable::parse($fum)->addWeeks(self::SEMANAS_MARGEN_SIN_CIERRE),
+        };
+    }
+
+    /**
+     * Another pregnancy of the patient whose dates overlap with the given ones, if any.
+     */
+    public static function firstOverlapping(int $patientId, CarbonInterface|string $fum, ?CarbonInterface $end, ?int $exceptId = null): ?self
+    {
+        $fum = CarbonImmutable::parse($fum);
+
+        return self::where('patient_id', $patientId)
+            ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
+            ->when($end, fn ($query) => $query->whereDate('fum', '<=', $end))
+            ->orderBy('fum')
+            ->get()
+            ->first(function (self $other) use ($fum): bool {
+                $otherEnd = self::endDateFor($other->fum, $other->estado, $other->fecha_cierre);
+
+                return $otherEnd === null || $fum->lte($otherEnd);
+            });
+    }
+
+    /**
+     * Explain how a pregnancy with the given FUM overlaps with this one, for the 422 messages.
+     */
+    public function overlapMessage(CarbonInterface|string $fum): string
+    {
+        $end = self::endDateFor($this->fum, $this->estado, $this->fecha_cierre);
+        $detalle = match (true) {
+            $this->estado === PregnancyStatus::EnCurso => 'en curso',
+            $this->fecha_cierre !== null => 'cerrado el '.AgendaService::formatDate($this->fecha_cierre),
+            default => 'sin fecha de cierre; se toman '.self::SEMANAS_MARGEN_SIN_CIERRE.' semanas desde su FUM',
+        };
+        $mensaje = 'Las fechas se cruzan con otro embarazo de la paciente (FUM '.AgendaService::formatDate($this->fum).", {$detalle}).";
+
+        return match (true) {
+            $this->fum->gt(CarbonImmutable::parse($fum)) => $mensaje.' Este embarazo debe terminar antes del '.AgendaService::formatDate($this->fum).'.',
+            $end === null => $mensaje.' Cierre primero el embarazo en curso indicando el motivo: '.PregnancyClosureReason::OPCIONES.'.',
+            default => $mensaje.' La FUM debe ser posterior al '.AgendaService::formatDate($end).'.',
+        };
+    }
+
+    /**
+     * Whether the pregnancy is ongoing for longer than SEMANAS_SIN_CIERRE weeks without an outcome.
+     */
+    public function isProbablyAbandoned(): bool
+    {
+        return $this->estado === PregnancyStatus::EnCurso && $this->fum->lt(today()->subWeeks(self::SEMANAS_SIN_CIERRE));
     }
 
     /**
@@ -80,6 +157,8 @@ class Pregnancy extends Model
             'fum' => 'date:Y-m-d',
             'fpp' => 'date:Y-m-d',
             'estado' => PregnancyStatus::class,
+            'motivo_cierre' => PregnancyClosureReason::class,
+            'fecha_cierre' => 'date:Y-m-d',
             'riesgo' => PregnancyRisk::class,
         ];
     }

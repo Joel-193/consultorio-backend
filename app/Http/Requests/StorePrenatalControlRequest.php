@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PregnancyStatus;
 use App\Models\Consultation;
 use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
@@ -18,6 +19,11 @@ class StorePrenatalControlRequest extends FormRequest
      * Message shown when a control is sent without any measurement or observation.
      */
     public const EMPTY_CONTROL_MESSAGE = 'Ingrese al menos un dato del control prenatal.';
+
+    /**
+     * Message shown when a control is sent to a closed pregnancy.
+     */
+    public const CLOSED_PREGNANCY_MESSAGE = 'El embarazo está cerrado: no admite nuevos controles. Si se cerró por error, reábralo primero.';
 
     /**
      * Message shown when the consultation already has a prenatal control.
@@ -78,6 +84,12 @@ class StorePrenatalControlRequest extends FormRequest
             function (Validator $validator): void {
                 /** @var Pregnancy $pregnancy */
                 $pregnancy = $this->route('pregnancy');
+
+                if ($pregnancy->estado !== PregnancyStatus::EnCurso) {
+                    $validator->errors()->add('control', self::CLOSED_PREGNANCY_MESSAGE);
+
+                    return;
+                }
 
                 if (! self::hasAnyMeasurement($this->all())) {
                     $validator->errors()->add('control', self::EMPTY_CONTROL_MESSAGE);

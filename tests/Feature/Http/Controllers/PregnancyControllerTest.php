@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PregnancyClosureReason;
 use App\Models\AuditLog;
 use App\Models\Patient;
 use App\Models\Pregnancy;
@@ -101,6 +102,50 @@ describe('store', function () {
             ->assertJsonValidationErrors(['patient_id' => 'La paciente ya tiene un embarazo en curso.']);
     });
 
+    it('tells how to close the ongoing pregnancy, and warns when it is probably abandoned', function () {
+        $ongoing = Pregnancy::factory()->for($this->patient)->create(['fum' => '2025-12-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-10-01'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['patient_id' => 'Ciérrelo primero indicando el motivo: aborto o pérdida (espontáneo, inducido, ectópico o mola), parto o cesárea, abandono, traslado u otro.'])
+            ->assertJsonValidationErrors(['patient_id' => 'FUM 01/12/2025, 48 semanas. Lleva más de 44 semanas sin desenlace: probablemente se abandonó.']);
+
+        expect($ongoing->fresh()->estado->value)->toBe('en_curso');
+    });
+
+    it('accepts a new pregnancy whose FUM is after the closing date of the previous one', function () {
+        Pregnancy::factory()->for($this->patient)->cerrado(PregnancyClosureReason::AbortoEspontaneo)->create(['fum' => '2026-03-01', 'fecha_cierre' => '2026-05-10']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-05-10'])
+            ->assertJsonValidationErrors(['fum' => 'Las fechas se cruzan con otro embarazo de la paciente (FUM 01/03/2026, cerrado el 10/05/2026). La FUM debe ser posterior al 10/05/2026.']);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-05-11'])->assertCreated();
+    });
+
+    it('uses the FUM plus four weeks of a previous pregnancy without closing date', function () {
+        Pregnancy::factory()->for($this->patient)->cerrado(PregnancyClosureReason::Otro, observaciones: 'Sin datos')->create(['fum' => '2026-06-27']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-07-20'])
+            ->assertJsonValidationErrors(['fum' => 'sin fecha de cierre; se toman 4 semanas desde su FUM). La FUM debe ser posterior al 25/07/2026.']);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-07-26'])->assertCreated();
+    });
+
+    it('rejects a past finished pregnancy that overlaps with the ongoing one', function () {
+        Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-06-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-03-01', 'estado' => 'finalizado', 'motivo_cierre' => 'aborto_espontaneo', 'fecha_cierre' => '2026-06-15'])
+            ->assertJsonValidationErrors(['fecha_cierre' => 'Este embarazo debe terminar antes del 01/06/2026.']);
+
+        $this->postJson('/api/pregnancies', ['patient_id' => $this->patient->id, 'fum' => '2026-03-01', 'estado' => 'finalizado', 'motivo_cierre' => 'aborto_espontaneo', 'fecha_cierre' => '2026-04-20'])
+            ->assertCreated()
+            ->assertJsonPath('data.semanas_al_cierre', 7);
+    });
+
     it('allows registering a past finished pregnancy while another is ongoing', function () {
         Pregnancy::factory()->for($this->patient)->create();
         Sanctum::actingAs($this->medico);
@@ -136,6 +181,77 @@ describe('store', function () {
         $this->postJson('/api/pregnancies', [])
             ->assertJsonValidationErrors(['patient_id', 'fum' => 'El campo FUM es obligatorio.']);
     });
+});
+
+describe('close', function () {
+    it('closes an ongoing pregnancy with its reason and date, and audits it', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-03-01']);
+        PrenatalControl::factory()->for($pregnancy)->create(['fecha' => '2026-05-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson("/api/pregnancies/{$pregnancy->id}/close", ['motivo_cierre' => 'abandono', 'fecha_cierre' => '2026-05-01', 'observaciones_cierre' => 'Dejó de asistir'])
+            ->assertOk()
+            ->assertJsonPath('data.estado', 'finalizado')
+            ->assertJsonPath('data.motivo_cierre', 'abandono')
+            ->assertJsonPath('data.fecha_cierre', '2026-05-01')
+            ->assertJsonPath('data.observaciones_cierre', 'Dejó de asistir')
+            ->assertJsonPath('data.semanas_al_cierre', 8)
+            ->assertJsonPath('data.controles_count', 1);
+
+        expect(AuditLog::sole()->valores_nuevos)->toMatchArray(['estado' => 'finalizado', 'motivo_cierre' => 'abandono']);
+    });
+
+    it('accepts every closing reason', function (string $motivo) {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-02-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson("/api/pregnancies/{$pregnancy->id}/close", ['motivo_cierre' => $motivo, 'fecha_cierre' => '2026-04-01', 'observaciones_cierre' => 'Detalle'])
+            ->assertOk()
+            ->assertJsonPath('data.motivo_cierre', $motivo);
+    })->with(['parto', 'cesarea', 'aborto_espontaneo', 'aborto_inducido', 'ectopico', 'mola', 'abandono', 'traslado', 'otro']);
+
+    it('validates the reason, the date and the notes', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-03-01']);
+        PrenatalControl::factory()->for($pregnancy)->create(['fecha' => '2026-06-01']);
+        Sanctum::actingAs($this->medico);
+        $url = "/api/pregnancies/{$pregnancy->id}/close";
+
+        $this->postJson($url, [])->assertJsonValidationErrors(['motivo_cierre', 'fecha_cierre']);
+        $this->postJson($url, ['motivo_cierre' => 'olvido', 'fecha_cierre' => '2026-11-09'])->assertJsonValidationErrors(['motivo_cierre', 'fecha_cierre']);
+        $this->postJson($url, ['motivo_cierre' => 'otro', 'fecha_cierre' => '2026-07-01'])
+            ->assertJsonValidationErrors(['observaciones_cierre' => 'Describa el motivo de cierre.']);
+        $this->postJson($url, ['motivo_cierre' => 'parto', 'fecha_cierre' => '2026-02-01'])
+            ->assertJsonValidationErrors(['fecha_cierre' => 'La fecha de cierre no puede ser anterior a la FUM (01/03/2026).']);
+        $this->postJson($url, ['motivo_cierre' => 'traslado', 'fecha_cierre' => '2026-05-01'])
+            ->assertJsonValidationErrors(['fecha_cierre' => 'Hay controles prenatales posteriores a esa fecha (el último, el 01/06/2026).']);
+
+        expect($pregnancy->fresh()->estado->value)->toBe('en_curso');
+    });
+
+    it('rejects a birth or loss later than the longest plausible gestation, but not an abandonment', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2025-10-01']);
+        Sanctum::actingAs($this->medico);
+        $url = "/api/pregnancies/{$pregnancy->id}/close";
+
+        $this->postJson($url, ['motivo_cierre' => 'parto', 'fecha_cierre' => '2026-11-01'])
+            ->assertJsonValidationErrors(['fecha_cierre' => 'En esa fecha el embarazo tendría más de 45 semanas.']);
+        $this->postJson($url, ['motivo_cierre' => 'abandono', 'fecha_cierre' => '2026-11-01'])->assertOk();
+    });
+
+    it('does not close a pregnancy twice', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->finalizado()->create();
+        Sanctum::actingAs($this->medico);
+
+        $this->postJson("/api/pregnancies/{$pregnancy->id}/close", ['motivo_cierre' => 'parto', 'fecha_cierre' => '2026-11-01'])
+            ->assertJsonValidationErrors(['estado' => 'El embarazo ya está cerrado.']);
+    });
+
+    it('is only for the physician', function (string $role) {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create();
+        Sanctum::actingAs(User::factory()->{$role}()->create());
+
+        $this->postJson("/api/pregnancies/{$pregnancy->id}/close", ['motivo_cierre' => 'parto', 'fecha_cierre' => '2026-11-01'])->assertForbidden();
+    })->with(['secretaria', 'admin']);
 });
 
 describe('show', function () {
@@ -185,14 +301,54 @@ describe('update', function () {
             ->and($log->valores_nuevos)->toBe(['fum' => '2026-04-15']);
     });
 
-    it('finishes a pregnancy and stops reporting the current weeks', function () {
-        $pregnancy = Pregnancy::factory()->for($this->patient)->create();
+    it('requires the reason and date when it finishes an ongoing pregnancy', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-02-01']);
         Sanctum::actingAs($this->medico);
 
         $this->putJson("/api/pregnancies/{$pregnancy->id}", ['estado' => 'finalizado'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['motivo_cierre', 'fecha_cierre']);
+
+        $this->putJson("/api/pregnancies/{$pregnancy->id}", ['estado' => 'finalizado', 'motivo_cierre' => 'parto', 'fecha_cierre' => '2026-11-01'])
             ->assertOk()
             ->assertJsonPath('data.estado', 'finalizado')
+            ->assertJsonPath('data.motivo_cierre', 'parto')
+            ->assertJsonPath('data.semanas_al_cierre', 39)
             ->assertJsonPath('data.semanas_actuales', null);
+    });
+
+    it('corrects the closure of a finished pregnancy and audits it', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-02-01']);
+        $pregnancy->update(['estado' => 'finalizado', 'motivo_cierre' => 'parto', 'fecha_cierre' => '2026-11-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->putJson("/api/pregnancies/{$pregnancy->id}", ['motivo_cierre' => 'cesarea'])
+            ->assertOk()
+            ->assertJsonPath('data.motivo_cierre', 'cesarea')
+            ->assertJsonPath('data.fecha_cierre', '2026-11-01');
+
+        expect(AuditLog::sole()->valores_nuevos)->toBe(['motivo_cierre' => 'cesarea']);
+    });
+
+    it('reopens a pregnancy closed by mistake and clears its closure', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-06-01']);
+        $pregnancy->update(['estado' => 'finalizado', 'motivo_cierre' => 'abandono', 'fecha_cierre' => '2026-10-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->putJson("/api/pregnancies/{$pregnancy->id}", ['estado' => 'en_curso'])
+            ->assertOk()
+            ->assertJsonPath('data.estado', 'en_curso')
+            ->assertJsonPath('data.motivo_cierre', null)
+            ->assertJsonPath('data.fecha_cierre', null)
+            ->assertJsonPath('data.semanas_actuales', 22);
+    });
+
+    it('rejects closure data for an ongoing pregnancy', function () {
+        $pregnancy = Pregnancy::factory()->for($this->patient)->create(['fum' => '2026-06-01']);
+        Sanctum::actingAs($this->medico);
+
+        $this->putJson("/api/pregnancies/{$pregnancy->id}", ['motivo_cierre' => 'parto'])
+            ->assertJsonValidationErrors(['motivo_cierre' => 'Solo un embarazo finalizado tiene datos de cierre.']);
     });
 
     it('does not reopen a pregnancy when the patient has another ongoing one', function () {

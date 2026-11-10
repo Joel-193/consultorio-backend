@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PregnancyStatus;
+use App\Http\Requests\ClosePregnancyRequest;
 use App\Http\Requests\IndexPregnancyRequest;
 use App\Http\Requests\StorePregnancyRequest;
 use App\Http\Requests\UpdatePregnancyRequest;
@@ -71,7 +72,7 @@ class PregnancyController extends Controller
      */
     public function update(UpdatePregnancyRequest $request, Pregnancy $pregnancy): PregnancyResource
     {
-        $pregnancy->fill($request->validated());
+        $pregnancy->fill($request->pregnancyData());
 
         try {
             DB::transaction(function () use ($pregnancy, $request): void {
@@ -84,6 +85,18 @@ class PregnancyController extends Controller
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['estado' => StorePregnancyRequest::ONGOING_TAKEN_MESSAGE]);
         }
+
+        return new PregnancyResource($this->loadDetail($pregnancy));
+    }
+
+    /**
+     * Close an ongoing pregnancy with its reason and date, recording it in the audit log.
+     */
+    public function close(ClosePregnancyRequest $request, Pregnancy $pregnancy): PregnancyResource
+    {
+        $pregnancy->fill([...$request->validated(), 'estado' => PregnancyStatus::Finalizado]);
+
+        AuditLog::saveAudited($pregnancy, $request);
 
         return new PregnancyResource($this->loadDetail($pregnancy));
     }

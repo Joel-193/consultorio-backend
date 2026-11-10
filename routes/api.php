@@ -38,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('consultations', ConsultationController::class)->except('destroy');
 
+    Route::post('/pregnancies/{pregnancy}/close', [PregnancyController::class, 'close'])->name('pregnancies.close');
     Route::apiResource('pregnancies', PregnancyController::class)->except('destroy');
     Route::apiResource('pregnancies.controls', PrenatalControlController::class)->parameters(['controls' => 'prenatalControl'])->scoped(['prenatalControl' => 'id'])->except('destroy');
 

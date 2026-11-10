@@ -491,7 +491,9 @@ paciente, vinculado a la consulta y con su fecha, **en la misma transacción** (
 ```json
 {
   "id": 3, "fum": "2026-05-01", "fpp": "2027-02-05", "semanas_actuales": 27,
-  "estado": "en_curso", "riesgo": "bajo", "observaciones": null,
+  "estado": "en_curso", "motivo_cierre": null, "fecha_cierre": null, "observaciones_cierre": null,
+  "semanas_al_cierre": null, "sin_cierre_hace_mucho": false,
+  "riesgo": "bajo", "observaciones": null,
   "patient": { "id": 1, "nombre_completo": "María Pérez López", "numero_historia": "HC-000001", "deleted_at": null },
   "controles_count": 2,
   "controles": [ ...PrenatalControl ],
@@ -500,7 +502,13 @@ paciente, vinculado a la consulta y con su fecha, **en la misma transacción** (
 ```
 - `fpp` = FUM + 280 días (Naegele), calculada en el servidor.
 - `semanas_actuales`: semanas cumplidas a hoy; `null` si está `finalizado`.
-- `controles` solo viene en `GET /pregnancies/{id}` y en la respuesta del `PUT` (orden cronológico).
+- `controles` solo viene en `GET /pregnancies/{id}` y en la respuesta del `PUT` y del cierre (orden cronológico).
+- `motivo_cierre`: `parto`, `cesarea`, `aborto_espontaneo`, `aborto_inducido`, `ectopico`, `mola`, `abandono`
+  (dejó de asistir sin desenlace conocido), `traslado` u `otro`; `null` si está en curso. Un embarazo `finalizado`
+  registrado como antecedente puede no tener motivo ni fecha.
+- `semanas_al_cierre`: semanas cumplidas en `fecha_cierre` (o `null`).
+- `sin_cierre_hace_mucho`: `true` si está `en_curso` y pasaron más de 44 semanas desde la FUM (probable abandono;
+  el médico recibe una notificación `embarazo_sin_cierre`). No se cierra solo.
 
 **PrenatalControl**:
 ```json
@@ -519,6 +527,7 @@ paciente, vinculado a la consulta y con su fecha, **en la misma transacción** (
 | POST | `/pregnancies` | → 201. Campos abajo |
 | GET | `/pregnancies/{id}` | Detalle con `controles`. También para pacientes eliminados |
 | PUT | `/pregnancies/{id}` | Corrección; queda en la auditoría |
+| POST | `/pregnancies/{id}/close` | Cierra un embarazo `en_curso` → 200 `{ "data": Pregnancy }`. Queda en la auditoría |
 | GET | `/pregnancies/{id}/controls` | Controles en orden cronológico (sin paginar) |
 | POST | `/pregnancies/{id}/controls` | → 201. Campos abajo |
 | GET | `/pregnancies/{id}/controls/{controlId}` | Detalle. Control de otro embarazo → 404 |
@@ -530,10 +539,28 @@ Embarazo (`POST`; en `PUT` todo es opcional y no se cambia `patient_id`):
 - `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, no futura), `estado` (por defecto `en_curso`),
   `riesgo` (por defecto `bajo`), `observaciones`.
 - Una paciente solo puede tener **un embarazo `en_curso`** → 422 en `errors.patient_id` (`POST`) o `errors.estado` (`PUT`, al reabrir):
-  "La paciente ya tiene un embarazo en curso.". Se pueden registrar embarazos anteriores como `finalizado`.
+  «La paciente ya tiene un embarazo en curso. Ciérrelo primero indicando el motivo: aborto o pérdida (espontáneo, inducido,
+  ectópico o mola), parto o cesárea, abandono, traslado u otro. Embarazo en curso: FUM 01/12/2025, 48 semanas.» y, si pasaron
+  más de 44 semanas, «Lleva más de 44 semanas sin desenlace: probablemente se abandonó.». Se pueden registrar embarazos
+  anteriores como `finalizado` (con `motivo_cierre`, `fecha_cierre` y `observaciones_cierre` opcionales).
+- **Sin cruces de fechas** entre los embarazos de la paciente → 422 en `errors.fum` (o `errors.fecha_cierre` si el otro
+  embarazo es posterior). Cada embarazo ocupa de su FUM a su `fecha_cierre`; si está en curso, hasta hoy y sin fin; si está
+  finalizado sin fecha de cierre, FUM + 4 semanas. Ej.: «Las fechas se cruzan con otro embarazo de la paciente (FUM
+  01/03/2026, cerrado el 10/05/2026). La FUM debe ser posterior al 10/05/2026.».
 - Un embarazo `en_curso` no puede tener más de 45 semanas → 422 en `errors.fum`.
 - `PUT` con otra `fum`: se recalculan `fpp` y las `semanas_gestacion` de todos sus controles. 422 si la nueva FUM es
   posterior a algún control.
+- `PUT` de `en_curso` a `finalizado`: exige `motivo_cierre` y `fecha_cierre` (igual que el cierre). En uno ya finalizado,
+  corrige `motivo_cierre`, `fecha_cierre` u `observaciones_cierre`. `PUT estado=en_curso` **reabre** un embarazo cerrado
+  por error y borra sus datos de cierre (422 si la paciente tiene otro en curso o si las fechas se cruzan). Enviar datos de
+  cierre a un embarazo en curso → 422 en `errors.motivo_cierre`.
+
+Cierre (`POST /pregnancies/{id}/close`):
+- `motivo_cierre*` (ver valores arriba), `fecha_cierre*` (`YYYY-MM-DD`, no futura, no antes de la FUM ni del último
+  control), `observaciones_cierre` (obligatorias con `motivo_cierre=otro` → «Describa el motivo de cierre.»).
+- `fecha_cierre` es la del desenlace; para `abandono` o `traslado`, la última fecha con noticias (último control o cita).
+  Para parto, cesárea y pérdidas no puede pasar de la semana 45 (abandono, traslado y otro sí).
+- Embarazo ya cerrado → 422 en `errors.estado`: «El embarazo ya está cerrado. Corrija el cierre con la edición del embarazo.».
 
 Control (`POST`; en `PUT` todo es opcional):
 - `fecha` (`YYYY-MM-DD`, no futura; por defecto la de la consulta o hoy), entre la FUM y la semana 45 → 422 en `errors.fecha`.
@@ -543,6 +570,8 @@ Control (`POST`; en `PUT` todo es opcional):
   sistólica; se envían juntas), `altura_uterina` (cm, 0–50), `fcf` (lpm, 60–220), `movimientos_fetales` y `edema` (booleanos),
   `observaciones`.
 - Al menos una medición u `observaciones` → si no, 422 en `errors.control`: «Ingrese al menos un dato del control prenatal.».
+- Embarazo cerrado (`finalizado`) → 422 en `errors.control`: «El embarazo está cerrado: no admite nuevos controles. Si se
+  cerró por error, reábralo primero.». Los controles ya registrados se pueden seguir corrigiendo con `PUT`.
 
 ---
 

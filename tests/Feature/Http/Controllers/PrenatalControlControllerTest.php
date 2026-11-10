@@ -95,9 +95,19 @@ describe('store', function () {
         $this->postJson(controlsUrl($this->pregnancy), ['fecha' => '2026-11-09'])
             ->assertJsonValidationErrors(['fecha']);
 
-        $finished = Pregnancy::factory()->for($this->patient)->finalizado()->create(['fum' => '2025-01-01']);
-        $this->postJson(controlsUrl($finished), ['fecha' => '2025-11-20'])
+        $old = Pregnancy::factory()->create(['fum' => '2025-01-01']);
+        $this->postJson(controlsUrl($old), ['fecha' => '2025-11-20', 'peso' => 70])
             ->assertJsonValidationErrors(['fecha' => 'En esa fecha el embarazo tendría más de 45 semanas.']);
+    });
+
+    it('rejects new controls for a closed pregnancy', function () {
+        $closed = Pregnancy::factory()->for(Patient::factory())->finalizado()->create();
+
+        $this->postJson(controlsUrl($closed), ['fecha' => $closed->fecha_cierre->toDateString(), 'peso' => 70])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['control' => 'El embarazo está cerrado: no admite nuevos controles.']);
+
+        expect($closed->prenatalControls()->count())->toBe(0);
     });
 
     it('rejects a control without any measurement or observation', function () {
