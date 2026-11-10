@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\SearchesByWords;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +20,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, SearchesByWords;
 
     /**
      * Staff phone: Ecuadorian mobile, 10 digits starting with 09 (used with "required").
@@ -60,20 +61,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Filter users whose name or email match every word of the search term (case-insensitive).
+     * Filter users whose name or email match every word of the search term (ignoring case and accents).
      *
      * @param  Builder<User>  $query
      */
     #[Scope]
     protected function search(Builder $query, string $term): void
     {
-        foreach (preg_split('/\s+/', trim($term), flags: PREG_SPLIT_NO_EMPTY) as $word) {
-            $pattern = '%'.addcslashes($word, '%_\\').'%';
-
-            $query->where(function (Builder $query) use ($pattern): void {
-                $query->whereLike('nombre', $pattern)->orWhereLike('email', $pattern);
-            });
-        }
+        $this->whereEveryWordMatches($query, ['nombre', 'email'], $term);
     }
 
     /**

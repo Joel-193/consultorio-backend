@@ -70,6 +70,21 @@ describe('index', function () {
         'clinical record number' => 'hc-000777',
     ]);
 
+    it('ignores accents in the search, in both directions', function (string $search) {
+        $accented = Patient::factory()->create(['nombres' => 'María', 'apellidos' => 'Pérez Vélez']);
+        $plain = Patient::factory()->create(['nombres' => 'Maria', 'apellidos' => 'Perez Velez']);
+        Patient::factory()->create(['nombres' => 'Ana', 'apellidos' => 'Mero Vera']);
+        Sanctum::actingAs($this->secretaria);
+
+        $ids = $this->getJson('/api/patients?search='.urlencode($search))->assertOk()->json('data.*.id');
+
+        expect($ids)->toEqualCanonicalizing([$accented->id, $plain->id]);
+    })->with([
+        'without accents' => 'perez',
+        'with accents' => 'Pérez',
+        'two words mixed' => 'maría velez',
+    ]);
+
     it('treats like wildcards in the search term as literal characters', function () {
         Patient::factory()->create();
         Sanctum::actingAs($this->secretaria);

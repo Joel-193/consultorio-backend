@@ -41,11 +41,24 @@ describe('index', function () {
         User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.test']);
         Sanctum::actingAs($this->admin);
 
-        $response = $this->getJson('/api/users?search=PÉREZ')->assertOk();
+        $response = $this->getJson('/api/users?search=laura')->assertOk();
         expect($response->json('data.*.nombre'))->toBe(['Laura Pérez']);
 
-        $response = $this->getJson('/api/users?search=perez')->assertOk();
+        $response = $this->getJson('/api/users?search=cperez')->assertOk();
         expect($response->json('data.*.nombre'))->toBe(['Carlos Ruiz']);
+    });
+
+    it('ignores accents in the search, in both directions', function () {
+        $this->admin->update(['nombre' => 'Admin', 'email' => 'admin@consultorio.test']);
+        User::factory()->create(['nombre' => 'Laura Pérez', 'email' => 'laura@consultorio.test']);
+        User::factory()->create(['nombre' => 'Rosa Perez', 'email' => 'rosa@consultorio.test']);
+        User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.test']);
+        Sanctum::actingAs($this->admin);
+
+        foreach (['perez', 'PÉREZ', 'pérez'] as $search) {
+            $response = $this->getJson('/api/users?search='.urlencode($search).'&sort=nombre')->assertOk();
+            expect($response->json('data.*.nombre'))->toBe(['Laura Pérez', 'Rosa Perez']);
+        }
     });
 
     it('filters users by rol and activo', function () {

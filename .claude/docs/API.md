@@ -128,7 +128,7 @@ Usuarios de prueba (seeder): `admin@consultorio.test`, `medico@consultorio.test`
 
 | Método | Ruta | Notas |
 |---|---|---|
-| GET | `/users` | Paginado. Filtros: `search` (nombre o email, cada palabra), `rol`, `activo` (`1`/`0`), `per_page` (1–100, def. 15). `sort`: `nombre`, `email`, `rol`, `created_at` (`-` = desc). Por defecto, por nombre |
+| GET | `/users` | Paginado. Filtros: `search` (nombre o email, cada palabra, sin distinguir mayúsculas ni tildes), `rol`, `activo` (`1`/`0`), `per_page` (1–100, def. 15). `sort`: `nombre`, `email`, `rol`, `created_at` (`-` = desc). Por defecto, por nombre |
 | POST | `/users` | `nombre*`, `email*` (único), `telefono*`, `password*`, `rol*`, `activo` (bool) |
 | GET | `/users/{id}` | |
 | PUT | `/users/{id}` | Todos opcionales. El admin no puede cambiar su propio `rol`, `activo` ni `password` (la suya, con `PUT /me/password`). Desactivar o cambiar la contraseña revoca los tokens del usuario |
@@ -164,7 +164,7 @@ al restaurar o en la ficha (`GET /patients/{id}`) **cuando quien consulta es mé
 | POST | `/patients/{id}/restore` | Solo secretaria. Restaura un paciente eliminado → 200 `{ "data": Patient }`. Si no está eliminado → **409** |
 
 Listado (`GET /patients`), todo se aplica en el servidor sobre todos los registros y se combina:
-- `search`: busca por palabra en nombres, apellidos, cédula y n.º de historia (distingue acentos).
+- `search`: busca por palabra en nombres, apellidos, cédula y n.º de historia, sin distinguir mayúsculas ni tildes («perez» encuentra «Pérez» y viceversa).
 - `numero_historia`, `cedula`: coincidencia parcial, sin distinguir mayúsculas.
 - `estado_civil`: valor exacto del enum.
 - `sort`: `numero_historia`, `apellidos`, `cedula`, `fecha_nacimiento` o `created_at`; con `-` delante es

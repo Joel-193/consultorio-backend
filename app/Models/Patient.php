@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MaritalStatus;
+use App\Models\Concerns\SearchesByWords;
 use Database\Factories\PatientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Patient extends Model
 {
     /** @use HasFactory<PatientFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, SearchesByWords, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.
@@ -62,23 +63,14 @@ class Patient extends Model
 
     /**
      * Filter patients whose names, cédula or clinical record number match every
-     * word of the search term (case-insensitive).
+     * word of the search term (ignoring case and accents).
      *
      * @param  Builder<Patient>  $query
      */
     #[Scope]
     protected function search(Builder $query, string $term): void
     {
-        foreach (preg_split('/\s+/', trim($term), flags: PREG_SPLIT_NO_EMPTY) as $word) {
-            $pattern = '%'.addcslashes($word, '%_\\').'%';
-
-            $query->where(function (Builder $query) use ($pattern): void {
-                $query->whereLike('nombres', $pattern)
-                    ->orWhereLike('apellidos', $pattern)
-                    ->orWhereLike('cedula', $pattern)
-                    ->orWhereLike('numero_historia', $pattern);
-            });
-        }
+        $this->whereEveryWordMatches($query, ['nombres', 'apellidos', 'cedula', 'numero_historia'], $term);
     }
 
     /**
