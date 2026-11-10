@@ -391,7 +391,8 @@ POST y PUT devuelven además las citas pendientes que quedaron dentro del bloque
 
 ## Notificaciones
 
-Avisos persistentes de cambios de horario que dejan citas por reprogramar. Se crean solo si hay citas afectadas:
+Avisos persistentes de cambios de horario que dejan citas por reprogramar, y de embarazos sin cierre. Los de horario se
+crean solo si hay citas afectadas:
 - `turno_editado` (`PUT /schedule/hours/{id}`) y `turno_eliminado` (`DELETE /schedule/hours/{id}`).
 - `bloqueo_creado` (`POST /schedule/blocks`) y `bloqueo_editado` (`PUT /schedule/blocks/{id}`), solo para **cierres**.
 - Crear un turno o eliminar un bloqueo solo libera horas: no notifican.
@@ -402,7 +403,17 @@ Ausencias del médico: **solo a la secretaria**, y solo dos eventos:
 - `ausencia_terminada` (`POST /schedule/blocks/{id}/end-now` de una ausencia), con `citas` vacío.
 - Ambas traen `datos.bloqueo_id` (no se expone en la respuesta; el frontend enlaza a Días no laborables).
 
-Destinatarios: los usuarios activos de los otros roles. El admin notifica al médico y a la secretaria, y el médico al admin y
+Embarazos sin cierre (aviso del sistema, **solo al médico**):
+- `embarazo_sin_cierre`: un embarazo `en_curso` con más de 44 semanas desde la FUM y sin desenlace. Lo genera cada día
+  a las 07:00 el comando `pregnancies:notify-without-closure` (en producción requiere el cron de `schedule:run`).
+- Una sola vez por embarazo mientras siga abierto; al cerrarlo deja de aplicar. Nada se cierra automáticamente.
+- `creado_por` es `null` (lo crea el sistema), `citas` viene vacío y trae `embarazo_id` y `patient_id` para enlazar a la
+  ficha de la paciente y cerrar el embarazo (`POST /pregnancies/{id}/close`). `fecha` es el día del aviso.
+- Mensaje: «Ana Pérez (HC-000123) lleva 48 semanas desde la FUM (01/12/2025) sin desenlace registrado. Revise si
+  corresponde cerrar el embarazo: aborto o pérdida (espontáneo, inducido, ectópico o mola), parto o cesárea, abandono,
+  traslado u otro.».
+
+Destinatarios de los cambios de horario: los usuarios activos de los otros roles. El admin notifica al médico y a la secretaria, y el médico al admin y
 a la secretaria. Nunca se notifica a quien hizo el cambio ni a otros usuarios de su mismo rol. Cada destinatario tiene su
 propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en la respuesta.
 
@@ -417,6 +428,7 @@ propio estado leído. Quien hace el cambio sigue recibiendo `citas_afectadas` en
   "leida": false, "leida_en": null, "created_at": "..."
 }
 ```
+`creado_por` puede ser `null` (aviso del sistema). `embarazo_id` y `patient_id` solo vienen en `embarazo_sin_cierre`.
 `fecha`: primera fecha afectada (para abrir la agenda). `citas` es la foto del momento del cambio: la cita pudo reprogramarse
 después (ver `GET /appointments/to-reschedule`). El admin recibe `citas` sin `paciente`.
 Las notificaciones con más de 90 días se borran cada noche, leídas o no (LOPDP).

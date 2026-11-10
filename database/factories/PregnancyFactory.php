@@ -41,16 +41,12 @@ class PregnancyFactory extends Factory
      */
     public function finalizado(): static
     {
-        return $this->state(function (array $attributes) {
-            $fum = fake()->dateTimeBetween('-2 years', '-11 months')->format('Y-m-d');
-
-            return [
-                'fum' => $fum,
-                'estado' => PregnancyStatus::Finalizado,
-                'motivo_cierre' => PregnancyClosureReason::Parto,
-                'fecha_cierre' => Carbon::parse($fum)->addWeeks(39)->addDays(fake()->numberBetween(0, 6))->toDateString(),
-            ];
-        });
+        return $this->state(fn (array $attributes) => [
+            'fum' => fake()->dateTimeBetween('-2 years', '-11 months')->format('Y-m-d'),
+            'estado' => PregnancyStatus::Finalizado,
+            'motivo_cierre' => PregnancyClosureReason::Parto,
+            'fecha_cierre' => fn (array $attributes) => Carbon::parse($attributes['fum'])->addWeeks(39)->addDays(fake()->numberBetween(0, 6))->toDateString(),
+        ]);
     }
 
     /**
@@ -61,7 +57,7 @@ class PregnancyFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'estado' => PregnancyStatus::Finalizado,
             'motivo_cierre' => $motivo,
-            'fecha_cierre' => $semanas === null ? null : Carbon::parse($attributes['fum'])->addWeeks($semanas)->toDateString(),
+            'fecha_cierre' => $semanas === null ? null : fn (array $attributes) => Carbon::parse($attributes['fum'])->addWeeks($semanas)->toDateString(),
             'observaciones_cierre' => $observaciones,
         ]);
     }
