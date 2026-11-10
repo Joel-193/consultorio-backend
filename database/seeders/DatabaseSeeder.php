@@ -9,6 +9,8 @@ use Illuminate\Database\Seeder;
  * Dates are relative to today, so the agenda always has past, current and upcoming data.
  *
  * php artisan migrate:fresh --seed
+ *
+ * In local and testing it also loads the pregnancy scenarios (PregnancyScenarioSeeder).
  */
 class DatabaseSeeder extends Seeder
 {
@@ -22,5 +24,9 @@ class DatabaseSeeder extends Seeder
             AppointmentSeeder::class,
             AbsenceSeeder::class,
         ]);
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(PregnancyScenarioSeeder::class);
+        }
     }
 }

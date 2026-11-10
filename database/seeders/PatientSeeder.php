@@ -33,7 +33,9 @@ class PatientSeeder extends Seeder
 
             $fecha = $pregnancy->fum->copy()->addWeeks(8);
 
-            while ($fecha->lte(today()) && $fecha->lte($pregnancy->fum->copy()->addWeeks(40))) {
+            $hasta = $pregnancy->fecha_cierre ?? today();
+
+            while ($fecha->lte($hasta) && $fecha->lte($pregnancy->fum->copy()->addWeeks(40))) {
                 PrenatalControl::factory()->for($pregnancy)->create(['fecha' => $fecha->toDateString()]);
                 $fecha = $fecha->addWeeks(fake()->numberBetween(4, 6));
             }

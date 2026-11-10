@@ -1,17 +1,20 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\PregnancyStatus;
 use App\Enums\ScheduleBlockType;
 use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Notification;
 use App\Models\Patient;
 use App\Models\Payment;
+use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
 use App\Models\ScheduleBlock;
 use App\Models\User;
 use App\Services\AgendaService;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\PregnancyScenarioSeeder;
 use Database\Seeders\UserSeeder;
 use Laravel\Sanctum\Sanctum;
 
@@ -43,6 +46,37 @@ it('seeds fundal heights consistent with the gestational age', function () {
         ->and($controls->where('semanas_gestacion', '>=', 12)->filter(
             fn (PrenatalControl $control) => abs($control->altura_uterina - $control->semanas_gestacion) > 2,
         ))->toBeEmpty();
+});
+
+it('seeds the pregnancy scenarios with their notifications for the physician', function () {
+    $scenarios = Pregnancy::where('observaciones', 'like', PregnancyScenarioSeeder::MARCA.'%')->get();
+    $medico = User::where('email', UserSeeder::MEDICO)->sole();
+    $notifications = Notification::receivedBy($medico)->where('tipo', 'embarazo_sin_cierre')->get();
+
+    expect($scenarios)->toHaveCount(6)
+        ->and($scenarios->where('estado', PregnancyStatus::EnCurso)->filter->isProbablyAbandoned())->toHaveCount(1)
+        ->and($scenarios->pluck('motivo_cierre')->filter()->map->value->sort()->values()->all())->toBe(['abandono', 'aborto_espontaneo', 'parto'])
+        ->and($notifications)->toHaveCount(2)
+        ->and($notifications->whereNull('leida_en'))->toHaveCount(1);
+
+    // Re-running the seeder does not duplicate anything, and the daily check has nothing left to notify.
+    $this->seed(PregnancyScenarioSeeder::class);
+    $this->artisan('pregnancies:notify-without-closure')->expectsOutput('Embarazos notificados: 0.');
+
+    expect(Pregnancy::where('observaciones', 'like', PregnancyScenarioSeeder::MARCA.'%')->count())->toBe(6);
+});
+
+it('never seeds a prenatal control after the closing date or overlapping pregnancies', function () {
+    Pregnancy::where('estado', PregnancyStatus::Finalizado)->whereNotNull('fecha_cierre')->get()->each(
+        fn (Pregnancy $pregnancy) => expect($pregnancy->prenatalControls()->whereDate('fecha', '>', $pregnancy->fecha_cierre)->exists())->toBeFalse(),
+    );
+
+    Pregnancy::all()->each(fn (Pregnancy $pregnancy) => expect(Pregnancy::firstOverlapping(
+        $pregnancy->patient_id,
+        $pregnancy->fum,
+        Pregnancy::endDateFor($pregnancy->fum, $pregnancy->estado, $pregnancy->fecha_cierre),
+        $pregnancy->id,
+    ))->toBeNull());
 });
 
 it('books every scheduled appointment in a free range, except those an absence left to reschedule', function () {
