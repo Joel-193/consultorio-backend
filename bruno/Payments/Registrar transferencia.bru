@@ -1,0 +1,39 @@
+meta {
+  name: Registrar transferencia
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/payments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patient_id": "{{patientId}}",
+    "service_id": "{{serviceId}}",
+    "monto": 50,
+    "metodo_pago": "transferencia",
+    "referencia": "00451236",
+    "banco": "Banco Pichincha"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("transferId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 y nace pendiente", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.estado).to.equal("pendiente");
+  });
+}
+
+docs {
+  Solo secretaria. `referencia*` (n.º de comprobante) obligatoria; `banco` opcional. Queda `pendiente` hasta confirmarla.
+}

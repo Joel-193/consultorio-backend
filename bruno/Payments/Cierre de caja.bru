@@ -1,0 +1,23 @@
+meta {
+  name: Cierre de caja
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/cash-closing
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con los totales", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.have.property("total_cobrado");
+  });
+}
+
+docs {
+  Secretaria y admin. `?date=YYYY-MM-DD` (hoy por defecto, no futuro). Totales de efectivo, transferencias
+  confirmadas y pendientes, y anulados aparte (no suman); `pagos` del día en orden cronológico.
+}

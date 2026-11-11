@@ -84,7 +84,7 @@ class ConsultationController extends Controller
             throw ValidationException::withMessages(['appointment_id' => StoreConsultationRequest::APPOINTMENT_TAKEN_MESSAGE]);
         }
 
-        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl', 'payments']));
     }
 
     /**
@@ -94,7 +94,7 @@ class ConsultationController extends Controller
     {
         Gate::authorize('view', $consultation);
 
-        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl', 'payments']));
     }
 
     /**
@@ -107,7 +107,7 @@ class ConsultationController extends Controller
 
         AuditLog::saveAudited($consultation, $request);
 
-        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl']));
+        return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl', 'payments']));
     }
 
     /**
@@ -117,7 +117,7 @@ class ConsultationController extends Controller
      */
     private function paginated(Builder $query, IndexConsultationRequest $request): AnonymousResourceCollection
     {
-        $consultations = $query->with(['patient', 'medico'])
+        $consultations = $query->with(['patient', 'medico', 'payments'])
             ->orderByDesc('fecha')
             ->orderByDesc('id')
             ->paginate($request->validated('per_page', 15))

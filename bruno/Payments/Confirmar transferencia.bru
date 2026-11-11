@@ -1,0 +1,21 @@
+meta {
+  name: Confirmar transferencia
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/payments/{{transferId}}/confirm
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 o 409 si ya no estaba pendiente", function () {
+    expect([200, 409]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  Solo secretaria. `pendiente` → `pagado`, guarda quién y cuándo. Otro estado → 409.
+}

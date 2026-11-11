@@ -50,7 +50,9 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `rol` (usuario) | `admin`, `medico`, `secretaria` |
 | `estado` (cita) | `programada`, `atendida`, `cancelada`, `no_asistio` |
 | `estado_civil` (paciente) | `soltera`, `casada`, `union_libre`, `divorciada`, `viuda` |
-| `estado` (pago) | `pagado`, `pendiente`, `anulado` *(módulo pendiente)* |
+| `estado` (pago) | `pagado`, `pendiente` (transferencia sin confirmar), `anulado` |
+| `metodo_pago` | `efectivo`, `transferencia` |
+| `estado_pago` (consulta) | `pagado`, `pendiente`, `sin_pago` |
 | `estado` (embarazo) | `en_curso`, `finalizado` |
 | `riesgo` (embarazo) | `bajo`, `alto` |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
@@ -78,6 +80,8 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Notificaciones (solo las propias) | sí | sí | sí |
 | Horarios libres | sí | sí | sí |
 | Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
+| Pagos, recibo PDF y cierre de caja | ver | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
+| Servicios (catálogo) | ver | ver | ver |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
 
@@ -454,9 +458,12 @@ Las notificaciones con más de 90 días se borran cada noche, leídas o no (LOPD
   "patient": { "id": 1, "nombre_completo": "María Pérez López", "numero_historia": "HC-000001", "deleted_at": null },
   "medico": { "id": 2, "nombre": "..." },
   "control_prenatal": null,
+  "estado_pago": "pagado",
   "created_at": "...", "updated_at": "..."
 }
 ```
+`estado_pago`: `pagado` si algún pago de la consulta está pagado, `pendiente` si hay una transferencia sin confirmar,
+`sin_pago` si no tiene pagos (los anulados no cuentan). Es lo único de pagos que ve el médico.
 `patient` siempre viene, aunque el paciente esté eliminado (`deleted_at` ≠ `null`).
 `control_prenatal` (`PrenatalControl` o `null`) viene en `POST`, `GET /consultations/{id}` y `PUT`; no en los listados.
 
@@ -587,7 +594,77 @@ Control (`POST`; en `PUT` todo es opcional):
 
 ---
 
+## Pagos — `/payments` (secretaria; admin solo lectura)
+
+**Payment**:
+```json
+{
+  "id": 12, "numero_recibo": "000123", "monto": 40.0,
+  "metodo_pago": "transferencia", "referencia": "00451236", "banco": "Banco Pichincha",
+  "estado": "pendiente", "fecha_pago": "2026-11-10T15:00:00.000000Z", "observaciones": null,
+  "consultation_id": 5,
+  "patient": { "id": 1, "nombre_completo": "María Pérez López", "cedula": "1312345678", "numero_historia": "HC-000001", "deleted_at": null },
+  "service": { "id": 1, "nombre": "Consulta ginecológica" },
+  "registrado_por": { "id": 3, "nombre": "..." },
+  "confirmado_por": null, "confirmado_en": null,
+  "anulado_por": null, "anulado_en": null, "motivo_anulacion": null,
+  "created_at": "..."
+}
+```
+
+| Método | Ruta | Notas |
+|---|---|---|
+| GET | `/payments?search=&patient_id=&consultation_id=&estado=&metodo_pago=&from=&to=&sort=&per_page=` | Paginado. `search`: nombre, cédula o historia del paciente, o n.º de recibo (`123` o `000123`). `from`/`to` sobre la fecha del pago. `sort`: `numero_recibo`, `fecha_pago`, `monto` (con `-` = descendente); por defecto, más recientes primero. Historial por paciente (RF20) = `?patient_id=` |
+| POST | `/payments` | Registrar (solo secretaria) → 201. Ver reglas abajo |
+| GET | `/payments/{id}` | Detalle |
+| POST | `/payments/{id}/confirm` | Confirmar que llegó una transferencia `pendiente` → `pagado` (guarda quién y cuándo). Otro estado → 409 |
+| POST | `/payments/{id}/void` | Anular. Body: `motivo_anulacion*` (5–500 caracteres). Ya anulado → 409 |
+| GET | `/payments/{id}/receipt` | **Recibo en PDF** (A5, `application/pdf`, `inline; filename="recibo-000123.pdf"`) |
+
+No hay `PUT` ni `DELETE` (405): un pago con error se anula y se registra de nuevo, así el recibo emitido no cambia.
+
+Campos de `POST`: `patient_id*` (paciente activo), `service_id*` (servicio activo), `monto*` (> 0, hasta 2 decimales;
+el frontend lo rellena con `precio` del servicio y se puede editar para descuentos), `metodo_pago*`,
+`referencia` (n.º de comprobante, **obligatorio si es transferencia**, máx. 50), `banco` (opcional, máx. 60),
+`consultation_id` (opcional, debe ser del mismo paciente → si no, 422 en `errors.consultation_id`), `observaciones`.
+- `efectivo` → nace `pagado`; se ignoran `referencia` y `banco`.
+- `transferencia` → nace `pendiente` hasta que la secretaria la confirme.
+- `numero_recibo`: correlativo, único, de 6 dígitos; **no se reutiliza** aunque el pago se anule.
+- `fecha_pago` = momento del registro (la pone el servidor).
+
+**Recibo PDF**: «Recibo de pago», nunca factura (la factura requiere autorización del SRI, fuera del alcance); lleva la
+leyenda «Este documento no constituye factura.». Encabezado desde `.env` (`CONSULTORIO_NOMBRE`, `CONSULTORIO_DIRECCION`,
+`CONSULTORIO_TELEFONO`, `CONSULTORIO_RUC`; los vacíos no se imprimen). Un pago anulado conserva su recibo con el sello
+«ANULADO» y el motivo; una transferencia pendiente lleva el aviso «pendiente de confirmación».
+El frontend debe pedirlo con el token (`fetch` → `blob`) y abrirlo en una pestaña nueva (`URL.createObjectURL`).
+
+### Cierre de caja — `GET /cash-closing?date=YYYY-MM-DD` (secretaria y admin)
+
+Pagos registrados ese día (por defecto hoy; un día futuro → 422 en `errors.date`):
+```json
+{ "data": {
+  "fecha": "2026-11-10",
+  "efectivo": { "cantidad": 2, "total": 65.1 },
+  "transferencias_confirmadas": { "cantidad": 1, "total": 50 },
+  "transferencias_pendientes": { "cantidad": 1, "total": 80 },
+  "anulados": { "cantidad": 1, "total": 40 },
+  "total_cobrado": 115.1,
+  "pagos": [ Payment, ... ]
+} }
+```
+- `efectivo` = lo que debe haber en caja. `total_cobrado` = efectivo + transferencias confirmadas.
+- Los anulados van aparte y no suman en ningún total. `pagos` (sin paginar) en orden cronológico.
+- Cada pago cuenta en el día en que se registró: una transferencia confirmada al día siguiente pasa a
+  `transferencias_confirmadas` en el cierre del día de su registro.
+
+### Servicios — `GET /services[?activo=1]` (cualquier rol)
+
+Catálogo sin paginar, ordenado por nombre: `{ "data": [ { "id", "nombre", "descripcion", "precio": 40.0, "activo" } ] }`.
+`?activo=1`: solo los que se pueden cobrar. Por ahora es solo lectura (se carga con el seeder).
+
+---
+
 ## Pendientes (aún no existen en el backend)
 
-Servicios, pagos + recibo PDF + cierre de caja, reportes, dashboard, auditoría.
+Gestión del catálogo de servicios (admin), reportes, dashboard, auditoría.
 Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.

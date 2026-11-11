@@ -236,7 +236,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `d9963ca`
 
 ## 2026-11-09 - Controles vacíos, límite de contraseña y alturas uterinas del seeder
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-09, commit frontend `45a5ffd`)
 
 - Qué cambió:
   - `POST /pregnancies/{id}/controls` sin ninguna medición ni observación → 422 en `errors.control`: «Ingrese al menos un
@@ -250,7 +250,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `b09b00b`.
 
 ## 2026-11-09 - Búsqueda sin distinguir tildes
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-09, commit frontend `45a5ffd`)
 
 - Qué cambió: `search` de `GET /patients` y `GET /users` ignora mayúsculas **y tildes** («perez» encuentra «Pérez» y
   viceversa). Extensión `unaccent` de PostgreSQL (migración nueva).
@@ -259,7 +259,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `2122dff`.
 
 ## 2026-11-09 - ⚠ Cierre de embarazos con motivo y fecha, y embarazos sin cruces
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-09, commit frontend `dc9d149`)
 
 - Qué cambió:
   - `Pregnancy` agrega `motivo_cierre` (`parto`, `cesarea`, `aborto_espontaneo`, `aborto_inducido`, `ectopico`, `mola`,
@@ -285,7 +285,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `2b3b483`.
 
 ## 2026-11-09 - Notificación `embarazo_sin_cierre` (aviso del sistema al médico)
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-09, commit frontend `dfa1c31`)
 
 - Qué cambió: cada día a las 07:00 el comando `pregnancies:notify-without-closure` avisa a los médicos activos de cada
   embarazo en curso con más de 44 semanas desde la FUM, una sola vez por embarazo. Es la primera notificación sin autor.
@@ -295,3 +295,17 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   abrir la ficha de `patient_id` en la pestaña de embarazos (con la acción «Cerrar embarazo»). Para verlo en desarrollo:
   `php artisan migrate:fresh --seed` y entrar como `medico@consultorio.test` (una leída y una sin leer).
 - Commit relacionado: backend `dc3800f` (escenarios de prueba en `a987c83`).
+
+## 2026-11-10 - Módulo de pagos: efectivo y transferencia, recibo PDF y cierre de caja
+**Estado:** Pendiente
+
+- Qué cambió: endpoints nuevos de pagos (RF19–RF21). Efectivo nace `pagado`; transferencia nace `pendiente` (con
+  `referencia` obligatoria y `banco` opcional) hasta que la secretaria la confirma. Los pagos no se editan ni se borran:
+  se anulan con motivo. N.º de recibo correlativo (`"000123"`) que no se reutiliza. Recibo PDF A5 («no constituye
+  factura», sello «ANULADO»). Cierre de caja diario con totales por método. `estado_pago` en cada consulta.
+- Endpoints o datos afectados: `GET|POST /payments`, `GET /payments/{id}`, `POST /payments/{id}/confirm`,
+  `POST /payments/{id}/void`, `GET /payments/{id}/receipt` (PDF), `GET /cash-closing?date=`, `GET /services`;
+  campo nuevo `estado_pago` (`pagado` | `pendiente` | `sin_pago`) en `Consultation`. Ver «Pagos» en `API.md`.
+- Qué debe hacer el frontend: módulo Pagos para la secretaria (registrar, listar con confirmar/anular, cierre de caja,
+  recibo con token en pestaña nueva); admin solo lectura; mostrar `estado_pago` al médico en sus consultas.
+- Commit relacionado: backend (ver abajo).

@@ -4,15 +4,18 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailableSlotController;
 use App\Http\Controllers\BusinessHourController;
+use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ConsultationTypeController;
 use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PregnancyController;
 use App\Http\Controllers\PrenatalControlController;
 use App\Http\Controllers\ScheduleBlockController;
 use App\Http\Controllers\ScheduleSettingsController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserPhotoController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +51,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/appointments/agenda', [AppointmentController::class, 'agenda'])->name('appointments.agenda');
     Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus'])->name('appointments.status');
     Route::apiResource('appointments', AppointmentController::class)->except('destroy');
+
+    Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+    Route::post('/payments/{payment}/confirm', [PaymentController::class, 'confirm'])->name('payments.confirm');
+    Route::post('/payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');
+    Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
+    Route::apiResource('payments', PaymentController::class)->only(['index', 'store', 'show']);
+    Route::get('/cash-closing', CashClosingController::class)->name('cash-closing');
 
     Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');

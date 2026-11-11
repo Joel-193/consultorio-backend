@@ -34,6 +34,7 @@ class ConsultationResource extends JsonResource
                 'id' => $this->medico->id,
                 'nombre' => $this->medico->nombre,
             ]),
+            'estado_pago' => $this->whenLoaded('payments', fn () => $this->paymentStatus()),
             'control_prenatal' => $this->whenLoaded('prenatalControl', fn () => $this->prenatalControl ? new PrenatalControlResource($this->prenatalControl) : null),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

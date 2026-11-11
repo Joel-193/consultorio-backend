@@ -1,0 +1,22 @@
+meta {
+  name: Listar pagos
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/payments?patient_id={{patientId}}&per_page=15
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Secretaria y admin. Filtros: `search` (paciente o n.º de recibo), `patient_id`, `consultation_id`, `estado`,
+  `metodo_pago`, `from`, `to`; `sort`: `numero_recibo`, `fecha_pago`, `monto` (con `-` descendente).
+}

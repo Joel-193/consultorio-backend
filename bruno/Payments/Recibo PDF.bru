@@ -1,0 +1,22 @@
+meta {
+  name: Recibo PDF
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/payments/{{paymentId}}/receipt
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde un PDF", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.equal("application/pdf");
+  });
+}
+
+docs {
+  Secretaria y admin. Recibo A5 («Este documento no constituye factura.»). Encabezado desde `.env` (`CONSULTORIO_*`).
+}

@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\AppointmentStatus;
-use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
 use App\Models\Consultation;
@@ -17,6 +16,7 @@ use App\Services\AgendaService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Appointments as the secretary would book them: inside the shifts, outside closures and
@@ -57,6 +57,8 @@ class AppointmentSeeder extends Seeder
                 $this->pastAppointment($patient, $visit, $medico, $secretaria, $services);
             }
         }
+
+        $this->renumberReceipts();
 
         // Today, only in the time still ahead (if the clinic attends today).
         foreach ($patients->random(min(4, $patients->count())) as $patient) {
@@ -125,17 +127,37 @@ class AppointmentSeeder extends Seeder
         ]);
 
         $service = $type->nombre === 'Procedimiento menor' ? $services['Colocación de DIU'] : $services['Consulta ginecológica'];
-        $estado = fake()->randomElement([...array_fill(0, 8, PaymentStatus::Pagado), PaymentStatus::Pendiente, PaymentStatus::Anulado]);
+        // Mostly cash, some confirmed transfers, an occasional pending transfer or voided payment.
+        $state = fake()->randomElement([...array_fill(0, 6, 'efectivo'), 'transferencia', 'transferencia', 'pendiente', 'anulado']);
+        $factory = Payment::factory()->for($patient);
 
-        Payment::factory()->for($patient)->create([
+        if ($state !== 'efectivo') {
+            $factory = $factory->{$state}();
+        }
+
+        $fechaPago = CarbonImmutable::parse("{$fecha} {$fin}");
+
+        $factory->create([
             'service_id' => $service->id,
             'consultation_id' => $consultation->id,
             'registrado_por' => $secretaria->id,
             'monto' => $service->precio,
-            'estado' => $estado,
-            'fecha_pago' => CarbonImmutable::parse("{$fecha} {$fin}"),
-            'observaciones' => $estado === PaymentStatus::Anulado ? 'Cobro duplicado.' : null,
+            'fecha_pago' => $fechaPago,
+            ...match ($state) {
+                'transferencia' => ['confirmado_por' => $secretaria->id, 'confirmado_en' => $fechaPago->addHours(2)],
+                'anulado' => ['anulado_por' => $secretaria->id, 'anulado_en' => $fechaPago->addMinutes(10)],
+                default => [],
+            },
         ]);
+    }
+
+    /**
+     * Number the receipts in chronological order, as they would have been issued.
+     */
+    private function renumberReceipts(): void
+    {
+        DB::statement('UPDATE payments SET numero_recibo = numero_recibo + 1000000');
+        DB::statement('UPDATE payments p SET numero_recibo = n.rn FROM (SELECT id, row_number() OVER (ORDER BY fecha_pago, id) AS rn FROM payments) n WHERE p.id = n.id');
     }
 
     /**

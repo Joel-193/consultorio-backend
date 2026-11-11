@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use Database\Factories\ConsultationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -66,6 +67,20 @@ class Consultation extends Model
     public function prenatalControl(): HasOne
     {
         return $this->hasOne(PrenatalControl::class);
+    }
+
+    /**
+     * Payment state the physician sees: `pagado` if any payment is paid, `pendiente` if a
+     * transfer awaits confirmation, otherwise `sin_pago` (voided payments do not count).
+     * Expects the `payments` relation to be loaded.
+     */
+    public function paymentStatus(): string
+    {
+        return match (true) {
+            $this->payments->contains('estado', PaymentStatus::Pagado) => PaymentStatus::Pagado->value,
+            $this->payments->contains('estado', PaymentStatus::Pendiente) => PaymentStatus::Pendiente->value,
+            default => 'sin_pago',
+        };
     }
 
     /**

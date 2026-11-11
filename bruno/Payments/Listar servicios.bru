@@ -1,0 +1,27 @@
+meta {
+  name: Listar servicios
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/services?activo=1
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.getBody().data.length) {
+    bru.setEnvVar("serviceId", res.getBody().data[0].id);
+  }
+}
+
+tests {
+  test("responde 200 y guarda serviceId", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Cualquier rol. Catálogo sin paginar con `precio`; `?activo=1` solo los que se pueden cobrar.
+}

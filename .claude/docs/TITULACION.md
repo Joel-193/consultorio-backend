@@ -21,7 +21,8 @@ del consultorio (pacientes, citas, historial clínico, pagos y reportes).
   (feriados, vacaciones, congresos; de día completo o por horas). La agenda solo acepta
   citas dentro del horario, fuera de los bloqueos y en fechas futuras, y ofrece los horarios libres de cada día.
 - Historia clínica gineco-obstétrica: antecedentes, consultas, embarazos y controles prenatales.
-- Registro de pagos en efectivo y recibo simple en PDF; cierre de caja diario.
+- Registro de pagos en efectivo o por transferencia bancaria (confirmada por la secretaria) y recibo simple en PDF
+  (no es factura); cierre de caja diario.
 - Reportes por período (pacientes, citas, pagos) y un dashboard resumen.
 - Bitácora de auditoría de accesos y cambios a datos clínicos (LOPDP).
 
@@ -80,7 +81,7 @@ schedule_blocks >──1 users                (tipo: cierre_consultorio [admin, 
 - `consultations`: motivo, examen físico, diagnóstico (texto; CIE-10 opcional), tratamiento, indicaciones.
 
 **Reglas:** los registros clínicos no se borran (soft delete y solo el médico puede editarlos);
-`appointments.estado` ∈ {programada, atendida, cancelada, no_asistio}; `payments.estado` ∈ {pagado, pendiente, anulado}.
+`appointments.estado` ∈ {programada, atendida, cancelada, no_asistio}; `payments.estado` ∈ {pagado, pendiente, anulado}; `payments.metodo_pago` ∈ {efectivo, transferencia}.
 Cada cita tiene `hora_inicio` y `hora_fin` (pasos de 15 min, mínimo 15 min; 30 min por defecto si el tipo de consulta no sugiere duración); no puede haber dos citas programadas que se crucen.
 Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 
@@ -114,7 +115,7 @@ Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos 
 - [x] Modelos con relaciones tipadas, casts y factories (con states por rol y estado)
 - [x] Autenticación (Sanctum) + roles/policies (RF01–04): `POST /login` (límite de 5 intentos/min), `POST /logout`, `GET /me`, tokens Bearer de 8 h, CORS para `localhost:5173`, purga diaria de tokens vencidos. `apiResource users` solo para admin (`UserPolicy`); `DELETE` desactiva al usuario y revoca sus tokens. Middleware `role:...` listo para los módulos siguientes
 - [x] Mensajes en español: `lang/es/validation.php` (con nombres legibles de los campos), `lang/es/auth.php`, `lang/es.json` y respuestas 401/403 de la API
-- [ ] dompdf: **bloqueado**, falta la extensión `ext-iconv` de PHP (descomentar `extension=iconv` en `/etc/php/php.ini`)
+- [x] dompdf: `barryvdh/laravel-dompdf` instalado (`ext-iconv` ya activa)
 - [x] CRUD pacientes + historia (RF05–RF08, RF09): `apiResource patients` con `?search=` (por palabra, sin distinguir mayúsculas ni tildes con `unaccent`, en nombres, apellidos, cédula y n.º de historia) y `?per_page=`; cédula ecuatoriana validada; n.º de historia automático `HC-000001` o manual; soft delete. `GET|PUT /patients/{id}/history` (crea o actualiza). Permisos: secretaria gestiona pacientes, médico solo los lee, admin sin acceso; la historia clínica es **solo del médico** (la secretaria recibe 403)
 - [x] Citas / agenda (RF14–RF18): crear, reprogramar, filtrar y cambiar estado (programada → atendida | no_asistio | cancelada); `GET /appointments/agenda`. Rechazo con mensaje en español de fechas pasadas, días sin atención, días u horas bloqueados, horas fuera de turno y horarios ocupados; índice único parcial evita dobles reservas simultáneas. Secretaria agenda; médico lee y marca estado; admin sin acceso
 - [x] Horario de atención y días no laborables (RF26–RF27): `schedule/hours`, `schedule/blocks` (el bloqueo se crea aunque haya citas y devuelve `citas_afectadas`) y `schedule/available-slots` (con intervalos libres). Hasta 8 turnos por día. Bloqueos de dos tipos: `cierre_consultorio` (admin) y `ausencia_medico` (médico, máx. 1 mes), con estado calculado, «terminar ahora» y vista previa de citas afectadas. Catálogo `consultation-types` (admin) y citas con `hora_inicio`/`hora_fin`. Admin y médico gestionan; secretaria solo ve. ⚠ Horario del seeder provisional (L–V 09:00–13:00 y 15:00–19:00, S 09:00–13:00) y duración de cita (30 min): confirmar con el doctor
@@ -122,12 +123,12 @@ Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos 
 - [x] Consultas (RF10–RF13): `apiResource consultations` sin `destroy` + `GET /patients/{id}/consultations`. Solo médico; edita solo el autor y cada corrección queda en `audit_logs` (misma transacción). Vincular una cita programada la marca atendida; CIE-10 opcional con o sin decimal
 - [x] Embarazos y controles prenatales: `apiResource pregnancies` + `pregnancies.controls` sin `destroy`. Solo médico; FPP y semanas calculadas (se recalculan al corregir la FUM); un solo embarazo `en_curso` por paciente (índice único parcial); control opcionalmente vinculado a una consulta de la misma paciente; rangos de signos vitales validados; correcciones en `audit_logs` Cierre con motivo (parto, cesárea, pérdidas, abandono, traslado, otro) y fecha (`POST /pregnancies/{id}/close`, reabrir con `PUT`), sin cruces entre embarazos, sin controles en embarazos cerrados y aviso diario al médico (`embarazo_sin_cierre`) de embarazos en curso con más de 44 semanas. ⚠ Umbrales 44 y 4 semanas: confirmar con el doctor
 - [x] 404 de la API en español y purga diaria de notificaciones con más de 90 días (LOPDP)
-- [ ] Pagos + recibo PDF + cierre de caja
+- [x] Pagos + recibo PDF + cierre de caja (RF19–RF21): `payments` (index, store, show) sin editar ni borrar; efectivo nace `pagado`, transferencia `pendiente` hasta `POST {id}/confirm`; `POST {id}/void` con motivo; n.º de recibo correlativo que no se reutiliza; `GET {id}/receipt` (A5, «no constituye factura», sello ANULADO); `GET /cash-closing?date=` con totales por método; `GET /services`. Secretaria gestiona, admin lee, médico solo ve `estado_pago` en la consulta. ⚠ Datos del encabezado del recibo (dirección, teléfono, RUC) en `.env`: pedirlos al doctor
 - [ ] Reportes + dashboard
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 537 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations y Pregnancies. Falta: pagos, reportes
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 571 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, pagos y cierre de caja, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations, Pregnancies y Payments. Falta: reportes
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 

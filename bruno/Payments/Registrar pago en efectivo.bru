@@ -1,0 +1,39 @@
+meta {
+  name: Registrar pago en efectivo
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/payments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "patient_id": "{{patientId}}",
+    "service_id": "{{serviceId}}",
+    "monto": 40,
+    "metodo_pago": "efectivo",
+    "observaciones": null
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("paymentId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201, nace pagado y guarda paymentId", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.estado).to.equal("pagado");
+  });
+}
+
+docs {
+  Solo secretaria (inicie sesión como `secretaria@consultorio.test`). `consultation_id` opcional (de la misma paciente).
+  Recibe el siguiente `numero_recibo` (000123), que no se reutiliza aunque el pago se anule.
+}
