@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Patient;
 use App\Models\Payment;
@@ -146,6 +148,28 @@ describe('store', function () {
         $this->postJson('/api/payments', cashPayload(['consultation_id' => $own->id]))
             ->assertCreated()
             ->assertJsonPath('data.consultation_id', $own->id);
+    });
+
+    it('links the payment to the consultation of an attended appointment of the patient', function () {
+        $attended = Appointment::factory()->for($this->patient)->create(['estado' => AppointmentStatus::Atendida, 'fecha' => '2026-11-10']);
+        $consultation = Consultation::factory()->for($this->patient)->create(['appointment_id' => $attended->id]);
+        $withoutConsultation = Appointment::factory()->for($this->patient)->create(['estado' => AppointmentStatus::Atendida, 'fecha' => '2026-11-09']);
+        $scheduled = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-11']);
+        $otherPatient = Appointment::factory()->create(['estado' => AppointmentStatus::Atendida]);
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/payments', cashPayload(['appointment_id' => $attended->id]))
+            ->assertCreated()
+            ->assertJsonPath('data.consultation_id', $consultation->id);
+        $this->postJson('/api/payments', cashPayload(['appointment_id' => $withoutConsultation->id]))
+            ->assertCreated()
+            ->assertJsonPath('data.consultation_id', null);
+        $this->postJson('/api/payments', cashPayload(['appointment_id' => $scheduled->id]))
+            ->assertJsonPath('errors.appointment_id.0', 'Solo se pueden cobrar citas atendidas.');
+        $this->postJson('/api/payments', cashPayload(['appointment_id' => $otherPatient->id]))
+            ->assertJsonPath('errors.appointment_id.0', 'La cita no pertenece a este paciente.');
+        $this->postJson('/api/payments', cashPayload(['appointment_id' => $attended->id, 'consultation_id' => $consultation->id]))
+            ->assertJsonValidationErrors('appointment_id');
     });
 });
 

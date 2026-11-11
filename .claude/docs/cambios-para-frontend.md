@@ -306,6 +306,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `GET|POST /payments`, `GET /payments/{id}`, `POST /payments/{id}/confirm`,
   `POST /payments/{id}/void`, `GET /payments/{id}/receipt` (PDF), `GET /cash-closing?date=`, `GET /services`;
   campo nuevo `estado_pago` (`pagado` | `pendiente` | `sin_pago`) en `Consultation`. Ver «Pagos» en `API.md`.
+  `POST /payments` acepta `appointment_id` (cita atendida) para vincular el pago a su consulta sin exponerla.
 - Qué debe hacer el frontend: módulo Pagos para la secretaria (registrar, listar con confirmar/anular, cierre de caja,
   recibo con token en pestaña nueva); admin solo lectura; mostrar `estado_pago` al médico en sus consultas.
-- Commit relacionado: backend (ver abajo).
+- Commit relacionado: backend `2c42599` y el siguiente (`appointment_id`).

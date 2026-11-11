@@ -62,10 +62,11 @@ class PaymentController extends Controller
      */
     public function store(StorePaymentRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('appointment_id');
 
         $payment = Payment::register([
             ...$data,
+            'consultation_id' => $request->consultationId(),
             'estado' => PaymentMethod::from($data['metodo_pago']) === PaymentMethod::Efectivo ? PaymentStatus::Pagado : PaymentStatus::Pendiente,
             'fecha_pago' => now(),
             'registrado_por' => $request->user()->id,

@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
+use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Payment;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -49,6 +51,7 @@ class StorePaymentRequest extends FormRequest
             'patient_id' => ['required', 'integer', Rule::exists('patients', 'id')->withoutTrashed()],
             'service_id' => ['required', 'integer', Rule::exists('services', 'id')->where('activo', true)],
             'consultation_id' => ['nullable', 'integer', Rule::exists('consultations', 'id')->withoutTrashed()],
+            'appointment_id' => ['nullable', 'integer', 'prohibits:consultation_id', Rule::exists('appointments', 'id')],
             'monto' => ['required', 'decimal:0,2', 'min:0.01', 'max:99999.99'],
             'metodo_pago' => ['required', Rule::enum(PaymentMethod::class)],
             'referencia' => ['nullable', 'required_if:metodo_pago,transferencia', 'string', 'max:50'],
@@ -59,13 +62,30 @@ class StorePaymentRequest extends FormRequest
 
     /**
      * Get the "after" validation callables for the request: the linked
-     * consultation must be the patient's.
+     * consultation or appointment must be the patient's, and the appointment attended.
      *
      * @return array<int, callable(Validator): void>
      */
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                if (! $this->filled('appointment_id') || $validator->errors()->hasAny(['patient_id', 'appointment_id'])) {
+                    return;
+                }
+
+                $appointment = Appointment::find($this->integer('appointment_id'));
+
+                $error = match (true) {
+                    $appointment->patient_id !== $this->integer('patient_id') => 'La cita no pertenece a este paciente.',
+                    $appointment->estado !== AppointmentStatus::Atendida => 'Solo se pueden cobrar citas atendidas.',
+                    default => null,
+                };
+
+                if ($error) {
+                    $validator->errors()->add('appointment_id', $error);
+                }
+            },
             function (Validator $validator): void {
                 if (! $this->filled('consultation_id') || $validator->errors()->hasAny(['patient_id', 'consultation_id'])) {
                     return;
@@ -79,6 +99,19 @@ class StorePaymentRequest extends FormRequest
     }
 
     /**
+     * Consultation the payment is linked to: the one sent (physician's id) or the one
+     * registered for the attended appointment, which the secretary does not see.
+     */
+    public function consultationId(): ?int
+    {
+        if ($this->filled('appointment_id')) {
+            return Appointment::find($this->integer('appointment_id'))->consultation()->value('id');
+        }
+
+        return $this->validated('consultation_id');
+    }
+
+    /**
      * Get custom messages for validator errors.
      *
      * @return array<string, string>
@@ -89,6 +122,8 @@ class StorePaymentRequest extends FormRequest
             'patient_id.exists' => 'El paciente no existe o fue eliminado.',
             'service_id.exists' => 'El servicio no existe o está inactivo.',
             'consultation_id.exists' => 'La consulta no existe.',
+            'appointment_id.exists' => 'La cita no existe.',
+            'appointment_id.prohibits' => 'Envíe la cita o la consulta, no ambas.',
             'monto.decimal' => 'El monto debe tener como máximo dos decimales.',
             'monto.min' => 'El monto debe ser mayor que cero.',
             'monto.max' => 'El monto no puede superar 99 999,99.',

@@ -626,7 +626,9 @@ No hay `PUT` ni `DELETE` (405): un pago con error se anula y se registra de nuev
 Campos de `POST`: `patient_id*` (paciente activo), `service_id*` (servicio activo), `monto*` (> 0, hasta 2 decimales;
 el frontend lo rellena con `precio` del servicio y se puede editar para descuentos), `metodo_pago*`,
 `referencia` (n.º de comprobante, **obligatorio si es transferencia**, máx. 50), `banco` (opcional, máx. 60),
-`consultation_id` (opcional, debe ser del mismo paciente → si no, 422 en `errors.consultation_id`), `observaciones`.
+`appointment_id` (opcional: cita **atendida** del mismo paciente; el backend vincula el pago a la consulta de esa cita,
+si ya la tiene, sin exponerla a la secretaria → así el médico ve `estado_pago`; si no, 422 en `errors.appointment_id`),
+`consultation_id` (opcional, alternativa a `appointment_id`, no ambos; del mismo paciente), `observaciones`.
 - `efectivo` → nace `pagado`; se ignoran `referencia` y `banco`.
 - `transferencia` → nace `pendiente` hasta que la secretaria la confirme.
 - `numero_recibo`: correlativo, único, de 6 dígitos; **no se reutiliza** aunque el pago se anule.

@@ -34,6 +34,7 @@ tests {
 }
 
 docs {
-  Solo secretaria (inicie sesión como `secretaria@consultorio.test`). `consultation_id` opcional (de la misma paciente).
+  Solo secretaria (inicie sesión como `secretaria@consultorio.test`). `appointment_id` opcional: cita atendida de la
+  misma paciente; el pago queda vinculado a su consulta (el médico ve `estado_pago`).
   Recibe el siguiente `numero_recibo` (000123), que no se reutiliza aunque el pago se anule.
 }
