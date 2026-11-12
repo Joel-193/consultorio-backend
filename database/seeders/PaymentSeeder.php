@@ -230,11 +230,17 @@ class PaymentSeeder extends Seeder
     }
 
     /**
-     * Number the receipts in chronological order, as they would have been issued.
+     * Number the receipts in chronological order, as they would have been issued. Only for
+     * demo data in an empty table: `trg_pagos_inmutables` forbids changing a receipt number,
+     * so it is disabled for these two statements.
      */
     private function renumberReceipts(): void
     {
-        DB::statement('UPDATE payments SET numero_recibo = numero_recibo + 1000000');
-        DB::statement('UPDATE payments p SET numero_recibo = n.rn FROM (SELECT id, row_number() OVER (ORDER BY fecha_pago, id) AS rn FROM payments) n WHERE p.id = n.id');
+        DB::transaction(function (): void {
+            DB::statement('ALTER TABLE payments DISABLE TRIGGER trg_pagos_inmutables');
+            DB::statement('UPDATE payments SET numero_recibo = numero_recibo + 1000000');
+            DB::statement('UPDATE payments p SET numero_recibo = n.rn FROM (SELECT id, row_number() OVER (ORDER BY fecha_pago, id) AS rn FROM payments) n WHERE p.id = n.id');
+            DB::statement('ALTER TABLE payments ENABLE TRIGGER trg_pagos_inmutables');
+        });
     }
 }

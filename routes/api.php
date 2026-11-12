@@ -7,12 +7,14 @@ use App\Http\Controllers\BusinessHourController;
 use App\Http\Controllers\CashClosingController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ConsultationTypeController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MedicalHistoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PregnancyController;
 use App\Http\Controllers\PrenatalControlController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleBlockController;
 use App\Http\Controllers\ScheduleSettingsController;
 use App\Http\Controllers\ServiceController;
@@ -57,7 +59,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');
     Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     Route::apiResource('payments', PaymentController::class)->only(['index', 'store', 'show']);
-    Route::get('/cash-closing', CashClosingController::class)->name('cash-closing');
+    Route::get('/cash-closing', [CashClosingController::class, 'show'])->name('cash-closing');
+    Route::post('/cash-closing', [CashClosingController::class, 'store'])->name('cash-closing.close');
+    Route::get('/cash-closing/pdf', [CashClosingController::class, 'pdf'])->name('cash-closing.pdf');
+
+    Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+    Route::get('/reports/payments/pdf', [ReportController::class, 'paymentsPdf'])->name('reports.payments.pdf');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');

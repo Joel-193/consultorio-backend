@@ -1,0 +1,27 @@
+meta {
+  name: Reporte de ingresos del año
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/reports/payments?period=year&year=2026
+  body: none
+  auth: inherit
+}
+
+params:query {
+  period: year
+  year: 2026
+}
+
+tests {
+  test("responde una fila por mes", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.agrupacion).to.equal("mes");
+  });
+}
+
+docs {
+  Cualquier rol. Una fila por mes del año, hasta el mes actual.
+}

@@ -52,4 +52,12 @@ class PaymentPolicy
     {
         return $user->hasRole(UserRole::Secretaria);
     }
+
+    /**
+     * Determine whether the user can close the till of a day (snapshot of its totals).
+     */
+    public function closeCash(User $user): bool
+    {
+        return $user->hasRole(UserRole::Secretaria);
+    }
 }

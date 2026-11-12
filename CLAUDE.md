@@ -14,34 +14,36 @@ API REST en Laravel que consume el frontend en React (`../frontend`).
 
 ### Al terminar una tarea
 
-1. Si modificaste archivos PHP, ejecuta `vendor/bin/pint --dirty --format agent`.
-2. Ejecuta los tests relacionados con el cambio y corrige cualquier error. Después, pídeme ejecutar la suite completa con `php artisan test --compact`.
-3. Si cambió el contrato de la API, actualiza `.claude/docs/API.md` y la colección Bruno en `bruno/` si corresponde.
-4. Revisa si la tarea afecta al frontend y regístralo según la sección "Coordinación con el frontend".
-5. Indica qué registraste. Si no hubo nada, escribe: `Coordinación: sin cambios`.
+1. Formato y tests: sigue las reglas de Pint y Pest de Laravel Boost (más abajo). Corrige cualquier error.
+2. Si cambió el contrato de la API, actualiza `.claude/docs/API.md` y la colección Bruno en `bruno/` si corresponde.
+3. Revisa si la tarea afecta al frontend y regístralo según "Coordinación con el frontend". Indica qué registraste; si no hubo nada, escribe: `Coordinación: sin cambios`.
+4. Haz los commits según "Commits".
+5. Si la tarea fue grande (un módulo, un endpoint nuevo, un flujo completo o varias tareas seguidas), envíame una notificación por Telegram con un resumen corto: qué se aplicó, qué tests pasaron, los commits, y las decisiones pendientes o supuestos que tomaste.
+   - Usa el mecanismo de Telegram que ya esté configurado en el proyecto o el entorno.
+   - Si no existe ninguno, no inventes uno: deja el resumen en el log de la sesión y dime que no pudiste notificar.
+   - Para cambios pequeños (un texto, un mensaje, un typo) no notifiques.
 
-## Al cerrar una sesión
+### Al cerrar una sesión
 
-Cuando yo diga "termina la sesión", "cierra la sesión" o algo equivalente:
+Cuando yo diga "termina la sesión", "cierra la sesión" o algo equivalente (o cuando la tarea pida dejar la sesión documentada):
 
 1. Revisa si queda algo por registrar en los archivos de coordinación.
-2. Crea un log en `.claude/docs/sesiones/` con el nombre `AAAA-MM-DD.md`, usando la fecha de hoy.
-3. Si ya existe un archivo con esa fecha, usa `AAAA-MM-DD-v2.md`, `-v3`, etc.
-4. El log debe tener un máximo de 40 líneas, escritas en listas:
+2. Crea un log en `.claude/docs/sesiones/` con el nombre `AAAA-MM-DD.md`, usando la fecha de hoy. Si ya existe, usa `AAAA-MM-DD-v2.md`, `-v3`, etc.
+3. El log debe tener un máximo de 40 líneas, escritas en listas:
    - Qué se hizo (módulos, con hash de commit)
    - Decisiones tomadas y por qué
    - Pendiente / siguiente paso
-5. No hagas un commit solo para guardar el log:
-   - Si todo el trabajo ya tiene commit, deja el log sin commit: entrará en el siguiente commit (ver "Al hacer un commit").
-   - Si quedan otros cambios sin commit, avísame y espera mis instrucciones.
+4. Si quedan otros cambios sin commit, avísame y espera mis instrucciones.
 
-## Al hacer un commit
+### Commits
 
-Antes de cada commit, incluye también lo que haya pendiente en `.claude/docs/` (logs de sesiones nuevos o modificados y archivos de coordinación).
-
-1. Agrega los archivos del código y además `.claude/docs/` (por ejemplo `git add <archivos del código> .claude/docs/`).
-2. Antes de confirmar, revisa con `git status` que no quede ningún log ni archivo de coordinación sin commit.
-3. Si quedan archivos que no son del trabajo actual ni de `.claude/docs/`, avísame y espera mis instrucciones.
+- Cambio grande (endpoint o módulo nuevo, migración, flujo completo): un commit propio con mensaje claro.
+- Cambios pequeños (un mensaje, un texto de validación): agrúpalos en un solo commit cuando haya varios archivos modificados, no uno por cada cambio.
+- **Nunca hagas `git push`.** Los push los hago yo.
+- Incluye en cada commit el código y lo pendiente de `.claude/docs/` (logs de sesiones y archivos de coordinación), por ejemplo `git add <archivos del código> .claude/docs/`.
+- No hagas un commit solo para guardar logs o archivos de coordinación: si todo el trabajo ya tiene commit, déjalos sin commit y entrarán en el siguiente.
+- Antes de confirmar, revisa con `git status` que no quede ningún log ni archivo de coordinación sin commit. Si hay archivos que no son del trabajo actual ni de `.claude/docs/`, no los incluyas, avísame y espera mis instrucciones.
+- No hagas commit en `../frontend`: ese repositorio es del frontend. Déjalo modificado y avísame.
 
 ## Skills
 
@@ -52,10 +54,10 @@ Antes de cada commit, incluye también lo que haya pendiente en `.claude/docs/` 
 
 ### Archivos
 
-- Yo escribo en:
+- Yo escribo en (repo del backend):
   - `.claude/docs/cambios-para-frontend.md`: cambios ya hechos que afectan al frontend.
   - `.claude/docs/recomendaciones-para-frontend.md`: problemas, sugerencias y decisiones pendientes.
-- Yo leo:
+- Yo leo (repo del frontend):
   - `../frontend/.claude/docs/cambios-para-backend.md`
   - `../frontend/.claude/docs/recomendaciones-para-backend.md`
 
@@ -100,9 +102,11 @@ Cambios necesarios, tests y documentación que se debe actualizar.
 ### Reglas
 
 - Usa estos estados: `Pendiente`, `Aprobado`, `Aplicado` o `Descartado`.
-- En los archivos del frontend, cambia solo el estado de la entrada que atendiste. Si es `Aplicado`, indica la fecha y el hash del commit. Si es `Descartado`, indica el motivo.
+- En los archivos del frontend, cambia solo el estado de la entrada que atendiste:
+  - `Aplicado`: indica la fecha y el hash del commit del backend.
+  - `Descartado`: indica el motivo.
+- Los archivos del frontend se modifican pero no se commitean desde aquí (ver "Commits").
 - `API.md` sigue siendo la referencia oficial de la API.
-- No hagas un commit solo para actualizar estos archivos.
 
 ### Palabras clave
 
@@ -218,6 +222,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
 - Activate the `deploying-to-cloud` skill whenever deploying to Laravel Cloud, configuring Cloud environments or resources, using the Cloud CLI, or troubleshooting Cloud deployments.
+
+=== tests rules ===
+
+# Test Enforcement
+
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 

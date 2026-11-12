@@ -81,6 +81,8 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Horarios libres | sí | sí | sí |
 | Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
 | Pagos, recibo PDF y cierre de caja | ver | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
+| Cerrar caja (`POST /cash-closing`) | — | — | sí |
+| Reporte de ingresos y dashboard (solo totales) | ver | ver | ver |
 | Servicios (catálogo) | ver | ver | ver |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
@@ -658,6 +660,21 @@ Pagos registrados ese día (por defecto hoy; un día futuro → 422 en `errors.d
 - Los anulados van aparte y no suman en ningún total. `pagos` (sin paginar) en orden cronológico.
 - Cada pago cuenta en el día en que se registró: una transferencia confirmada al día siguiente pasa a
   `transferencias_confirmadas` en el cierre del día de su registro.
+- `cierre`: la foto guardada al cerrar la caja, o `null` si ese día no se ha cerrado:
+  `{ "cerrado_por": { "id", "nombre" }, "cerrado_en": "2026-11-10T23:00:00.000000Z", "total_cobrado": 115.1,
+  "efectivo_total": 65.1, "desactualizado": false }`. `desactualizado: true` = el día cambió después del cierre
+  (se registró, confirmó o anuló un pago): hay que volver a cerrar.
+
+### Cerrar caja — `POST /cash-closing` (solo secretaria)
+
+Body opcional `{ "date": "YYYY-MM-DD" }` (hoy por defecto; un día futuro → 422 en `errors.date`). Guarda la foto
+del cierre con el procedimiento `sp_cerrar_caja` (quién, cuándo y los totales) y responde **200** con el mismo cuerpo
+que `GET /cash-closing`. Cerrar de nuevo el mismo día reemplaza la foto. No bloquea nuevos pagos del día.
+
+### Cierre de caja en PDF — `GET /cash-closing/pdf?date=YYYY-MM-DD` (secretaria y admin)
+
+PDF A4 (`application/pdf`): totales, pagos del día (los anulados con su motivo), quién cerró la caja y firmas
+«Entrega» / «Recibe». Se pide con el token (`fetch` → `blob`), igual que el recibo.
 
 ### Servicios — `GET /services[?activo=1]` (cualquier rol)
 
@@ -666,7 +683,61 @@ Catálogo sin paginar, ordenado por nombre: `{ "data": [ { "id", "nombre", "desc
 
 ---
 
+## Reportes y dashboard (cualquier rol; solo totales)
+
+Usan funciones de PostgreSQL (`fn_ingresos_por_periodo`, `fn_citas_por_estado`, `fn_resumen_dashboard`).
+Ningún dato clínico ni de pacientes.
+
+### Reporte de ingresos — `GET /reports/payments?period=month&year=2026&month=11` · `?period=year&year=2026`
+
+- `period`: `month` (una fila por día) o `year` (una fila por mes). `month` es obligatorio si `period=month`.
+- Va hasta hoy: los días o meses que aún no llegan no aparecen. Un mes o año que no empieza → 422
+  (`errors.month` o `errors.year`).
+```json
+{ "data": {
+  "periodo": "month", "anio": 2026, "mes": 11, "desde": "2026-11-01", "hasta": "2026-11-10", "agrupacion": "dia",
+  "filas": [ { "periodo": "2026-11-03",
+      "efectivo_cantidad": 1, "efectivo_total": 40, "transferencias_cantidad": 1, "transferencias_total": 40,
+      "pendientes_cantidad": 0, "pendientes_total": 0, "anulados_cantidad": 0, "total_cobrado": 80 }, ... ],
+  "totales": { mismos campos que una fila, sin "periodo" },
+  "por_servicio": [ { "service_id": 1, "servicio": "Consulta", "cantidad": 2, "total": 80 } ]
+} }
+```
+- Cada fila tiene un período aunque no haya pagos (todo en 0). `periodo` es el primer día del día o mes.
+- `total_cobrado` = efectivo + transferencias confirmadas. Pendientes y anulados van aparte y no suman.
+- `por_servicio`: solo pagos cobrados, de mayor a menor total. `mes` es `null` si `period=year`.
+
+### Reporte de ingresos en PDF — `GET /reports/payments/pdf` (mismos parámetros)
+
+PDF A4: resumen, tabla por día o mes con total y tabla por servicio. Se pide con el token (`fetch` → `blob`).
+`sin_vacios=1` omite los días (o meses) sin ningún pago (ni cobrado, ni pendiente, ni anulado) y lo indica al pie;
+los totales no cambian. El JSON siempre trae todos los períodos (el gráfico los necesita).
+
+### Dashboard — `GET /dashboard`
+
+```json
+{ "data": {
+  "fecha": "2026-11-10",
+  "resumen": { "citas_hoy": 2, "citas_atendidas_hoy": 1, "citas_programadas_hoy": 1,
+    "pacientes_activos": 30, "pacientes_nuevos_mes": 4, "ingresos_hoy": 40, "ingresos_mes": 940,
+    "transferencias_pendientes": 2, "monto_pendiente": 75 },
+  "citas_por_estado_mes": [ { "estado": "programada", "cantidad": 28 }, { "estado": "atendida", ... },
+    { "estado": "no_asistio", ... }, { "estado": "cancelada", ... } ],
+  "ingresos_ultimos_meses": [ { "periodo": "2026-06-01", "total_cobrado": 80 }, ... ]
+} }
+```
+- `citas_hoy` no cuenta las canceladas. `citas_por_estado_mes`: siempre los cuatro estados, en ese orden.
+- `transferencias_pendientes` y `monto_pendiente`: todas las pendientes, de cualquier día.
+- `ingresos_ultimos_meses`: seis meses, el último es el actual (hasta hoy).
+
+### Integridad de los pagos (trigger `trg_pagos_inmutables`)
+
+La base de datos rechaza borrar un pago, cambiarle el número de recibo, el monto, el paciente, el servicio, la fecha
+o quién lo registró, y reactivar un pago anulado. La API nunca lo intenta; es una segunda barrera.
+
+---
+
 ## Pendientes (aún no existen en el backend)
 
-Gestión del catálogo de servicios (admin), reportes, dashboard, auditoría.
+Gestión del catálogo de servicios (admin), reportes de pacientes y de citas por período, auditoría.
 Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.

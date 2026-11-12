@@ -1,0 +1,28 @@
+meta {
+  name: Cerrar caja
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/cash-closing
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("responde 200 con la foto del cierre", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.cierre).to.have.property("cerrado_por");
+    expect(res.getBody().data.cierre.desactualizado).to.equal(false);
+  });
+}
+
+docs {
+  Solo secretaria. Body opcional `{ "date": "YYYY-MM-DD" }` (hoy por defecto, no futuro). Llama al procedimiento
+  `sp_cerrar_caja`, que guarda quién cerró, cuándo y los totales. Cerrar de nuevo el mismo día reemplaza la foto.
+}

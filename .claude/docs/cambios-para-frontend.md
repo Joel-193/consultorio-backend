@@ -297,7 +297,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `dc3800f` (escenarios de prueba en `a987c83`).
 
 ## 2026-11-10 - Módulo de pagos: efectivo y transferencia, recibo PDF y cierre de caja
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-11-10, commit frontend `8377e62`)
 
 - Qué cambió: endpoints nuevos de pagos (RF19–RF21). Efectivo nace `pagado`; transferencia nace `pendiente` (con
   `referencia` obligatoria y `banco` opcional) hasta que la secretaria la confirma. Los pagos no se editan ni se borran:
@@ -309,4 +309,19 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   `POST /payments` acepta `appointment_id` (cita atendida) para vincular el pago a su consulta sin exponerla.
 - Qué debe hacer el frontend: módulo Pagos para la secretaria (registrar, listar con confirmar/anular, cierre de caja,
   recibo con token en pestaña nueva); admin solo lectura; mostrar `estado_pago` al médico en sus consultas.
-- Commit relacionado: backend `2c42599` y el siguiente (`appointment_id`).
+- Commit relacionado: backend `2c42599` y `180083c` (`appointment_id`).
+
+## 2026-11-11 - Reportes de ingresos, dashboard y cierre de caja con foto y PDF
+**Estado:** Aplicado (2026-11-11, commits frontend `01baae7` y `8b93305`)
+
+- Qué cambió: reporte de ingresos del mes (por día) o del año (por mes) con totales por forma de pago y por servicio,
+  dashboard con contadores de hoy y del mes, cierre de caja con foto (`sp_cerrar_caja`) y PDF con firmas. Usan las
+  funciones de PostgreSQL `fn_ingresos_por_periodo`, `fn_citas_por_estado` y `fn_resumen_dashboard`; el trigger
+  `trg_pagos_inmutables` protege los pagos.
+- Endpoints o datos afectados: `GET /cash-closing` agrega `cierre` (o `null`); nuevos `POST /cash-closing` (solo
+  secretaria), `GET /cash-closing/pdf`, `GET /reports/payments?period=month|year&year=&month=`,
+  `GET /reports/payments/pdf` (con `sin_vacios=1` omite los días o meses sin movimientos) y `GET /dashboard` (los tres
+  roles). Ver «Reportes y dashboard» en `API.md`.
+- Qué debe hacer el frontend: ya hecho (menú Reportes con Resumen e Ingresos; botones «Imprimir cierre» y «Cerrar caja»;
+  interruptor «Ocultar días sin movimientos», que también se envía al PDF).
+- Commit relacionado: backend «Agrega reportes de ingresos, dashboard y objetos de PostgreSQL» (sigue a `bb918cc`).
