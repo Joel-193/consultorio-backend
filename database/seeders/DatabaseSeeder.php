@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class,
             PatientSeeder::class,
             AppointmentSeeder::class,
+            PaymentSeeder::class,
             AbsenceSeeder::class,
         ]);
 

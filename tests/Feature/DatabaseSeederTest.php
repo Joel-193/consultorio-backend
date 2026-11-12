@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\AppointmentStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\PregnancyStatus;
 use App\Enums\ScheduleBlockType;
 use App\Models\Appointment;
+use App\Models\BusinessHour;
 use App\Models\Consultation;
 use App\Models\Notification;
 use App\Models\Patient;
@@ -14,6 +16,7 @@ use App\Models\ScheduleBlock;
 use App\Models\User;
 use App\Services\AgendaService;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\PaymentSeeder;
 use Database\Seeders\PregnancyScenarioSeeder;
 use Database\Seeders\UserSeeder;
 use Laravel\Sanctum\Sanctum;
@@ -96,14 +99,42 @@ it('books every scheduled appointment in a free range, except those an absence l
     }
 });
 
-it('gives every attended appointment a consultation by the physician and a payment', function () {
+it('gives every attended appointment a consultation by the physician and a payment that counts', function () {
     $medico = User::where('email', UserSeeder::MEDICO)->first();
     $attended = Appointment::where('estado', AppointmentStatus::Atendida)->get();
+    $consultations = Consultation::whereIn('appointment_id', $attended->modelKeys())->with('payments')->get();
 
     expect($attended)->not->toBeEmpty()
         ->and($attended->every(fn (Appointment $a) => $a->fecha->lt(today())))->toBeTrue()
-        ->and(Consultation::whereIn('appointment_id', $attended->modelKeys())->where('medico_id', $medico->id)->count())->toBe($attended->count())
-        ->and(Payment::whereIn('consultation_id', Consultation::pluck('id'))->count())->toBe($attended->count());
+        ->and($consultations->where('medico_id', $medico->id)->count())->toBe($attended->count())
+        ->and($consultations->every(fn (Consultation $c) => $c->paymentStatus() !== 'sin_pago'))->toBeTrue();
+});
+
+it('charges payments in order, voids mistakes with a reason and leaves data for today\'s cash closing', function () {
+    $payments = Payment::orderBy('numero_recibo')->get();
+    // Every working day of the last week with hours already past has charges for the cash closing.
+    $walkInDays = Payment::whereNull('consultation_id')->whereDate('fecha_pago', '>=', today()->subDays(7))
+        ->get()->map(fn (Payment $p) => $p->fecha_pago->toDateString())->unique()->sort()->values()->all();
+    $workingDays = collect(range(7, 1))->map(fn (int $d) => today()->subDays($d))
+        ->filter(fn ($day) => BusinessHour::forDate($day)->isNotEmpty() && ScheduleBlock::overlappingDates($day, $day)->whereNull('hora_inicio')->doesntExist())
+        ->map->toDateString()->values()->all();
+    $walkInDays = array_values(array_diff($walkInDays, [today()->toDateString()]));
+
+    expect($payments->pluck('numero_recibo')->all())->toBe(range(1, $payments->count()))
+        ->and($payments->pluck('fecha_pago')->map->timestamp->all())->toBe($payments->sortBy(['fecha_pago', 'id'])->pluck('fecha_pago')->map->timestamp->all())
+        ->and($payments->where('estado', PaymentStatus::Anulado)->every(fn (Payment $p) => $p->motivo_anulacion && $p->anulado_por))->toBeTrue()
+        ->and($payments->where('estado', PaymentStatus::Pendiente)->every(fn (Payment $p) => $p->fecha_pago->gte(today()->subDays(3))))->toBeTrue()
+        ->and($payments->every(fn (Payment $p) => $p->fecha_pago->lte(now())))->toBeTrue()
+        ->and($walkInDays)->toBe($workingDays)
+        ->and($payments->where('estado', PaymentStatus::Pendiente))->not->toBeEmpty();
+});
+
+it('runs the payment seeder again without duplicating charges', function () {
+    $count = Payment::count();
+
+    $this->seed(PaymentSeeder::class);
+
+    expect(Payment::count())->toBe($count);
 });
 
 it('registers closures as the admin, absences as the physician, and notifies the secretary', function () {

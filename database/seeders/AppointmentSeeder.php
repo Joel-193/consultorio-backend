@@ -8,20 +8,17 @@ use App\Models\BusinessHour;
 use App\Models\Consultation;
 use App\Models\ConsultationType;
 use App\Models\Patient;
-use App\Models\Payment;
 use App\Models\ScheduleBlock;
-use App\Models\Service;
 use App\Models\User;
 use App\Services\AgendaService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Appointments as the secretary would book them: inside the shifts, outside closures and
- * without overlaps, on the 15 minute grid. Past ones were attended (with consultation and
- * payment), missed or cancelled; today's and future ones are scheduled.
+ * without overlaps, on the 15 minute grid. Past ones were attended (with consultation;
+ * PaymentSeeder charges them), missed or cancelled; today's and future ones are scheduled.
  */
 class AppointmentSeeder extends Seeder
 {
@@ -48,17 +45,14 @@ class AppointmentSeeder extends Seeder
         $medico = User::where('email', UserSeeder::MEDICO)->firstOrFail();
         $secretaria = User::where('email', UserSeeder::SECRETARIA)->firstOrFail();
         $this->types = ConsultationType::active()->whereNotNull('duracion_minutos')->get()->keyBy('nombre');
-        $services = Service::all()->keyBy('nombre');
         $patients = Patient::all();
 
         foreach ($patients as $i => $patient) {
             // History: a first visit and, for most, a follow-up.
             foreach ($i % 3 === 0 ? [1] : [1, 2] as $visit) {
-                $this->pastAppointment($patient, $visit, $medico, $secretaria, $services);
+                $this->pastAppointment($patient, $visit, $medico, $secretaria);
             }
         }
-
-        $this->renumberReceipts();
 
         // Today, only in the time still ahead (if the clinic attends today).
         foreach ($patients->random(min(4, $patients->count())) as $patient) {
@@ -76,10 +70,7 @@ class AppointmentSeeder extends Seeder
             ->each(fn (Appointment $appointment) => $appointment->update(['estado' => AppointmentStatus::Cancelada, 'observaciones' => 'Cancelada por la paciente.']));
     }
 
-    /**
-     * @param  Collection<string, Service>  $services
-     */
-    private function pastAppointment(Patient $patient, int $visit, User $medico, User $secretaria, Collection $services): void
+    private function pastAppointment(Patient $patient, int $visit, User $medico, User $secretaria): void
     {
         $type = $visit === 1 ? $this->types['Primera consulta'] : $this->types->except('Primera consulta')->random();
         $slot = $this->pastSlot($type->duracion_minutos);
@@ -109,7 +100,7 @@ class AppointmentSeeder extends Seeder
 
         [$diagnostico, $cie10, $tratamiento] = fake()->randomElement(self::DIAGNOSTICOS);
 
-        $consultation = Consultation::factory()->for($patient)->create([
+        Consultation::factory()->for($patient)->create([
             'appointment_id' => $appointment->id,
             'medico_id' => $medico->id,
             'fecha' => $fecha,
@@ -125,39 +116,6 @@ class AppointmentSeeder extends Seeder
             'tratamiento' => $tratamiento,
             'indicaciones' => fake()->randomElement(['Control en un mes.', 'Traer resultados de laboratorio en la próxima cita.', 'Acudir por emergencia si presenta sangrado abundante.', 'Control en tres meses.']),
         ]);
-
-        $service = $type->nombre === 'Procedimiento menor' ? $services['Colocación de DIU'] : $services['Consulta ginecológica'];
-        // Mostly cash, some confirmed transfers, an occasional pending transfer or voided payment.
-        $state = fake()->randomElement([...array_fill(0, 6, 'efectivo'), 'transferencia', 'transferencia', 'pendiente', 'anulado']);
-        $factory = Payment::factory()->for($patient);
-
-        if ($state !== 'efectivo') {
-            $factory = $factory->{$state}();
-        }
-
-        $fechaPago = CarbonImmutable::parse("{$fecha} {$fin}");
-
-        $factory->create([
-            'service_id' => $service->id,
-            'consultation_id' => $consultation->id,
-            'registrado_por' => $secretaria->id,
-            'monto' => $service->precio,
-            'fecha_pago' => $fechaPago,
-            ...match ($state) {
-                'transferencia' => ['confirmado_por' => $secretaria->id, 'confirmado_en' => $fechaPago->addHours(2)],
-                'anulado' => ['anulado_por' => $secretaria->id, 'anulado_en' => $fechaPago->addMinutes(10)],
-                default => [],
-            },
-        ]);
-    }
-
-    /**
-     * Number the receipts in chronological order, as they would have been issued.
-     */
-    private function renumberReceipts(): void
-    {
-        DB::statement('UPDATE payments SET numero_recibo = numero_recibo + 1000000');
-        DB::statement('UPDATE payments p SET numero_recibo = n.rn FROM (SELECT id, row_number() OVER (ORDER BY fecha_pago, id) AS rn FROM payments) n WHERE p.id = n.id');
     }
 
     /**
