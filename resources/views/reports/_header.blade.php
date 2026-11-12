@@ -1,7 +1,7 @@
 {{-- Encabezado de los reportes: datos del consultorio a la izquierda, título a la derecha. --}}
 <table>
     <tr>
-        <td style="width: 55%;">
+        <td style="width: 45%;">
             <div class="nombre">{{ $consultorio['nombre'] }}</div>
             @if ($consultorio['ruc'])<div class="muted">RUC: {{ $consultorio['ruc'] }}</div>@endif
             @if ($consultorio['direccion'])<div class="muted">{{ $consultorio['direccion'] }}</div>@endif

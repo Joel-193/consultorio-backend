@@ -26,8 +26,12 @@ class AbsenceSeeder extends Seeder
         $medico = User::where('email', UserSeeder::MEDICO)->firstOrFail();
         $today = CarbonImmutable::today();
 
-        // History: a past meeting (no notification; it is over).
+        // History (no notification; it is over): a meeting, a personal errand, a two-day course and a short leave.
         $this->absence($medico, $today->subDays(10), $today->subDays(10), '15:00', '17:00', 'Reunión en el hospital', notify: false);
+        $this->absence($medico, $this->workday($today->subDays(24)), $this->workday($today->subDays(24)), '09:00', '11:00', 'Trámite personal', notify: false);
+        $curso = $this->workday($today->subDays(52));
+        $this->absence($medico, $curso, $curso->addDay(), null, null, 'Curso de actualización en ecografía', notify: false);
+        $this->absence($medico, $this->workday($today->subDays(80)), $this->workday($today->subDays(80)), '15:00', '19:00', 'Permiso personal', notify: false);
 
         // A short errand over the first upcoming appointment from tomorrow on: it stays to reschedule.
         $target = Appointment::where('estado', AppointmentStatus::Programada)
@@ -43,6 +47,14 @@ class AbsenceSeeder extends Seeder
         // A two-day congress in three weeks.
         $congreso = $today->addWeeks(3)->startOfWeek()->addDays(3);
         $this->absence($medico, $congreso, $congreso->addDay(), null, null, 'Congreso de ginecología');
+    }
+
+    /**
+     * The day itself from Monday to Thursday, or the Monday after (a two-day absence then fits in the week).
+     */
+    private function workday(CarbonImmutable $day): CarbonImmutable
+    {
+        return $day->dayOfWeekIso <= 4 ? $day : $day->next(CarbonInterface::MONDAY);
     }
 
     private function absence(User $medico, CarbonInterface $desde, CarbonInterface $hasta, ?string $inicio, ?string $fin, string $motivo, bool $notify = true): void

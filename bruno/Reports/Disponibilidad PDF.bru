@@ -1,0 +1,28 @@
+meta {
+  name: Disponibilidad PDF
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/reports/availability/pdf?period=month&year=2026&month=12
+  body: none
+  auth: inherit
+}
+
+params:query {
+  period: month
+  year: 2026
+  month: 12
+}
+
+tests {
+  test("responde un PDF", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+  });
+}
+
+docs {
+  Admin y médico. Resumen, días con horas perdidas y la lista de ausencias y cierres con su motivo.
+}

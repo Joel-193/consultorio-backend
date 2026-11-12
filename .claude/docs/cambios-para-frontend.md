@@ -325,3 +325,14 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Qué debe hacer el frontend: ya hecho (menú Reportes con Resumen e Ingresos; botones «Imprimir cierre» y «Cerrar caja»;
   interruptor «Ocultar días sin movimientos», que también se envía al PDF).
 - Commit relacionado: backend «Agrega reportes de ingresos, dashboard y objetos de PostgreSQL» (sigue a `bb918cc`).
+
+## 2026-11-12 - Disponibilidad de la agenda: horas perdidas por ausencias y cierres
+**Estado:** Aplicado (2026-11-12, commit frontend «Agrega la disponibilidad de la agenda y el resumen del admin»)
+
+- Qué cambió: `GET /reports/availability?period=month|year&year=&month=` y su `/pdf` (admin y médico; secretaria 403).
+  Horas del horario de atención y horas perdidas por ausencias del médico y cierres del consultorio, por día o mes,
+  un elemento por día en `dias` (calendario), lista de bloqueos con `horas_perdidas` y `citas_afectadas`, y la próxima
+  ausencia. Columna nueva `schedule_blocks.citas_afectadas`, que llena el trigger `trg_bloqueo_citas_afectadas`.
+- Endpoints o datos afectados: ver «Disponibilidad de la agenda» en `API.md`. No cambia ningún endpoint existente.
+- Qué debe hacer el frontend: ya hecho (pestaña Disponibilidad en Reportes e Inicio del admin con la disponibilidad del mes).
+- Commit relacionado: backend «Agrega la disponibilidad de la agenda con rangos de PostgreSQL».

@@ -81,4 +81,36 @@ class ReportFunctions
 
         return $row;
     }
+
+    /**
+     * Hours of the shifts and hours blocked by closures and absences per day, or per month
+     * (`fn_disponibilidad_por_dia` grouped in SQL).
+     *
+     * @param  'dia'|'mes'  $grouping
+     * @return list<array{periodo: string, horas_turno: float, horas_cierre: float, horas_ausencia: float}>
+     */
+    public function availability(CarbonInterface $from, CarbonInterface $to, string $grouping): array
+    {
+        $period = $grouping === 'dia' ? 'fecha' : "date_trunc('month', fecha)::date";
+        $rows = DB::select(
+            "SELECT {$period} AS periodo, sum(horas_turno) AS horas_turno, sum(horas_cierre) AS horas_cierre, sum(horas_ausencia) AS horas_ausencia
+            FROM fn_disponibilidad_por_dia(?, ?) GROUP BY 1 ORDER BY 1",
+            [$from->toDateString(), $to->toDateString()],
+        );
+
+        return array_map(fn (object $row): array => [
+            'periodo' => (string) $row->periodo,
+            'horas_turno' => (float) $row->horas_turno,
+            'horas_cierre' => (float) $row->horas_cierre,
+            'horas_ausencia' => (float) $row->horas_ausencia,
+        ], $rows);
+    }
+
+    /**
+     * Shift hours that one block covers between two dates (`fn_horas_de_bloqueo`).
+     */
+    public function blockHours(int $blockId, CarbonInterface $from, CarbonInterface $to): float
+    {
+        return (float) DB::selectOne('SELECT fn_horas_de_bloqueo(?, ?, ?) AS horas', [$blockId, $from->toDateString(), $to->toDateString()])->horas;
+    }
 }

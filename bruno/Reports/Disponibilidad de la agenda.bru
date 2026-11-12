@@ -1,0 +1,29 @@
+meta {
+  name: Disponibilidad de la agenda
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/reports/availability?period=year&year=2026
+  body: none
+  auth: inherit
+}
+
+params:query {
+  period: year
+  year: 2026
+}
+
+tests {
+  test("responde el resumen y un día por fecha", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.resumen).to.have.property("porcentaje_disponible");
+    expect(res.getBody().data.dias.length).to.be.at.least(365);
+  });
+}
+
+docs {
+  Admin y médico (secretaria: 403). Horas de atención perdidas por ausencias y cierres (`fn_disponibilidad_por_dia`),
+  citas afectadas (`trg_bloqueo_citas_afectadas`) y la lista de bloqueos del período.
+}

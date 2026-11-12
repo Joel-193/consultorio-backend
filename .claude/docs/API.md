@@ -83,6 +83,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Pagos, recibo PDF y cierre de caja | ver | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
 | Cerrar caja (`POST /cash-closing`) | — | — | sí |
 | Reporte de ingresos y dashboard (solo totales) | ver | ver | ver |
+| Disponibilidad de la agenda (`/reports/availability`) | ver | ver | — |
 | Servicios (catálogo) | ver | ver | ver |
 
 "—" = 403. El frontend debe ocultar menús y botones según `user.rol`, pero el backend es quien valida.
@@ -712,6 +713,36 @@ Ningún dato clínico ni de pacientes.
 PDF A4: resumen, tabla por día o mes con total y tabla por servicio. Se pide con el token (`fetch` → `blob`).
 `sin_vacios=1` omite los días (o meses) sin ningún pago (ni cobrado, ni pendiente, ni anulado) y lo indica al pie;
 los totales no cambian. El JSON siempre trae todos los períodos (el gráfico los necesita).
+
+### Disponibilidad de la agenda — `GET /reports/availability?period=month&year=2026&month=11` (admin y médico)
+
+Horas de atención perdidas por ausencias del médico y cierres del consultorio. Mismos parámetros que el reporte de
+ingresos, pero llega hasta el final del período (cuenta lo planificado) y admite meses futuros del año.
+```json
+{ "data": {
+  "periodo": "month", "anio": 2026, "mes": 11, "desde": "2026-11-01", "hasta": "2026-11-30", "agrupacion": "dia",
+  "resumen": { "horas_turno": 168, "horas_cierre": 8, "horas_ausencia": 1, "horas_disponibles": 159,
+    "porcentaje_disponible": 94.6, "ausencias": 2, "cierres": 1, "citas_afectadas": 1 },
+  "filas": [ { "periodo": "2026-11-12", "horas_turno": 8, "horas_cierre": 0, "horas_ausencia": 1, "citas_afectadas": 0 } ],
+  "dias": [ { "periodo": "2026-11-01", "horas_turno": 0, "horas_cierre": 0, "horas_ausencia": 0 }, ... ],
+  "bloqueos": [ { "id": 6, "tipo": "ausencia_medico", "fecha_inicio": "2026-11-12", "fecha_fin": "2026-11-12",
+    "hora_inicio": "08:00", "hora_fin": "10:00", "motivo": "...", "horas_perdidas": 1, "citas_afectadas": 0,
+    "registrado_por": "Dr. ..." } ],
+  "proxima_ausencia": { "fecha_inicio", "fecha_fin", "hora_inicio", "hora_fin", "motivo" } | null
+} }
+```
+- `filas`: una por día (`month`) o por mes (`year`). `dias`: siempre una por día del período (para el calendario).
+- Las horas salen de `fn_disponibilidad_por_dia` (rangos de PostgreSQL): solo cuentan las horas dentro del horario de
+  atención actual; si un cierre y una ausencia coinciden, cuenta como cierre; los solapes no se cuentan dos veces.
+- `porcentaje_disponible` es `null` si el período no tiene horas de atención.
+- `citas_afectadas`: citas programadas que cubría el bloqueo al registrarlo (o al cambiar sus fechas u horas), guardadas
+  por el trigger `trg_bloqueo_citas_afectadas`; se cuentan en el período donde empieza el bloqueo.
+- `bloqueos`: ausencias y cierres que tocan el período; `horas_perdidas` se limita al período.
+- `proxima_ausencia`: la próxima ausencia del médico que aún no termina (no depende del período).
+
+### Disponibilidad en PDF — `GET /reports/availability/pdf` (mismos parámetros)
+
+PDF A4: resumen, días (o meses) con horas perdidas y la lista de ausencias y cierres con su motivo.
 
 ### Dashboard — `GET /dashboard`
 

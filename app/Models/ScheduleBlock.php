@@ -51,6 +51,7 @@ class ScheduleBlock extends Model
             'fecha_inicio' => 'date:Y-m-d',
             'fecha_fin' => 'date:Y-m-d',
             'tipo' => ScheduleBlockType::class,
+            'citas_afectadas' => 'integer',
         ];
     }
 
