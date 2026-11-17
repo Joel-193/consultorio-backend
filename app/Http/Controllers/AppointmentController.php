@@ -18,6 +18,7 @@ use App\Models\BusinessHour;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -147,7 +148,8 @@ class AppointmentController extends Controller
     /**
      * Run a write that books a range of the agenda. Two users may validate the same free
      * range at the same time, so the day is locked and the range checked again before
-     * writing; the unique index on the start is the last line of defence.
+     * writing; the unique index on the start and the `appointments_sin_solape` exclusion
+     * constraint are the last line of defence.
      *
      * @template TResult
      *
@@ -176,7 +178,12 @@ class AppointmentController extends Controller
 
                 return $write();
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (QueryException $exception) {
+            // 23505: unique index on the start; 23P01: `appointments_sin_solape` (partial overlap).
+            if (! $exception instanceof UniqueConstraintViolationException && $exception->getCode() !== '23P01') {
+                throw $exception;
+            }
+
             throw ValidationException::withMessages(['hora_inicio' => 'Ese horario acaba de ser ocupado por otra cita.']);
         }
     }

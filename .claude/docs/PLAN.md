@@ -8,7 +8,7 @@ Cada tarea cabe en una sesión. Al terminarla: marcar `[x]`, anotar el hash del 
 **Modelo sugerido:** `sonnet` para tareas que siguen un patrón ya existente en el repo; `opus` para diseño, migraciones con datos o decisiones con varios caminos.
 **DECISIÓN DEL USUARIO** = depende del tutor, del tribunal o del doctor; no avanzar sin respuesta.
 
-Orden recomendado (por dependencias): B-01 → B-02 → BD-01 → B-03 → B-04 → F-01 → F-02 → BD-02 → B-05 → B-06 → F-03 → **BD-08 → B-14** → BD-04 → **B-15 (tras decidir A7)** → F-07 → D-01…D-04 → fase E.
+Orden recomendado (por dependencias): B-01 → B-02 → BD-01 → B-03 → B-04 → F-01 → F-02 → BD-02 → B-05 → B-06 → F-03 → **BD-08 → B-14** → BD-04 → **B-15 (tras decidir A7)** → F-07 → fase E. (Despliegue D-01…D-04: fuera de alcance.)
 Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de cualquier sesión.
 
 ---
@@ -80,11 +80,13 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### Backend / infraestructura (despliegue)
 
-- [ ] **D-01 Elegir hosting y preparar el entorno** — **DECISIÓN DEL USUARIO**: VPS (Nginx + PHP-FPM 8.3+ + PostgreSQL 16+) o Laravel Cloud (BD PostgreSQL gestionada). Entregable: `docs/DESPLIEGUE.md` con pasos, variables de entorno (sin valores) y checklist (`APP_DEBUG=false`, `APP_ENV=production`, `FRONTEND_URL` real, `PASSWORD_STRICT=true`, `SANCTUM_EXPIRATION`). `opus` (varios caminos). P0.
-- [ ] **D-02 HTTPS y cabeceras** — Let's Encrypt, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, CSP básica en el servidor del frontend; `FRONTEND_URL` y CORS verificados desde el dominio real. `sonnet`. P0.
-- [ ] **D-03 Respaldo diario** — script `scripts/backup.sh` con `pg_dump -Fc`, rotación 14 días, cron 02:00, y prueba de restauración documentada (`pg_restore` a una base temporal). `sonnet`. P0 (RNF de la tesis).
-- [ ] **D-04 Build y publicación del frontend** — `bun run build` con `VITE_API_URL` de producción, servir `dist/` con fallback a `index.html`. `sonnet`. P0.
-- [x] **D-05 CI en GitHub Actions** — `.github/workflows/ci.yml` en cada repo: backend con servicio PostgreSQL 18 y PHP 8.5, `composer install`, Pint, Pest; frontend con bun 1.4.4, `bun run lint`, `bun run build`, `bun test`. P1. Hecho el 2026-11-17 (pasos verificados en local); falta ver el primer ✅ en la pestaña *Actions* después del `git push`.
+> **Fuera de alcance (decidido 2026-11-17):** la tesis es de **un solo autor** y abarca solo el **desarrollo**; la implementación (despliegue en un servidor) corresponde a tesis de dos personas. No preguntar más por hosting. D-01 a D-04 quedan descartadas como tareas; en la tesis se describen como recomendación para una implementación futura (entorno sugerido: VPS con Nginx + PHP-FPM + PostgreSQL, HTTPS con Let's Encrypt, `pg_dump` diario por cron).
+
+- [-] **D-01 Elegir hosting y preparar el entorno** — Descartado: fuera de alcance (solo desarrollo).
+- [-] **D-02 HTTPS y cabeceras** — Descartado: fuera de alcance (solo desarrollo).
+- [-] **D-03 Respaldo diario** — Descartado: fuera de alcance (solo desarrollo). El RNF de respaldo pasa a la tesis como recomendación para la implementación.
+- [-] **D-04 Build y publicación del frontend** — Descartado: fuera de alcance (solo desarrollo). El build ya se verifica en el CI (D-05).
+- [x] **D-05 CI en GitHub Actions** — `.github/workflows/ci.yml` en cada repo: backend con servicio PostgreSQL 18 y PHP 8.5, `composer install`, Pint, Pest; frontend con bun 1.4.4, `bun run lint`, `bun run build`, `bun test`. P1. Hecho el 2026-11-17: primer run en verde en ambos repos (CI #1, backend `d7492c0` en 1 min 6 s, frontend `668d20e` en 33 s).
 
 ---
 
@@ -125,12 +127,12 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
   - Aceptación: `SELECT * FROM fn_citas_por_periodo('2026-11-01','2026-11-30','dia')` devuelve 30 filas; tests en verde; `php artisan migrate:fresh` limpio (lo ejecuta el usuario o el modelo con su permiso).
   - Modelo: `sonnet` (copiar la estructura de `fn_ingresos_por_periodo`).
 
-- [ ] **BD-02 Bitácora inmutable** — `fn_auditoria_inmutable()` + `trg_auditoria_inmutable BEFORE UPDATE OR DELETE ON audit_logs` que lance `P0001`; test en `DatabaseObjectsTest` (patrón de «never lets a payment be deleted»). Nota: `model:prune` no toca `audit_logs`; si algún día se purga, hacerlo deshabilitando el trigger en un comando explícito. `sonnet`.
+- [x] **BD-02 Bitácora inmutable** — Hecho 2026-11-17 (commit pendiente de autorización): migración `2026_11_17_100000`, también bloquea `TRUNCATE`. — `fn_auditoria_inmutable()` + `trg_auditoria_inmutable BEFORE UPDATE OR DELETE ON audit_logs` que lance `P0001`; test en `DatabaseObjectsTest` (patrón de «never lets a payment be deleted»). Nota: `model:prune` no toca `audit_logs`; si algún día se purga, hacerlo deshabilitando el trigger en un comando explícito. `sonnet`.
 
 ### P1
 
-- [ ] **BD-03 Triggers de protección clínica y de pagos** — (a) agregar `metodo_pago` a `fn_pagos_inmutables` (M6); (b) `trg_clinico_sin_borrado` en `consultations`, `medical_histories`, `pregnancies`, `prenatal_controls`: `BEFORE DELETE` → excepción, salvo `current_setting('app.permitir_borrado', true) = '1'` para `RefreshDatabase`/`migrate:fresh` (verificar que `TRUNCATE ... CASCADE` de `RefreshDatabase` no dispara triggers por fila: no lo hace, pero probarlo). Tests. `opus` (interacción con la suite de pruebas y los seeders).
-- [ ] **BD-04 Citas sin solape garantizado por la BD** — extensión `btree_gist`; `ALTER TABLE appointments ADD CONSTRAINT appointments_sin_solape EXCLUDE USING gist (fecha WITH =, tsrange(fecha + hora_inicio, fecha + hora_fin, '[)') WITH &&) WHERE (estado IN ('programada','atendida'))`; capturar `QueryException` 23P01 en `AppointmentController::saveSlot` con el mismo 422 que hoy; decidir si se conserva el índice único parcial (sí, es más barato) y qué pasa con citas `atendida` históricas solapadas del seeder (revisar `AppointmentSeeder`). Tests de concurrencia simulada. `opus`.
+- [x] **BD-03 Triggers de protección clínica y de pagos** — Hecho 2026-11-17 (commit pendiente de autorización): migración `2026_11_17_100100`; además de `metodo_pago` fija `referencia` y `banco`. `PaymentSeeder::keepOnePendingTransfer` ya no convierte un efectivo en transferencia: registra un cobro nuevo. — (a) agregar `metodo_pago` a `fn_pagos_inmutables` (M6); (b) `trg_clinico_sin_borrado` en `consultations`, `medical_histories`, `pregnancies`, `prenatal_controls`: `BEFORE DELETE` → excepción, salvo `current_setting('app.permitir_borrado', true) = '1'` para `RefreshDatabase`/`migrate:fresh` (verificar que `TRUNCATE ... CASCADE` de `RefreshDatabase` no dispara triggers por fila: no lo hace, pero probarlo). Tests. `opus` (interacción con la suite de pruebas y los seeders).
+- [x] **BD-04 Citas sin solape garantizado por la BD** — Hecho 2026-11-17 (commit pendiente de autorización): migración `2026_11_17_100200`; se conserva el índice único parcial; la base de desarrollo no tenía solapes; `AppointmentFactory` reparte horas en turnos sin solape (antes, al azar). T-01 cubierto en `DatabaseObjectsTest` y `AppointmentControllerTest`. — extensión `btree_gist`; `ALTER TABLE appointments ADD CONSTRAINT appointments_sin_solape EXCLUDE USING gist (fecha WITH =, tsrange(fecha + hora_inicio, fecha + hora_fin, '[)') WITH &&) WHERE (estado IN ('programada','atendida'))`; capturar `QueryException` 23P01 en `AppointmentController::saveSlot` con el mismo 422 que hoy; decidir si se conserva el índice único parcial (sí, es más barato) y qué pasa con citas `atendida` históricas solapadas del seeder (revisar `AppointmentSeeder`). Tests de concurrencia simulada. `opus`.
 
 ### P2
 
@@ -180,7 +182,7 @@ Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuari
 
 - [ ] **E-01 Diagrama ER en Mermaid** `[modelo]` — `erDiagram` a partir de las migraciones y de `information_schema` (todas las tablas, PK/FK, cardinalidades). Archivo `docs/tesis/er.md`. `sonnet`.
 - [ ] **E-02 Diagrama de casos de uso** `[modelo]` — Mermaid (`flowchart` con actores) por rol, a partir de la tabla «Permisos por rol» de `API.md`. `sonnet`.
-- [ ] **E-03 Diagrama de arquitectura y de despliegue** `[modelo]` — Mermaid con las capas de `ARQUITECTURA.md` §5.3 y el entorno de D-01. `sonnet`.
+- [ ] **E-03 Diagrama de arquitectura y de despliegue** `[modelo]` — Mermaid con las capas de `ARQUITECTURA.md` §5.3; el de despliegue se presenta como **propuesto** para una implementación futura (no hay despliegue real). `sonnet`.
 - [ ] **E-04 Diagramas de secuencia** `[modelo]` — los cinco de `ARQUITECTURA.md` §5.3 (login, crear cita, consulta + control + auditoría, pago → recibo → cierre de caja, bloqueo → trigger → notificación). `sonnet`.
 - [ ] **E-05 Diccionario de datos** `[modelo]` — tabla por cada tabla de PostgreSQL (columna, tipo, nulo, por defecto, descripción, restricción) generada con consultas de solo lectura a `information_schema` y `pg_constraint`, más la tabla de objetos (funciones, procedimiento, triggers) de `ARQUITECTURA.md` §3. `sonnet`.
 - [ ] **E-06 Tabla de casos de prueba por RF** `[modelo]` — recorrer `tests/Feature/**` y producir: RF, id del caso, descripción, datos de entrada, resultado esperado, test que lo cubre, estado. Fuente: nombres de `it()`; incluir RF26–RF27 y los objetos de BD. `sonnet`.
@@ -199,7 +201,7 @@ Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuari
 
 ## Preguntas para el usuario
 
-1. **Hosting (D-01):** ¿VPS propio, Laravel Cloud u hosting de la universidad? ¿Hay presupuesto y dominio?
+1. ~~**Hosting (D-01):** ¿VPS propio, Laravel Cloud u hosting de la universidad? ¿Hay presupuesto y dominio?~~ **Respondida (2026-11-17):** tesis de un solo autor, solo desarrollo; no hay despliegue.
 2. **Reportes e ingresos (B-08 / M4):** ¿la secretaria debe ver el reporte de ingresos anual y el dashboard con montos? ¿Y el médico?
 3. **Reportes RF22–RF23 (B-03/B-04):** ¿qué roles los ven? ¿Qué desglose quiere el doctor (por edad, estado civil, tipo de consulta, inasistencia)?
 4. **Auditoría (B-05/B-06):** ¿«acceso» incluye las lecturas de historia y consultas o basta con login/logout? ¿El admin puede ver los valores anteriores y nuevos de un cambio clínico (son datos de salud) o solo qué campos cambiaron?

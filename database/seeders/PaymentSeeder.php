@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\AppointmentStatus;
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
@@ -162,7 +161,9 @@ class PaymentSeeder extends Seeder
 
     /**
      * The cash closing should show a transfer waiting for confirmation: if the random charges
-     * left none in the last three days, the latest cash walk-in charge was a pending transfer.
+     * left none in the last three days, the latest walk-in patient paid one more service by
+     * transfer a few minutes later. A new charge, because `trg_pagos_inmutables` forbids
+     * turning a registered cash payment into a transfer.
      */
     private function keepOnePendingTransfer(): void
     {
@@ -172,17 +173,18 @@ class PaymentSeeder extends Seeder
             return;
         }
 
-        (clone $recent)->whereNull('consultation_id')
+        $latest = (clone $recent)->whereNull('consultation_id')
             ->where('estado', PaymentStatus::Pagado)
-            ->where('metodo_pago', PaymentMethod::Efectivo)
             ->latest('fecha_pago')
-            ->first()
-            ?->update([
-                'metodo_pago' => PaymentMethod::Transferencia,
-                'estado' => PaymentStatus::Pendiente,
-                'referencia' => (string) fake()->numerify('########'),
-                'banco' => 'Banco Pichincha',
-            ]);
+            ->first();
+
+        if ($latest === null) {
+            return;
+        }
+
+        $service = $this->services->except($latest->service->nombre)->random();
+        $paidAt = CarbonImmutable::parse($latest->fecha_pago)->addMinutes(5)->min(CarbonImmutable::now());
+        $this->charge(['patient_id' => $latest->patient_id, 'service_id' => $service->id, 'monto' => $service->precio], $paidAt, 'pendiente');
     }
 
     /**

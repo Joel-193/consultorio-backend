@@ -128,8 +128,8 @@ Revisado el 2026-11-12 (actualizado con pagos, reportes, dashboard, disponibilid
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
 - [x] Frontend React + TS (`../frontend`): login, layout con menú por rol, tema claro/oscuro, Inicio por rol (el admin con mini resumen y gráfico), pacientes, historia clínica, consultas, embarazos y controles, agenda y citas, horario y bloqueos, notificaciones, usuarios y perfil, pagos (recibo, cierre de caja y su PDF) y reportes (resumen, ingresos y disponibilidad de la agenda con PDF). Responsivo (PC y móvil)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 606 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, pagos y cierre de caja, reportes, dashboard, disponibilidad de la agenda y objetos de la BD, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations, Pregnancies, Payments y Reports. Falta: reportes de pacientes y de citas
-- [ ] Despliegue (hosting por definir) + backups
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 621 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, pagos y cierre de caja, reportes, dashboard, disponibilidad de la agenda y objetos de la BD, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations, Pregnancies, Payments y Reports. Falta: reportes de pacientes y de citas
+- [-] Despliegue + backups: **fuera de alcance** (decidido 2026-11-17). La tesis es de un solo autor y solo abarca el desarrollo; la implementación queda como recomendación en el documento
 - [ ] Evaluación: pruebas de aceptación + SUS
 
 ## Pendiente en el documento de la tesis
@@ -138,7 +138,8 @@ Revisado el 2026-11-12 (actualizado con pagos, reportes, dashboard, disponibilid
 
 - RF26: el límite es de ocho turnos por día, no dos (corregido aquí el 2026-11-08; falta en el documento).
 - RF26–RF27: mencionar las notificaciones a los otros roles y la lista «Por reprogramar» de la secretaria (sin nuevo estado de cita).
-- Base de datos: agregar una sección con los objetos de PostgreSQL y su uso (funciones de ingresos, citas, dashboard y disponibilidad con multirangos; triggers `trg_pagos_inmutables` y `trg_bloqueo_citas_afectadas`; procedimiento `sp_cerrar_caja`).
+- Alcance: dejar explícito que la tesis (un solo autor) abarca el desarrollo, no la implementación. El despliegue, HTTPS en producción y el respaldo diario (RNF) se presentan como recomendaciones para la implementación.
+- Base de datos: agregar una sección con los objetos de PostgreSQL y su uso (funciones de ingresos, citas, dashboard y disponibilidad con multirangos; triggers `trg_pagos_inmutables` (incluye método de pago, referencia y banco), `trg_bloqueo_citas_afectadas`, `trg_auditoria_inmutable` (bitácora sin UPDATE, DELETE ni TRUNCATE) y `trg_clinico_sin_borrado` (historias, consultas, embarazos y controles); restricción `appointments_sin_solape` (EXCLUDE con `btree_gist`: citas sin cruces); procedimiento `sp_cerrar_caja`).
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.
@@ -147,7 +148,7 @@ Revisado el 2026-11-12 (actualizado con pagos, reportes, dashboard, disponibilid
 4. ~~Pacientes + historia → citas → consultas y controles prenatales.~~
 5. ~~Pagos + recibo PDF → reportes y dashboard.~~ Faltan los reportes de pacientes y de citas por período (RF22–RF23).
 6. ~~Frontend React por módulo, en paralelo a cada módulo del backend.~~
-7. Feature tests por RF, despliegue y pruebas con el consultorio.
+7. Feature tests por RF y pruebas con el consultorio (sin despliegue: fuera de alcance).
 8. Evaluación (SUS + aceptación) → redactar cap. 3 y cap. 4 con evidencia.
 
 ## Decisiones técnicas y restricciones

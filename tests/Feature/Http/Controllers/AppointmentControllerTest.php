@@ -211,6 +211,27 @@ describe('store', function () {
             ->assertJsonValidationErrors(['hora_inicio' => 'Ese horario acaba de ser ocupado por otra cita.']);
     });
 
+    it('returns 422 when a concurrent booking overlaps only part of the range', function () {
+        Sanctum::actingAs($this->secretaria);
+        $payload = ['patient_id' => $this->patient->id, 'fecha' => '2026-11-03', 'hora_inicio' => '09:00', 'hora_fin' => '09:30'];
+
+        // Another start (09:15), so only the exclusion constraint can stop it.
+        Appointment::creating(function () {
+            DB::table('appointments')->insert([
+                'patient_id' => Patient::factory()->create()->id,
+                'registrado_por' => $this->secretaria->id,
+                'fecha' => '2026-11-03',
+                'hora_inicio' => '09:15',
+                'hora_fin' => '09:45',
+                'estado' => 'programada',
+            ]);
+        });
+
+        $this->postJson('/api/appointments', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['hora_inicio' => 'Ese horario acaba de ser ocupado por otra cita.']);
+    });
+
     it('returns 403 when the physician schedules an appointment', function () {
         Sanctum::actingAs(User::factory()->medico()->create());
 

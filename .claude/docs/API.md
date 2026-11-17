@@ -763,8 +763,18 @@ PDF A4: resumen, días (o meses) con horas perdidas y la lista de ausencias y ci
 
 ### Integridad de los pagos (trigger `trg_pagos_inmutables`)
 
-La base de datos rechaza borrar un pago, cambiarle el número de recibo, el monto, el paciente, el servicio, la fecha
-o quién lo registró, y reactivar un pago anulado. La API nunca lo intenta; es una segunda barrera.
+La base de datos rechaza borrar un pago, cambiarle el número de recibo, el monto, el paciente, el servicio, la fecha,
+quién lo registró, el método de pago, la referencia o el banco, y reactivar un pago anulado. La API nunca lo intenta;
+es una segunda barrera.
+
+### Otras barreras de la base de datos
+
+- `trg_auditoria_inmutable`: `audit_logs` no admite `UPDATE`, `DELETE` ni `TRUNCATE`.
+- `trg_clinico_sin_borrado`: historias, consultas, embarazos y controles no se borran físicamente (la API no tiene
+  `DELETE` para ellos; los pacientes se eliminan con soft delete).
+- `appointments_sin_solape`: dos citas `programada` o `atendida` del mismo día no se cruzan, ni parcialmente. Si dos
+  usuarios reservan a la vez, `POST`/`PUT /appointments` responde el mismo 422 de siempre en `hora_inicio`
+  («Ese horario acaba de ser ocupado por otra cita.»). El contrato no cambia.
 
 ---
 

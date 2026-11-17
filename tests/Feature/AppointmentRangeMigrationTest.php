@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\DB;
 
 it('turns old appointments into 30 minute ranges without a consultation type', function () {
+    // The overlap constraint (a later migration) depends on `hora_fin`: undo it first, as a rollback would.
+    $overlap = require database_path('migrations/2026_11_17_100200_add_overlap_constraint_to_appointments_table.php');
+    $overlap->down();
     $migration = require database_path('migrations/2026_11_08_000002_add_range_and_type_to_appointments_table.php');
     $migration->down();
 

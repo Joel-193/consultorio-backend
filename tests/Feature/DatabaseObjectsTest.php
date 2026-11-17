@@ -1,8 +1,15 @@
 <?php
 
 use App\Enums\PaymentStatus;
+use App\Models\Appointment;
+use App\Models\AuditLog;
+use App\Models\Consultation;
+use App\Models\MedicalHistory;
 use App\Models\Payment;
+use App\Models\Pregnancy;
+use App\Models\PrenatalControl;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -34,6 +41,9 @@ describe('trg_pagos_inmutables', function () {
         'amount' => [['monto' => 1]],
         'receipt number' => [['numero_recibo' => 999]],
         'date' => [['fecha_pago' => '2020-01-01 10:00']],
+        'payment method' => [['metodo_pago' => 'transferencia']],
+        'transfer reference' => [['referencia' => 'ABC123']],
+        'bank' => [['banco' => 'Banco Pichincha']],
     ]);
 
     it('lets a payment be confirmed and voided, but not reactivated', function () {
@@ -66,5 +76,88 @@ describe('fn_ingresos_por_periodo', function () {
         expect($rows)->toHaveCount(1)
             ->and($rows[0]->periodo)->toBe('2026-11-01')
             ->and((float) $rows[0]->total_cobrado)->toBe(10.0);
+    });
+});
+
+describe('trg_auditoria_inmutable', function () {
+    it('never lets an audit entry be changed, deleted or truncated', function () {
+        $entry = AuditLog::factory()->create(['accion' => 'login']);
+
+        expect(failing(fn () => DB::update("UPDATE audit_logs SET accion = 'otra' WHERE id = ?", [$entry->id])))
+            ->toThrow(QueryException::class, 'La bitácora de auditoría no se modifica');
+        expect(failing(fn () => DB::delete('DELETE FROM audit_logs WHERE id = ?', [$entry->id])))
+            ->toThrow(QueryException::class, 'La bitácora de auditoría no se modifica');
+        expect(failing(fn () => DB::statement('TRUNCATE audit_logs')))
+            ->toThrow(QueryException::class, 'La bitácora de auditoría no se modifica');
+
+        expect(AuditLog::sole()->accion)->toBe('login');
+    });
+
+    it('still accepts new entries', function () {
+        AuditLog::factory()->count(2)->create();
+
+        expect(AuditLog::count())->toBe(2);
+    });
+});
+
+describe('trg_clinico_sin_borrado', function () {
+    it('never lets a clinical record be hard deleted', function (Model $model) {
+        expect(failing(fn () => $model->forceDelete()))->toThrow(QueryException::class, 'Los registros clínicos no se eliminan');
+        expect($model::withTrashed()->whereKey($model->getKey())->exists())->toBeTrue();
+    })->with([
+        'medical history' => fn () => MedicalHistory::factory()->create(),
+        'consultation' => fn () => Consultation::factory()->create(),
+        'pregnancy' => fn () => Pregnancy::factory()->create(),
+        'prenatal control' => fn () => PrenatalControl::factory()->create(),
+    ]);
+
+    it('still lets a clinical record be soft deleted', function () {
+        $consultation = Consultation::factory()->create();
+
+        $consultation->delete();
+
+        expect($consultation->fresh()->trashed())->toBeTrue();
+    });
+
+    it('lets an explicit maintenance transaction delete a record', function () {
+        $consultation = Consultation::factory()->create();
+
+        DB::transaction(function () use ($consultation) {
+            DB::statement("SET LOCAL app.permitir_borrado = '1'");
+            $consultation->forceDelete();
+        });
+
+        expect(Consultation::withTrashed()->count())->toBe(0);
+    });
+});
+
+describe('appointments_sin_solape', function () {
+    $book = fn (string $inicio, string $fin, string $estado = 'programada') => Appointment::factory()->create([
+        'fecha' => '2026-11-03', 'hora_inicio' => $inicio, 'hora_fin' => $fin, 'estado' => $estado,
+    ]);
+
+    it('rejects a partial overlap the start index cannot see', function () use ($book) {
+        $book('09:00', '10:00');
+
+        expect(failing(fn () => $book('09:15', '09:45')))->toThrow(QueryException::class, 'appointments_sin_solape');
+        expect(failing(fn () => $book('09:45', '10:15', 'atendida')))->toThrow(QueryException::class, 'appointments_sin_solape');
+        expect(Appointment::count())->toBe(1);
+    });
+
+    it('accepts back-to-back appointments and overlaps with cancelled or missed ones', function () use ($book) {
+        $book('09:00', '09:30');
+        $book('09:30', '10:00');
+        $book('09:00', '10:00', 'cancelada');
+        $book('09:15', '09:45', 'no_asistio');
+
+        expect(Appointment::count())->toBe(4);
+    });
+
+    it('rejects reactivating a cancelled appointment over a busy range', function () use ($book) {
+        $cancelled = $book('09:00', '09:30', 'cancelada');
+        $book('09:15', '09:45');
+
+        expect(failing(fn () => DB::update("UPDATE appointments SET estado = 'programada' WHERE id = ?", [$cancelled->id])))
+            ->toThrow(QueryException::class, 'appointments_sin_solape');
     });
 });
