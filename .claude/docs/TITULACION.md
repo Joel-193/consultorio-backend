@@ -107,7 +107,7 @@ Las citas no se borran: se cancelan (`PATCH /appointments/{id}/status`).
 - `admin`: usuarios y configuración (horario de atención y bloqueos).
 
 ## Estado actual
-Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos sin cierre y búsqueda sin tildes).
+Revisado el 2026-11-12 (actualizado con pagos, reportes, dashboard, disponibilidad de la agenda y objetos de PostgreSQL).
 - [x] Base de datos PostgreSQL creada (BD `tesis` para desarrollo y `tesis_test` para pruebas)
 - [x] Backend Laravel básico: Laravel 13 + Pest + Boost, repositorio git, zona `America/Guayaquil`, locale `es`, solo API (`routes/api.php`) en capas: rutas → FormRequest → Controller → Model, respuestas con API Resources
 - [x] Tests sobre PostgreSQL (`tesis_test`) con `RefreshDatabase`
@@ -127,8 +127,8 @@ Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos 
 - [~] Reportes + dashboard (RF24–RF25): `GET /reports/payments?period=month|year` (ingresos por día o por mes, por forma de pago y por servicio, con PDF), `GET /dashboard` (contadores de hoy y del mes, citas del mes por estado e ingresos de seis meses) y cierre de caja con foto (`POST /cash-closing`) y PDF con firmas. Los ven los tres roles (solo totales, sin datos clínicos); cerrar caja solo la secretaria. Objetos de PostgreSQL (migración `create_report_functions_and_payments_trigger`): funciones `fn_ingresos_por_periodo`, `fn_citas_por_estado` y `fn_resumen_dashboard`, trigger `trg_pagos_inmutables` y procedimiento `sp_cerrar_caja` (tabla `cash_closings`). División: reglas de negocio en Laravel; agregaciones e integridad en la BD. Disponibilidad de la agenda (admin y médico): `GET /reports/availability` (+ PDF) con horas perdidas por ausencias y cierres, calculadas con rangos y multirangos de PostgreSQL (`fn_horas`, `fn_disponibilidad_por_dia`, `fn_horas_de_bloqueo`) y citas afectadas guardadas por el trigger `trg_bloqueo_citas_afectadas`. Falta: reportes de pacientes y de citas por período
 - [ ] Auditoría (audit_logs)
 - [x] Seeders con datos ficticios de prueba (nunca datos reales de pacientes): usuarios `admin|medico|secretaria@consultorio.test` (clave `password`), servicios, horario provisional, feriados de ejemplo (Navidad, Año Nuevo), 30 pacientes con historia, citas en horarios libres, consultas, pagos y embarazos
-- [ ] Frontend React + TS (login, layout, módulos)
-- [~] Pruebas (Feature tests por RF) + colección Bruno: 599 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, pagos y cierre de caja, reportes, dashboard y objetos de la BD, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations, Pregnancies, Payments y Reports. Falta: reportes de pacientes y de citas
+- [x] Frontend React + TS (`../frontend`): login, layout con menú por rol, tema claro/oscuro, Inicio por rol (el admin con mini resumen y gráfico), pacientes, historia clínica, consultas, embarazos y controles, agenda y citas, horario y bloqueos, notificaciones, usuarios y perfil, pagos (recibo, cierre de caja y su PDF) y reportes (resumen, ingresos y disponibilidad de la agenda con PDF). Responsivo (PC y móvil)
+- [~] Pruebas (Feature tests por RF) + colección Bruno: 606 tests (auth, usuarios, pacientes, historia, citas, agenda, horario, bloqueos, tipos de consulta, notificaciones, consultas, embarazos y controles, pagos y cierre de caja, reportes, dashboard, disponibilidad de la agenda y objetos de la BD, auditoría de cambios clínicos, policies, regla de cédula, modelo de datos, seeders). Colección en `bruno/` (environment `local`; el login guarda el token) con Auth, Users, Patients, Historia clínica, Appointments, Schedule, Consultation types, Notifications, Consultations, Pregnancies, Payments y Reports. Falta: reportes de pacientes y de citas
 - [ ] Despliegue (hosting por definir) + backups
 - [ ] Evaluación: pruebas de aceptación + SUS
 
@@ -138,14 +138,15 @@ Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos 
 
 - RF26: el límite es de ocho turnos por día, no dos (corregido aquí el 2026-11-08; falta en el documento).
 - RF26–RF27: mencionar las notificaciones a los otros roles y la lista «Por reprogramar» de la secretaria (sin nuevo estado de cita).
+- Base de datos: agregar una sección con los objetos de PostgreSQL y su uso (funciones de ingresos, citas, dashboard y disponibilidad con multirangos; triggers `trg_pagos_inmutables` y `trg_bloqueo_citas_afectadas`; procedimiento `sp_cerrar_caja`).
 
 ## Próximos pasos (prioridad)
 1. Entrevista corta con el doctor: confirmar campos clínicos y tomar mediciones de línea base.
 2. ~~Revisar el backend existente y ajustar las migraciones al modelo de arriba.~~
 3. ~~Auth con Sanctum + roles + policies (base de todo lo demás).~~
 4. ~~Pacientes + historia → citas → consultas y controles prenatales.~~
-5. Pagos + recibo PDF → reportes y dashboard.
-6. Frontend React por módulo, en paralelo a cada módulo del backend.
+5. ~~Pagos + recibo PDF → reportes y dashboard.~~ Faltan los reportes de pacientes y de citas por período (RF22–RF23).
+6. ~~Frontend React por módulo, en paralelo a cada módulo del backend.~~
 7. Feature tests por RF, despliegue y pruebas con el consultorio.
 8. Evaluación (SUS + aceptación) → redactar cap. 3 y cap. 4 con evidencia.
 
@@ -171,6 +172,6 @@ Revisado el 2026-11-09 (actualizado con cierre de embarazos, aviso de embarazos 
 - Base de datos: funciones, trigger y procedimiento de PostgreSQL creados en migraciones y probados con Pest; Laravel los llama con `DB::select` / `CALL` (`App\Services\ReportFunctions`).
 - Fechas en zona `America/Guayaquil`; moneda USD.
 - Flujo de trabajo: tras cada paso se ejecutan los tests, se actualiza el checklist y `API.md` (contrato para el frontend) y se hace commit.
-- Repositorio en GitLab; pruebas de API con Bruno.
+- Repositorio en GitHub (decidido el 2026-11-17; la tesis decía GitLab y se corrige en el documento); CI con GitHub Actions en ambos repos (`.github/workflows/ci.yml`: Pint + Pest con PostgreSQL; lint + build + tests del frontend); pruebas de API con Bruno.
 - Prioridad: funcional y estable antes que bonito. No agregar módulos fuera del alcance.
 - Coherencia con la tesis: si cambia un RF o el alcance, actualizar también el documento.

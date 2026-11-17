@@ -1,0 +1,230 @@
+# PLAN — Tareas hasta la sustentación
+
+Elaborado el 2026-11-12 a partir de `ARQUITECTURA.md` (leerlo primero: ahí están las evidencias con archivo y línea).
+Actualizado el 2026-11-13 con la segunda pasada: las tareas nuevas llevan **[2ª pasada]**; los IDs anteriores no cambian.
+Cada tarea cabe en una sesión. Al terminarla: marcar `[x]`, anotar el hash del commit y actualizar la bitácora del día.
+
+**Prioridad:** P0 = necesario antes de sustentar · P1 = importante · P2 = opcional.
+**Modelo sugerido:** `sonnet` para tareas que siguen un patrón ya existente en el repo; `opus` para diseño, migraciones con datos o decisiones con varios caminos.
+**DECISIÓN DEL USUARIO** = depende del tutor, del tribunal o del doctor; no avanzar sin respuesta.
+
+Orden recomendado (por dependencias): B-01 → B-02 → BD-01 → B-03 → B-04 → F-01 → F-02 → BD-02 → B-05 → B-06 → F-03 → **BD-08 → B-14** → BD-04 → **B-15 (tras decidir A7)** → F-07 → D-01…D-04 → fase E.
+Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de cualquier sesión.
+
+---
+
+## Backend
+
+### P0
+
+- [ ] **B-01 Seeders seguros para producción**
+  - Objetivo: que `php artisan migrate --seed` en producción no cree usuarios con clave `password` ni pacientes ficticios (A1).
+  - Archivos: `database/seeders/DatabaseSeeder.php`, nuevo `database/seeders/ProductionSeeder.php` (admin con `ADMIN_EMAIL`/`ADMIN_PASSWORD` del `.env`, catálogo `CatalogSeeder`, horario `ScheduleSeeder`), `.env.example`, `tests/Feature/DatabaseSeederTest.php`, `TITULACION.md`.
+  - Aceptación: `DatabaseSeeder` solo llama a los seeders ficticios en `local`/`testing`; test que, simulando `production`, verifica que no existen pacientes ni `secretaria@consultorio.test`; la suite completa pasa.
+  - Modelo: `sonnet` (patrón ya existe en `DatabaseSeeder.php:29`).
+
+- [ ] **B-02 Dependencias y permisos**
+  - Objetivo: cerrar los 10 avisos de `composer audit` (A2) y los permisos de `.env` (A3).
+  - Archivos: `composer.lock` (solo `symfony/*` y `league/commonmark`, sin cambiar versiones mayores), permisos de `.env` y `.env.example` (`chmod 600`).
+  - Aceptación: `composer audit` sin avisos; suite completa en verde; commit propio «Actualiza dependencias con avisos de seguridad».
+  - Modelo: `sonnet`.
+
+- [ ] **B-03 RF22 Reporte de pacientes por período** (depende de BD-01)
+  - Objetivo: `GET /reports/patients?period=month|year&year=&month=` + `/pdf`: pacientes registrados por día o mes, total acumulado, por estado civil y por rango de edad; sin datos personales (solo totales).
+  - Archivos: `app/Http/Requests/PatientsReportRequest.php` (copiar de `PaymentsReportRequest`), `app/Services/ReportFunctions.php` (`patientsByPeriod`), `app/Http/Controllers/ReportController.php`, `resources/views/reports/patients.blade.php`, `routes/api.php`, `tests/Feature/Http/Controllers/ReportControllerTest.php`, `bruno/Reports/`, `.claude/docs/API.md`, `cambios-para-frontend.md`.
+  - Aceptación: JSON con `filas`, `totales`, `por_estado_civil`, `por_edad`; PDF A4; permisos (**DECISIÓN DEL USUARIO**: ¿los tres roles o solo admin y secretaria?); tests de contenido, de período vacío y de permisos.
+  - Modelo: `sonnet` (patrón de `ReportController::incomeReport`).
+
+- [ ] **B-04 RF23 Reporte de citas por período** (depende de BD-01)
+  - Objetivo: `GET /reports/appointments?period=...` + `/pdf`: citas por día o mes y por estado (programadas, atendidas, no asistió, canceladas), tasa de inasistencia, por tipo de consulta.
+  - Archivos: `AppointmentsReportRequest.php`, `ReportFunctions::appointmentsByPeriod`, `ReportController`, `resources/views/reports/appointments.blade.php`, `routes/api.php`, tests, Bruno, `API.md`, `cambios-para-frontend.md`.
+  - Aceptación: igual que B-03; el dashboard sigue usando `fn_citas_por_estado` sin cambios.
+  - Modelo: `sonnet`.
+
+- [ ] **B-05 Auditoría de accesos** (depende de BD-02)
+  - Objetivo: cumplir «auditoría de accesos» (A4): registrar en `audit_logs` el inicio de sesión (éxito y fallo, con email e IP), el cierre de sesión y la **lectura** de datos clínicos (ver historia, consulta, embarazo) con `accion` = `login`, `login_fallido`, `logout`, `ver`.
+  - Archivos: `app/Models/AuditLog.php` (método `record(string $accion, ?Model $auditable, Request $request, array $datos = [])`), `app/Http/Controllers/AuthController.php`, `MedicalHistoryController::show`, `ConsultationController::show`, `PregnancyController::show`, tests nuevos `tests/Feature/AuditAccessTest.php`, `API.md` (sección Auditoría).
+  - Aceptación: cada acción listada crea una fila; un login fallido no revela si el email existe; la lectura de listados paginados **no** se audita (volumen); suite en verde.
+  - **DECISIÓN DEL USUARIO:** qué cuenta como «acceso»: solo login/logout (mínimo) o también lecturas clínicas (recomendado para LOPDP).
+  - Modelo: `opus` (decisión de alcance y diseño del registro; luego `sonnet` puede extenderlo).
+
+- [ ] **B-06 Consulta de la bitácora de auditoría**
+  - Objetivo: `GET /audit-logs?user_id=&accion=&auditable_type=&from=&to=&per_page=` para el **admin** (solo lectura; sin contenido clínico: muestra campos cambiados, no valores, salvo **DECISIÓN DEL USUARIO**).
+  - Archivos: `app/Http/Requests/IndexAuditLogRequest.php`, `app/Http/Controllers/AuditLogController.php`, `app/Http/Resources/AuditLogResource.php`, `app/Policies/AuditLogPolicy.php`, `routes/api.php`, tests, Bruno `Audit/`, `API.md`, `cambios-para-frontend.md`.
+  - Aceptación: admin 200 paginado y filtrado; médico y secretaria 403; test de que `valores_anteriores/nuevos` no se exponen a quien no corresponde.
+  - Modelo: `sonnet`.
+
+### P1
+
+- [ ] **B-07 Límite global de peticiones** — `throttle:api` (p. ej. 120/min por usuario, definido en `AppServiceProvider`) en el grupo `auth:sanctum` de `routes/api.php`; test en `tests/Feature/Http/Middleware/`. `sonnet`.
+- [ ] **B-08 Permisos de reportes e ingresos** — aplicar la respuesta a M4 en `PaymentsReportRequest::authorize` y `DashboardController` (policy o `hasRole`), actualizar `API.md` «Permisos por rol» y tests. **DECISIÓN DEL USUARIO.** `sonnet`.
+- [ ] **B-09 Datos del recibo** — rellenar `CONSULTORIO_DIRECCION`, `CONSULTORIO_TELEFONO`, `CONSULTORIO_RUC` y confirmar `CONSULTORIO_NOMBRE`. **DECISIÓN DEL USUARIO** (pedirlos al doctor); no requiere modelo.
+- [ ] **B-10 Cron y comandos en producción** — documentar en `README.md` del backend: `* * * * * php artisan schedule:run`, `php artisan optimize`, variables obligatorias; verificar `php artisan schedule:list`. `sonnet`.
+- [ ] **B-14 [2ª pasada] Reemplazar `whereDate` por comparaciones directas** (depende de BD-08 para medir con `EXPLAIN`)
+  - Objetivo: que las consultas por fecha usen los índices (M10).
+  - Archivos: `AppointmentController` (5), `ReportController` (5), `ScheduleBlock` (5), `AgendaService` (3), `CashClosingController` (2), `PaymentController` (2), `ConsultationController` (2), `Appointment::pending`, `Pregnancy::firstOverlapping`, `UpdatePregnancyRequest`, `PregnancyNotifier`. Columnas `date` → `where('fecha', op, $fecha)`; `fecha_pago` → `where('fecha_pago', '>=', $dia)->where('fecha_pago', '<', $dia->addDay())`.
+  - Aceptación: suite completa en verde sin cambiar ningún test; `EXPLAIN` de `GET /appointments?date=` y del cierre de caja usa el índice (anotar la salida en la bitácora).
+  - Modelo: `sonnet` (cambio mecánico, pero tocar `pending()` y los bordes de día exige correr toda la suite).
+- [ ] **B-15 [2ª pasada] Qué ve el admin de los pagos** — **DECISIÓN DEL USUARIO (A7)**. Opción (a): `PaymentPolicy::viewAny/view` solo secretaria; el admin conserva `GET /cash-closing` sin `pagos` ni recibo y los reportes. Opción (b): mantener y documentar en `TITULACION.md` y la tesis que el admin audita la caja. En ambos casos: tests por rol, `API.md` «Permisos por rol», `cambios-para-frontend.md` (ocultar lista/recibos al admin si es (a)). `sonnet`.
+
+### P2
+
+- [ ] **B-11 Correlativo de historia sin carrera** — en `Patient::nextNumeroHistoria` capturar `UniqueConstraintViolationException` y reintentar (o secuencia `patients_numero_historia_seq`); test con dos creaciones. `sonnet`.
+- [ ] **B-12 Limpieza** — borrar `tests/Feature/ExampleTest.php` y `tests/Unit/ExampleTest.php` (**pedir aprobación**: la regla del repo prohíbe borrar tests sin permiso), quitar `inspire` de `routes/console.php`, poner «Revisado: 2026-11-12» en `API.md:7`. `sonnet`.
+- [ ] **B-13 `fn_ingresos_por_servicio`** (depende de BD-05) — reemplazar la agregación Eloquent de `ReportController::incomeReport:82-99` por la función. `sonnet`.
+- [ ] **B-16 [2ª pasada] Reglas pequeñas pendientes** — un commit: (a) `StorePrenatalControlRequest` rechaza pacientes eliminadas (B8); (b) `UpdateAppointmentStatusRequest` compara fecha **y hora de fin** para `atendida`/`no_asistio` (B7; **DECISIÓN**: ¿se permite marcar atendida al empezar la cita?); (c) cota inferior de fecha en consultas, controles y FUM (`after_or_equal:` nacimiento de la paciente o `1900-01-01`) (B9); (d) atributo `patient_id` y afines en `lang/es/validation.php` (B10). Un test por regla. `sonnet`.
+- [ ] **B-17 [2ª pasada] Auditar cambios administrativos** — `AuditLog::saveAudited` en `PatientController::update/destroy/restore` y `UserController::update/destroy` (B11), sin valores de contraseña ni foto. Tests. `sonnet`.
+- [ ] **B-18 [2ª pasada] Quitar el N+1 de `GET /schedule/blocks`** — calcular `citas_por_reprogramar` con una sola consulta por página (citas pendientes entre la menor `fecha_inicio` y la mayor `fecha_fin`) y asignar en PHP; test «fixed number of queries» como el de citas (M13). `sonnet`.
+- [ ] **B-19 [2ª pasada] Higiene del repositorio** — borrar las ramas `feature/*` ya integradas en ambos repos (`git branch -d`, pedir confirmación), `git push` (lo hace el usuario), quitar el alias `role:` o usarlo (decidir en B-16). `sonnet`.
+- [ ] **B-20 [2ª pasada] Notificar al médico las citas nuevas** (opcional, §2.3.2.3 de la tesis) — tipo `cita_creada` en `ScheduleNotifier` al crear o reprogramar una cita, solo al médico; CHECK de `notifications.tipo`; test. **DECISIÓN DEL USUARIO**: implementarlo o acotar la tesis. `sonnet`.
+
+### Backend / infraestructura (despliegue)
+
+- [ ] **D-01 Elegir hosting y preparar el entorno** — **DECISIÓN DEL USUARIO**: VPS (Nginx + PHP-FPM 8.3+ + PostgreSQL 16+) o Laravel Cloud (BD PostgreSQL gestionada). Entregable: `docs/DESPLIEGUE.md` con pasos, variables de entorno (sin valores) y checklist (`APP_DEBUG=false`, `APP_ENV=production`, `FRONTEND_URL` real, `PASSWORD_STRICT=true`, `SANCTUM_EXPIRATION`). `opus` (varios caminos). P0.
+- [ ] **D-02 HTTPS y cabeceras** — Let's Encrypt, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, CSP básica en el servidor del frontend; `FRONTEND_URL` y CORS verificados desde el dominio real. `sonnet`. P0.
+- [ ] **D-03 Respaldo diario** — script `scripts/backup.sh` con `pg_dump -Fc`, rotación 14 días, cron 02:00, y prueba de restauración documentada (`pg_restore` a una base temporal). `sonnet`. P0 (RNF de la tesis).
+- [ ] **D-04 Build y publicación del frontend** — `bun run build` con `VITE_API_URL` de producción, servir `dist/` con fallback a `index.html`. `sonnet`. P0.
+- [x] **D-05 CI en GitHub Actions** — `.github/workflows/ci.yml` en cada repo: backend con servicio PostgreSQL 18 y PHP 8.5, `composer install`, Pint, Pest; frontend con bun 1.4.4, `bun run lint`, `bun run build`, `bun test`. P1. Hecho el 2026-11-17 (pasos verificados en local); falta ver el primer ✅ en la pestaña *Actions* después del `git push`.
+
+---
+
+## Frontend
+
+### P0
+
+- [ ] **F-01 Reportes › Pacientes** (depende de B-03)
+  - Objetivo: pestaña nueva en `ReportsTabs.tsx` con selector de período compartido (`ReportPeriod.tsx`), indicadores, gráfico de altas por período, tablas por estado civil y edad, botón PDF (`open-pdf.ts`).
+  - Archivos: `../frontend/src/features/reports/api.ts`, `types/report.ts`, `features/reports/PatientsReportPage.tsx`, `ReportsTabs.tsx`, `App.tsx`, `layouts/navigation.ts` (si cambia el rol), `.claude/docs/cambios-para-backend.md` (estado `Aplicado`).
+  - Aceptación: lint y build en verde; estados vacío, cargando y error (`ListStates.tsx`); PC y móvil; roles según B-03.
+  - Modelo: `sonnet` (copiar `IncomeReportPage.tsx`).
+
+- [ ] **F-02 Reportes › Citas** (depende de B-04) — igual que F-01 con barras apiladas por estado y tasa de inasistencia; reutilizar `status-colors.ts` de citas. `sonnet`.
+
+### P1
+
+- [ ] **F-03 Auditoría (admin)** (depende de B-06) — página `/audit` en el menú del admin: tabla paginada con filtros (usuario, acción, fechas), sin mostrar valores clínicos. `sonnet`.
+- [ ] **F-04 Pruebas E2E versionadas** — mover a `../frontend/e2e/` una versión reducida de `e2e-local/` (3 recorridos: login por rol, crear cita, registrar pago) con API simulada, script `bun run e2e`, y excluir capturas de git. Evidencia para el cap. 4. `sonnet`.
+- [ ] **F-05 Manejo de sesión documentado** — en `../frontend/README.md`, explicar la decisión «token en `localStorage`, expiración 8 h, cierre automático al 401» y sus mitigaciones (CSP en D-02, sin HTML sin escapar). Sin cambios de código salvo que el tutor pida otra cosa (**DECISIÓN DEL USUARIO**). `sonnet`.
+
+### P2
+
+- [ ] **F-06 Pantalla de verificación rápida** — página `/estado` solo admin que muestre versión, `expires_at` del token y últimos avisos programados (útil en la demo). `sonnet`.
+- [ ] **F-07 [2ª pasada] `ErrorBoundary` global** (P1) — componente propio (sin dependencias nuevas) que envuelva `<App />` en `main.tsx` y cada página en `AppLayout`, con mensaje en español y botón «Recargar»; un test con `bun test` que renderice un hijo que lance. `sonnet`.
+- [ ] **F-08 [2ª pasada] Tests del núcleo del cliente** (P1) — con `bun test` y `fetch` simulado: `api.ts` (401 limpia la sesión y llama al manejador, 422 llena `errors`, `blob`, error de red → `status 0`), `storage.ts` (vencida → `null`), `cedula.ts`, `navigation.canAccess`. Sin añadir librerías (si se quiere testing-library, pedir aprobación). `sonnet`.
+- [ ] **F-09 [2ª pasada] Aplicar B-15 y B-16 en la interfaz** (depende de ellas) — ocultar la lista de pagos y recibos al admin si se elige (a); mensajes nuevos de 422. `sonnet`.
+
+---
+
+## Base de datos
+
+### P0
+
+- [ ] **BD-01 Funciones para RF22 y RF23**
+  - Objetivo: `fn_pacientes_por_periodo(p_desde date, p_hasta date, p_agrupacion text)` → `(periodo, nuevos, acumulados)` y `fn_citas_por_periodo(p_desde, p_hasta, p_agrupacion)` → `(periodo, programadas, atendidas, no_asistio, canceladas, total)`; una fila por período aunque esté vacío; validación con `RAISE EXCEPTION ... ERRCODE '22023'`.
+  - Archivos: nueva migración `create_patient_and_appointment_report_functions` (con `dropObjects()` como en `2026_11_11_230224`), `tests/Feature/DatabaseObjectsTest.php` (agregar 2–3 casos: período vacío, agrupación inválida, conteo por estado), `TITULACION.md` (lista de objetos).
+  - Aceptación: `SELECT * FROM fn_citas_por_periodo('2026-11-01','2026-11-30','dia')` devuelve 30 filas; tests en verde; `php artisan migrate:fresh` limpio (lo ejecuta el usuario o el modelo con su permiso).
+  - Modelo: `sonnet` (copiar la estructura de `fn_ingresos_por_periodo`).
+
+- [ ] **BD-02 Bitácora inmutable** — `fn_auditoria_inmutable()` + `trg_auditoria_inmutable BEFORE UPDATE OR DELETE ON audit_logs` que lance `P0001`; test en `DatabaseObjectsTest` (patrón de «never lets a payment be deleted»). Nota: `model:prune` no toca `audit_logs`; si algún día se purga, hacerlo deshabilitando el trigger en un comando explícito. `sonnet`.
+
+### P1
+
+- [ ] **BD-03 Triggers de protección clínica y de pagos** — (a) agregar `metodo_pago` a `fn_pagos_inmutables` (M6); (b) `trg_clinico_sin_borrado` en `consultations`, `medical_histories`, `pregnancies`, `prenatal_controls`: `BEFORE DELETE` → excepción, salvo `current_setting('app.permitir_borrado', true) = '1'` para `RefreshDatabase`/`migrate:fresh` (verificar que `TRUNCATE ... CASCADE` de `RefreshDatabase` no dispara triggers por fila: no lo hace, pero probarlo). Tests. `opus` (interacción con la suite de pruebas y los seeders).
+- [ ] **BD-04 Citas sin solape garantizado por la BD** — extensión `btree_gist`; `ALTER TABLE appointments ADD CONSTRAINT appointments_sin_solape EXCLUDE USING gist (fecha WITH =, tsrange(fecha + hora_inicio, fecha + hora_fin, '[)') WITH &&) WHERE (estado IN ('programada','atendida'))`; capturar `QueryException` 23P01 en `AppointmentController::saveSlot` con el mismo 422 que hoy; decidir si se conserva el índice único parcial (sí, es más barato) y qué pasa con citas `atendida` históricas solapadas del seeder (revisar `AppointmentSeeder`). Tests de concurrencia simulada. `opus`.
+
+### P2
+
+- [ ] **BD-05 `fn_ingresos_por_servicio(p_desde, p_hasta)`** — `(service_id, servicio, cantidad, total)` de pagos `pagado`; test. `sonnet`.
+- [ ] **BD-06 `sp_registrar_pago`** — procedimiento que toma el `LOCK TABLE`, calcula el correlativo e inserta; `Payment::register` pasa a llamarlo con `CALL` y devuelve el id por parámetro `INOUT`. Solo si el tutor quiere otro procedimiento visible; de lo contrario, descartar. **DECISIÓN DEL USUARIO.** `opus`.
+- [ ] **BD-07 Vista `v_resumen_paciente`** — solo si el frontend la necesita para la ficha del médico (último control, embarazo en curso, última consulta, pagos pendientes). `sonnet`.
+
+### P1 [2ª pasada]
+
+- [ ] **BD-08 Índices y restricciones que faltan**
+  - Objetivo: cerrar M9 y M11 con una migración.
+  - Contenido: índices en `payments(consultation_id)`, `payments(service_id)`, `consultations(medico_id)`, `appointments(consultation_type_id)`, `appointments(registrado_por)`, `schedule_blocks(registrado_por)`, `notifications(creado_por)`, `cash_closings(cerrado_por)`; índice de expresión `notifications (((datos->>'embarazo_id')::bigint))`; `CHECK` `patients_estado_civil_check IN (...)`, `payments_monto_check (monto > 0)`, `services_precio_check (precio >= 0)`.
+  - Archivos: nueva migración `add_missing_indexes_and_checks`, `tests/Feature/DomainModelTest.php` (un test por CHECK: la BD rechaza), `TITULACION.md` (sección de BD), `ARQUITECTURA.md` §3 (marcar M9/M11 resueltos).
+  - Aceptación: `migrate:fresh --seed` limpio (con permiso del usuario); suite en verde; consulta a `pg_constraint`/`pg_index` muestra los objetos.
+  - Modelo: `sonnet`.
+
+### P2 [2ª pasada]
+
+- [ ] **BD-09 `fn_gpac(p_patient_id)`** — devuelve `(gestas, partos, abortos, cesareas)` = valores de `medical_histories` (antecedentes previos al sistema) + embarazos `finalizado` del sistema por `motivo_cierre` (`parto`→partos, `cesarea`→cesáreas, `aborto_*`/`ectopico`/`mola`→abortos; todos suman gestas). `MedicalHistoryResource` expone `gpac_calculado`. **DECISIÓN del doctor** sobre si la historia guarda solo lo previo. `opus` (semántica clínica + impacto en la validación `gestas ≥ suma`).
+- [ ] **BD-10 Historial de turnos** — `business_hours.vigente_desde/vigente_hasta`, `BusinessHour::forDate` por vigencia, `fn_disponibilidad_por_dia` y `fn_horas_de_bloqueo` filtran por vigencia; `PUT/DELETE` cierran la vigencia en vez de modificar. Solo si el reporte de disponibilidad se usará históricamente (M14). `opus`.
+
+---
+
+## Pruebas prioritarias [2ª pasada]
+
+Qué pruebas escribir primero y en qué archivo (detalle en `ARQUITECTURA.md` §4c). Cada una cabe en la sesión de la tarea que la motiva; las que no dependen de código nuevo (T-01, T-02, T-03, T-07) pueden hacerse ya.
+
+| # | Prueba | Archivo | Motiva / depende |
+|---|---|---|---|
+| T-01 | Dos citas con solape **parcial** el mismo día (09:00–10:00 y 09:15–09:45) insertadas sin pasar por `AgendaService` → hoy la BD las acepta; tras BD-04 debe rechazar | `tests/Feature/DomainModelTest.php` | M1 / BD-04 |
+| T-02 | `GET /dashboard`: día sin datos, mes sin citas, los tres roles, `ingresos_ultimos_meses` con exactamente 6 filas | `tests/Feature/Http/Controllers/DashboardControllerTest.php` | RF25 |
+| T-03 | `fn_citas_por_estado` (rango invertido, orden fijo), `fn_resumen_dashboard` (día vacío), `fn_horas_de_bloqueo` (bloqueo que cruza el período; id inexistente → 0), `sp_cerrar_caja` directo (día vacío; doble cierre reemplaza) | `tests/Feature/DatabaseObjectsTest.php` | §3 (E-07) |
+| T-04 | Seeders en producción no crean cuentas ni pacientes ficticios | `tests/Feature/DatabaseSeederTest.php` | B-01 |
+| T-05 | `audit_logs` inmutable (UPDATE y DELETE fallan); login, logout y lecturas clínicas quedan registrados; `GET /audit-logs` solo admin | `DatabaseObjectsTest.php`, nuevo `AuditAccessTest.php`, `AuditLogControllerTest.php` | BD-02, B-05, B-06 |
+| T-06 | `PaymentResource` por rol según la decisión de B-15 | `PaymentControllerTest.php` | B-15 |
+| T-07 | Control prenatal a paciente eliminada → 422; `atendida` antes de la hora de fin de hoy → 422 (o el criterio decidido); fecha anterior al nacimiento → 422 | `PrenatalControlControllerTest.php`, `AppointmentControllerTest.php`, `ConsultationControllerTest.php` | B-16 |
+| T-08 | Reportes de pacientes y de citas: período vacío, roles, PDF, funciones directas | `ReportControllerTest.php`, `DatabaseObjectsTest.php` | BD-01, B-03, B-04 |
+| T-09 | 429 tras el límite global autenticado | `tests/Feature/Http/Middleware/ThrottleApiTest.php` | B-07 |
+| T-10 | `GET /schedule/blocks` con 20 bloqueos ejecuta un número fijo de consultas | `ScheduleBlockControllerTest.php` | B-18 |
+| T-11 | Frontend: `api.ts`, `storage.ts`, `cedula.ts`, `canAccess` | `../frontend/src/lib/*.test.ts`, `auth/*.test.ts` | F-08 |
+
+---
+
+## Evidencias para el capítulo 4
+
+Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuario]`) y qué es mixto (`[mixto]`). Carpeta propuesta: `docs/tesis/` en el backend (**DECISIÓN DEL USUARIO**: o dentro del documento directamente).
+
+- [ ] **E-01 Diagrama ER en Mermaid** `[modelo]` — `erDiagram` a partir de las migraciones y de `information_schema` (todas las tablas, PK/FK, cardinalidades). Archivo `docs/tesis/er.md`. `sonnet`.
+- [ ] **E-02 Diagrama de casos de uso** `[modelo]` — Mermaid (`flowchart` con actores) por rol, a partir de la tabla «Permisos por rol» de `API.md`. `sonnet`.
+- [ ] **E-03 Diagrama de arquitectura y de despliegue** `[modelo]` — Mermaid con las capas de `ARQUITECTURA.md` §5.3 y el entorno de D-01. `sonnet`.
+- [ ] **E-04 Diagramas de secuencia** `[modelo]` — los cinco de `ARQUITECTURA.md` §5.3 (login, crear cita, consulta + control + auditoría, pago → recibo → cierre de caja, bloqueo → trigger → notificación). `sonnet`.
+- [ ] **E-05 Diccionario de datos** `[modelo]` — tabla por cada tabla de PostgreSQL (columna, tipo, nulo, por defecto, descripción, restricción) generada con consultas de solo lectura a `information_schema` y `pg_constraint`, más la tabla de objetos (funciones, procedimiento, triggers) de `ARQUITECTURA.md` §3. `sonnet`.
+- [ ] **E-06 Tabla de casos de prueba por RF** `[modelo]` — recorrer `tests/Feature/**` y producir: RF, id del caso, descripción, datos de entrada, resultado esperado, test que lo cubre, estado. Fuente: nombres de `it()`; incluir RF26–RF27 y los objetos de BD. `sonnet`.
+- [ ] **E-07 Evidencia de pruebas automatizadas** `[mixto]` — el modelo ejecuta (con permiso) `php artisan test --compact` y `bru run bruno --env local` y guarda la salida en `docs/tesis/pruebas/`; el usuario toma la captura de la terminal. Incluir una prueba explícita por cada función y trigger de PostgreSQL (hoy faltan `fn_citas_por_estado`, `fn_resumen_dashboard` y `fn_horas_de_bloqueo` como casos propios). `sonnet`.
+- [ ] **E-08 Lista de capturas** `[usuario]` — tomar con datos del seeder (nunca reales), PC y móvil, modo claro:
+  1. Login y error de credenciales. 2. Inicio de cada rol (admin, médico, secretaria). 3. Pacientes: listado con búsqueda sin tildes, ficha, alta con verificación de cédula. 4. Historia clínica (médico) y el 403 de la secretaria. 5. Agenda mensual y semanal, formulario de cita con horarios libres, rechazo por bloqueo. 6. Consulta con control prenatal; embarazo con controles y cierre. 7. Horario de atención y bloqueo con citas afectadas; notificación; por reprogramar. 8. Pagos: registrar, recibo PDF, anular, cierre de caja y su PDF. 9. Reportes: resumen, ingresos (gráfico y PDF), disponibilidad (calendario), pacientes y citas (cuando existan). 10. Usuarios y perfil con foto. 11. pgAdmin: lista de funciones/procedimiento/triggers y una ejecución de `fn_disponibilidad_por_dia`. 12. Terminal: suite de tests y Bruno.
+- [ ] **E-09 Correcciones al documento de la tesis** `[mixto]` — el modelo redacta un borrador por punto (no edita `tesis.md`): RF26–RF27 y módulos que exceden (tipos de consulta, notificaciones, embarazos, cierre de caja, disponibilidad); §4.4.1.4 MVC → API en capas; §2.3.2.3 transferencias; sección «Objetos de la base de datos»; herramientas faltantes (Sanctum, Pest, dompdf, bun, TanStack Query, zod); sprints Scrum con las fechas de las bitácoras. El usuario los integra. **DECISIÓN DEL USUARIO** sobre el estilo del tutor. `opus`.
+- [ ] **E-10 Pruebas de aceptación y SUS** `[usuario]` — el modelo prepara las actas por RF (plantilla: RF, pasos, resultado esperado, resultado obtenido, firma) y el cuestionario SUS en español; el usuario las aplica al doctor y a la secretaria y registra los resultados. `sonnet` para las plantillas.
+- [ ] **E-11 Métricas para OE2** `[mixto]` — tiempos de respuesta de 5 endpoints con `ab` o `k6` contra el seeder (p95), tamaño del build del frontend, líneas de código por capa (`cloc`). Sirve para «rendimiento y escalabilidad». `sonnet`.
+- [ ] **E-12 [2ª pasada] Línea base manual vs. sistema** `[usuario]` — cronometrar en el consultorio tres tareas en papel (buscar una historia, agendar una cita, cerrar la caja del día) y repetirlas en el sistema con datos ficticios; tabla antes/después como en Zevallos (Tabla 1 de la tesis). El modelo prepara la plantilla. `sonnet` para la plantilla.
+- [ ] **E-13 [2ª pasada] Sprints Scrum para §4.4.2** `[modelo]` — redactar la Fase II a partir de las 12 bitácoras y `git log`: sprint 1 (28/10–02/11: base, auth, pacientes, citas, horario), sprint 2 (03/11–08/11: consultas, bloqueos, notificaciones, tipos, embarazos, usuarios), sprint 3 (09/11–12/11: cierre de embarazos, pagos, reportes, dashboard, disponibilidad); por sprint: objetivo, historias, commits, pruebas, revisión. `sonnet`.
+- [ ] **E-14 [2ª pasada] Accesibilidad y rendimiento del frontend** `[mixto]` — Lighthouse (o axe) en login, agenda y pacientes, en PC y móvil; guardar los informes y corregir lo barato (contraste, nombres accesibles). Evidencia para §2.3.3.5 (WCAG) y RNF07–RNF08. `sonnet`.
+- [ ] **E-15 [2ª pasada] Correcciones al documento detectadas en la segunda pasada** `[mixto]` — además de E-09: JWT → tokens opacos de Sanctum; GitLab → GitHub (decidido 2026-11-17); cifrado AES-256/MFA/anonimización → trabajo futuro explícito; «notificación al profesional» → acotar o B-20; limitación del reporte de disponibilidad (horario actual); regla «sin controles en embarazos cerrados». `opus` para el borrador.
+
+---
+
+## Preguntas para el usuario
+
+1. **Hosting (D-01):** ¿VPS propio, Laravel Cloud u hosting de la universidad? ¿Hay presupuesto y dominio?
+2. **Reportes e ingresos (B-08 / M4):** ¿la secretaria debe ver el reporte de ingresos anual y el dashboard con montos? ¿Y el médico?
+3. **Reportes RF22–RF23 (B-03/B-04):** ¿qué roles los ven? ¿Qué desglose quiere el doctor (por edad, estado civil, tipo de consulta, inasistencia)?
+4. **Auditoría (B-05/B-06):** ¿«acceso» incluye las lecturas de historia y consultas o basta con login/logout? ¿El admin puede ver los valores anteriores y nuevos de un cambio clínico (son datos de salud) o solo qué campos cambiaron?
+5. **Datos del recibo (B-09):** dirección, teléfono y RUC del consultorio.
+6. **Campos clínicos y umbrales:** confirmar con el doctor los campos de `medical_histories`, los umbrales de 44 y 4 semanas, el horario provisional y la duración de 30 min (pendiente desde `TITULACION.md`).
+7. **Procedimientos (BD-06):** ¿el profesor de BD espera más de un procedimiento almacenado, o le basta con `sp_cerrar_caja` más las funciones y triggers? Esto decide si BD-06 se hace o se descarta.
+8. **Formato de evidencias (fase E):** ¿los diagramas Mermaid se entregan como imagen (exportar) o el tutor acepta el código? ¿Carpeta `docs/tesis/` o directamente en el documento?
+9. **Limpieza (B-12):** autorización para borrar los dos `ExampleTest`.
+10. **Push:** las ramas `main` de ambos repos llevan varios commits sin `git push` (11 backend, 12 frontend al 2026-11-13).
+11. [2ª pasada] **Admin y pagos (A7 / B-15):** ¿el administrador debe ver la lista de pagos con nombre y cédula de la paciente y sus recibos, o solo totales y el cierre de caja?
+12. [2ª pasada] **Pacientes sin cédula ecuatoriana** (bitácora 10-28): ¿hay pacientes extranjeras? Si sí, ¿pasaporte con validación propia y `tipo_documento`?
+13. [2ª pasada] **¿El médico debe poder registrar o editar pacientes?** Hoy solo la secretaria (bitácora 10-28, sin respuesta).
+14. [2ª pasada] **Cobros con fecha anterior (M15):** ¿se permite registrar un pago olvidado de ayer, o siempre con la fecha de hoy y se corrige anulando?
+15. [2ª pasada] **G-P-A-C (M12 / BD-09):** ¿la historia guarda solo los antecedentes previos al sistema y el sistema suma los embarazos registrados, o el médico actualiza los contadores a mano?
+16. [2ª pasada] **Campos del control prenatal:** ¿hacen falta presentación fetal (Leopold), hemoglobina u otros laboratorios? Entrevista pendiente desde el 28/10.
+17. [2ª pasada] **Marcar atendida antes de la hora (B7):** ¿se permite al empezar la cita, o solo después de la hora de fin?
+18. [2ª pasada] **Repositorio en la tesis:** dice GitLab; el remoto real es GitHub. ¿Cuál queda?
+    - **Decidido (2026-11-17): GitHub.** Se corrige la tesis a GitHub y se agrega CI con GitHub Actions (D-05).
+    - Por qué: el remoto real de ambos repos es GitHub. Pero §2.3.3.3 también promete «automatización de pruebas» y hoy no hay CI en ningún lado; cambiar solo el nombre deja esa frase sin respaldo.
+    - Costo: un workflow por repo (backend: Pint y Pest con servicio PostgreSQL; frontend: `bun run lint`, `bun run build`, `bun test`). D-05, `TITULACION.md` y `ARQUITECTURA.md` ya dicen GitHub.
+19. [2ª pasada] **Cifrado y MFA:** la tesis los cita en el marco teórico; ¿se dejan como trabajo futuro o el tutor espera algo (p. ej. cifrar `cedula`/`telefono`)?
+    - **Recomendación (2026-11-17, sin decidir):** corregir la tesis y no el proyecto: cifrado en reposo (AES-256), MFA y anonimización como trabajo futuro explícito.
+    - Por qué: cifrar ahora, cerca de la defensa, es un riesgo que no compensa. Según `ARQUITECTURA.md`, aparecen en §2.3.3.4 y la Tabla 1 como cita de Ramírez & Moreno, no como requisito propio (falta confirmar en `tesis.md` que no estén también en un RNF).
+    - Redacción sugerida: contraseñas con bcrypt, HTTPS en tránsito, acceso por rol y auditoría; lo demás, trabajo futuro. Si no se dice, el tribunal lo preguntará.
+    - Si el tutor insiste en cifrar: el cast `encrypted` de Laravel usa AES-256 con la `APP_KEY`, pero solo para columnas de texto clínico libre. En `cedula` no: rompe la búsqueda, el filtro y la validación de unicidad.
+20. [2ª pasada] **JWT en la tesis:** §2.3.3.4 cita JWT; el proyecto usa tokens opacos de Sanctum. ¿Se corrige la tesis o el proyecto?
+    - **Recomendación (2026-11-17, sin decidir):** solo corregir la tesis («tokens de acceso personal de Laravel Sanctum, con vencimiento de 8 horas»).
+    - Por qué: los tokens opacos se revocan al instante (logout, desactivar usuario) y eso ya se usa. Migrar a JWT sería rehacer la autenticación y sus tests para perder esa revocación.

@@ -4,13 +4,20 @@
 
 API REST en Laravel que consume el frontend en React (`../frontend`).
 `TITULACION.md` es la fuente de verdad del proyecto y `.claude/docs/API.md` es la referencia oficial del contrato de la API.
+`.claude/docs/PLAN.md` es la lista de tareas hasta la sustentación y `.claude/docs/ARQUITECTURA.md` el diagnóstico técnico que la respalda (revisión del 2026-11-12, ampliada el 2026-11-13; lo nuevo lleva la marca `[2ª pasada]`).
 
 ## Flujo de trabajo
 
 ### Al iniciar una sesión
 
-1. Lee con prioridad el log más reciente de `.claude/docs/sesiones/`, si existe. Úsalo como contexto, pero el código y el historial de Git prevalecen si hay diferencias.
-2. Lee los archivos de coordinación del frontend, si existen, y avísame si hay entradas `Pendiente`. No las apliques sin mi aprobación.
+1. Lee `.claude/docs/PLAN.md` y dime qué tarea sigue según el orden recomendado y qué `DECISIÓN DEL USUARIO` está pendiente. No empieces una tarea marcada así sin mi respuesta.
+2. Lee el log más reciente de `.claude/docs/sesiones/` (si hay `-v2`, `-v3`, el de mayor sufijo). Úsalo como contexto, pero el código y el historial de Git prevalecen si hay diferencias.
+3. Lee los archivos de coordinación del frontend, si existen, y avísame si hay entradas `Pendiente`. No las apliques sin mi aprobación.
+4. Consulta `ARQUITECTURA.md` solo cuando la tarea toque un problema que allí se cita (tiene archivo y línea).
+
+### Al terminar una tarea del plan
+
+- Marca la tarea en `PLAN.md` con `[x]` y el hash del commit. Si descubres una tarea nueva o un problema, agrégalo a `PLAN.md` (o a `ARQUITECTURA.md` si es un hallazgo) en lugar de dejarlo solo en la bitácora.
 
 ### Al terminar una tarea
 
