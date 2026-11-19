@@ -6,6 +6,7 @@ use App\Enums\PregnancyStatus;
 use App\Enums\ScheduleBlockType;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
+use App\Models\CashClosing;
 use App\Models\Consultation;
 use App\Models\Notification;
 use App\Models\Patient;
@@ -22,7 +23,7 @@ use Database\Seeders\UserSeeder;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
-    $this->travelTo('2026-11-04 08:00'); // Wednesday, before opening: today's appointments are still ahead.
+    $this->travelTo('2026-11-04 11:00'); // Wednesday mid-morning: some of today's appointments started, others are ahead.
     $this->seed(DatabaseSeeder::class);
     $this->agenda = app(AgendaService::class);
 });
@@ -90,13 +91,43 @@ it('books every scheduled appointment in a free range, except those an absence l
         ->and($toReschedule)->not->toBeEmpty()
         ->and(Appointment::where('estado', AppointmentStatus::Programada)->whereDate('fecha', today())->count())->toBeGreaterThan(0);
 
-    foreach ($scheduled as $appointment) {
+    foreach ($scheduled->reject(fn (Appointment $a) => $a->fecha->isToday() && $a->startMinutes() < 11 * 60) as $appointment) {
         $reason = $this->agenda->rangeUnavailabilityReason($appointment->fecha, $appointment->startMinutes(), $appointment->endMinutes(), $appointment);
 
         expect($reason === null || in_array($appointment->id, $toReschedule, true))->toBeTrue("Cita {$appointment->id}: ".($reason['mensaje'] ?? ''))
             ->and($appointment->startMinutes() % 15)->toBe(0)
             ->and($appointment->endMinutes() % 15)->toBe(0);
     }
+});
+
+it('leaves today\'s started appointments for the physician to resolve', function () {
+    $started = Appointment::where('estado', AppointmentStatus::Programada)->whereDate('fecha', today())->get()
+        ->filter(fn (Appointment $a) => $a->startMinutes() < 11 * 60);
+
+    expect($started)->toHaveCount(2);
+
+    Sanctum::actingAs(User::where('email', UserSeeder::MEDICO)->first());
+    $this->patchJson("/api/appointments/{$started->first()->id}/status", ['estado' => 'no_asistio'])->assertOk();
+});
+
+it('leaves an appointment out of hours after deleting the Saturday afternoon shift', function () {
+    $outOfHours = $this->agenda->appointmentsToReschedule()->firstWhere('motivo_reprogramar', 'Fuera del horario de atención');
+
+    expect($outOfHours)->not->toBeNull()
+        ->and($outOfHours->fecha->toDateString())->toBe('2026-11-07')
+        ->and(BusinessHour::where('dia_semana', 6)->count())->toBe(1)
+        ->and(Notification::where('tipo', 'turno_eliminado')->sole()->recipients()->count())->toBe(2);
+});
+
+it('closes the till of every past day with charges except yesterday and today', function () {
+    $chargedDays = Payment::whereDate('fecha_pago', '<', today()->subDay())->get()
+        ->map(fn (Payment $p) => $p->fecha_pago->toDateString())->unique()->sort()->values()->all();
+
+    expect(CashClosing::orderBy('fecha')->get()->map(fn (CashClosing $c) => $c->fecha->toDateString())->all())->toBe($chargedDays)
+        ->and(CashClosing::whereDate('fecha', '>=', today()->subDay())->exists())->toBeFalse();
+
+    Sanctum::actingAs(User::where('email', UserSeeder::SECRETARIA)->first());
+    $this->getJson('/api/cash-closing?date='.$chargedDays[array_key_last($chargedDays)])->assertOk()->assertJsonPath('data.cierre.cerrado_por.id', fn ($id) => is_int($id));
 });
 
 it('gives every attended appointment a consultation by the physician and a payment that counts', function () {
@@ -147,7 +178,7 @@ it('registers closures as the admin, absences as the physician, and notifies the
         ->and(Notification::where('tipo', 'ausencia_creada')->count())->toBeGreaterThanOrEqual(1);
 
     Sanctum::actingAs($secretaria);
-    $this->getJson('/api/notifications')->assertOk()->assertJsonPath('data.0.tipo', 'ausencia_creada');
+    $this->getJson('/api/notifications')->assertOk()->assertJsonPath('data', fn (array $data) => collect($data)->pluck('tipo')->intersect(['ausencia_creada', 'turno_eliminado'])->unique()->count() === 2);
 });
 
 it('serves the seeded data to each role through the API', function () {

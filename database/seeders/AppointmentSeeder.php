@@ -54,6 +54,12 @@ class AppointmentSeeder extends Seeder
             }
         }
 
+        // Today's appointments that already started and still wait for the physician to mark them
+        // attended (with a consultation) or no-show.
+        foreach ($patients->random(min(2, $patients->count())) as $patient) {
+            $this->startedTodayAppointment($patient, $secretaria);
+        }
+
         // Today, only in the time still ahead (if the clinic attends today).
         foreach ($patients->random(min(4, $patients->count())) as $patient) {
             $this->upcomingAppointment($patient, $secretaria, CarbonImmutable::today(), CarbonImmutable::today());
@@ -149,6 +155,53 @@ class AppointmentSeeder extends Seeder
         }
 
         return null;
+    }
+
+    /**
+     * Book a scheduled appointment today that already started (if the clinic attends today
+     * and some time of a shift is past), as the physician finds it when the patient arrives.
+     */
+    private function startedTodayAppointment(Patient $patient, User $secretaria): void
+    {
+        $today = CarbonImmutable::today();
+        $now = CarbonImmutable::now();
+        $nowMinutes = $now->hour * 60 + $now->minute;
+        $duration = $this->agenda->appointmentDuration();
+
+        // Days with any closure or absence are skipped: those appointments would be to reschedule.
+        if ($this->agenda->closedDayReason($today) !== null || ScheduleBlock::overlappingDates($today, $today)->exists()) {
+            return;
+        }
+
+        $taken = Appointment::whereDate('fecha', $today)->where('estado', AppointmentStatus::Programada)->get()
+            ->map(fn (Appointment $appointment) => [$appointment->startMinutes(), $appointment->endMinutes()]);
+
+        $starts = BusinessHour::forDate($today)
+            ->flatMap(fn (BusinessHour $shift) => range(
+                AgendaService::toMinutes($shift->hora_inicio),
+                AgendaService::toMinutes($shift->hora_fin) - $duration,
+                AgendaService::PASO_MINUTOS,
+            ))
+            ->filter(fn (int $start) => $start < $nowMinutes
+                && ! $taken->contains(fn (array $range) => $start < $range[1] && $range[0] < $start + $duration))
+            ->values();
+
+        if ($starts->isEmpty()) {
+            return;
+        }
+
+        $start = $starts->random();
+
+        Appointment::create([
+            'patient_id' => $patient->id,
+            'registrado_por' => $secretaria->id,
+            'consultation_type_id' => null,
+            'fecha' => $today->toDateString(),
+            'hora_inicio' => AgendaService::formatMinutes($start),
+            'hora_fin' => AgendaService::formatMinutes($start + $duration),
+            'motivo' => 'Control',
+            'estado' => AppointmentStatus::Programada,
+        ]);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
+use App\Models\CashClosing;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\ScheduleBlock;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
  * - Transfers of the last three days may still wait for confirmation.
  * - Every working day of the last week (today only before now) has walk-in charges, so
  *   any recent cash closing has data.
+ * - Past days are already closed (cash_closings), except yesterday and today.
  *
  * It can run again on an existing database: it only charges consultations without payments
  * and only adds walk-in charges on days that have none. On an empty table, receipts are numbered
@@ -73,6 +75,30 @@ class PaymentSeeder extends Seeder
         if ($emptyTable) {
             $this->renumberReceipts();
         }
+
+        $this->closePastDays();
+    }
+
+    /**
+     * The secretary closed the till at the end of every past day with charges, except yesterday
+     * and today, which stay open to try the cash closing. A closing taken while a transfer was
+     * pending shows as outdated once that transfer is confirmed.
+     */
+    private function closePastDays(): void
+    {
+        $closed = CashClosing::pluck('fecha')->map->toDateString()->all();
+
+        Payment::query()
+            ->whereDate('fecha_pago', '<', today()->subDay())
+            ->selectRaw('fecha_pago::date AS dia, max(fecha_pago) AS ultimo')
+            ->groupByRaw('fecha_pago::date')
+            ->get()
+            ->reject(fn (Payment $day) => in_array(CarbonImmutable::parse($day->dia)->toDateString(), $closed, true))
+            ->each(fn (Payment $day) => DB::statement('CALL sp_cerrar_caja(?, ?, ?)', [
+                CarbonImmutable::parse($day->dia)->toDateString(),
+                $this->secretaria->id,
+                CarbonImmutable::parse($day->ultimo)->addMinutes(30)->toDateTimeString(),
+            ]));
     }
 
     /**

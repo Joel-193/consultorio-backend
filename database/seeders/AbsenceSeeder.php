@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\AppointmentStatus;
 use App\Enums\ScheduleBlockType;
 use App\Models\Appointment;
+use App\Models\BusinessHour;
+use App\Models\Patient;
 use App\Models\ScheduleBlock;
 use App\Models\User;
 use App\Services\AgendaService;
@@ -15,7 +17,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Physician absences, registered after the appointments as the physician would: one over an
- * existing appointment leaves it to reschedule and notifies the secretary.
+ * existing appointment leaves it to reschedule and notifies the secretary. It also deletes a
+ * Saturday afternoon shift that leaves an appointment out of hours.
  */
 class AbsenceSeeder extends Seeder
 {
@@ -47,6 +50,35 @@ class AbsenceSeeder extends Seeder
         // A two-day congress in three weeks.
         $congreso = $today->addWeeks(3)->startOfWeek()->addDays(3);
         $this->absence($medico, $congreso, $congreso->addDay(), null, null, 'Congreso de ginecología');
+
+        $this->removedSaturdayAfternoon();
+    }
+
+    /**
+     * The clinic attended on Saturday afternoons until the administrator deleted that shift: an
+     * appointment already booked next Saturday is left out of hours ("Por reprogramar") and the
+     * physician and the secretary are notified, as BusinessHourController::destroy does.
+     */
+    private function removedSaturdayAfternoon(): void
+    {
+        $admin = User::where('email', UserSeeder::ADMIN)->firstOrFail();
+        $saturday = CarbonImmutable::today()->addDays(2)->next(CarbonInterface::SATURDAY);
+        $patient = Patient::whereDoesntHave('appointments', fn ($query) => $query->whereDate('fecha', $saturday))->inRandomOrder()->firstOrFail();
+        $shift = BusinessHour::create(['dia_semana' => 6, 'hora_inicio' => '15:00', 'hora_fin' => '17:00']);
+
+        Appointment::create([
+            'patient_id' => $patient->id,
+            'registrado_por' => User::where('email', UserSeeder::SECRETARIA)->firstOrFail()->id,
+            'fecha' => $saturday->toDateString(),
+            'hora_inicio' => '15:00',
+            'hora_fin' => '15:30',
+            'motivo' => 'Control',
+            'estado' => AppointmentStatus::Programada,
+        ]);
+
+        $affected = $this->agenda->appointmentsLeftOutOfHours($shift);
+        $shift->delete();
+        $this->notifier->shiftChanged($admin, $shift, null, $affected);
     }
 
     /**
