@@ -82,7 +82,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
 | Pagos, recibo PDF y cierre de caja | ver | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
 | Cerrar caja (`POST /cash-closing`) | — | — | sí |
-| Reporte de ingresos y dashboard (solo totales) | ver | ver | ver |
+| Reportes de ingresos, pacientes y citas, y dashboard (solo totales) | ver | ver | ver |
 | Disponibilidad de la agenda (`/reports/availability`) | ver | ver | — |
 | Servicios (catálogo) | ver | ver | ver |
 
@@ -686,7 +686,8 @@ Catálogo sin paginar, ordenado por nombre: `{ "data": [ { "id", "nombre", "desc
 
 ## Reportes y dashboard (cualquier rol; solo totales)
 
-Usan funciones de PostgreSQL (`fn_ingresos_por_periodo`, `fn_citas_por_estado`, `fn_resumen_dashboard`).
+Usan funciones de PostgreSQL (`fn_ingresos_por_periodo`, `fn_citas_por_estado`, `fn_resumen_dashboard`,
+`fn_pacientes_por_periodo`, `fn_pacientes_distribucion`, `fn_citas_por_periodo`, `fn_citas_por_tipo`).
 Ningún dato clínico ni de pacientes.
 
 ### Reporte de ingresos — `GET /reports/payments?period=month&year=2026&month=11` · `?period=year&year=2026`
@@ -713,6 +714,58 @@ Ningún dato clínico ni de pacientes.
 PDF A4: resumen, tabla por día o mes con total y tabla por servicio. Se pide con el token (`fetch` → `blob`).
 `sin_vacios=1` omite los días (o meses) sin ningún pago (ni cobrado, ni pendiente, ni anulado) y lo indica al pie;
 los totales no cambian. El JSON siempre trae todos los períodos (el gráfico los necesita).
+
+### Reporte de pacientes (RF22) — `GET /reports/patients?period=month&year=2026&month=11` · `?period=year&year=2026`
+
+Cualquier rol. Mismos parámetros y límites que el reporte de ingresos: llega hasta hoy (nadie se registra en el futuro)
+y un mes o año que no empieza → 422. No lista pacientes ni trae datos personales: solo conteos.
+```json
+{ "data": {
+  "periodo": "month", "anio": 2026, "mes": 11, "desde": "2026-11-01", "hasta": "2026-11-10", "agrupacion": "dia",
+  "filas": [ { "periodo": "2026-11-03", "nuevos": 2, "acumulados": 3 }, ... ],
+  "totales": { "nuevos": 3, "total_activos": 4 },
+  "por_estado_civil": [ { "categoria": "soltera", "cantidad": 1 }, { "categoria": "casada", ... },
+    { "categoria": "union_libre", ... }, { "categoria": "divorciada", ... }, { "categoria": "viuda", ... },
+    { "categoria": "sin_dato", ... } ],
+  "por_edad": [ { "categoria": "0-17", "cantidad": 0 }, { "categoria": "18-24", ... }, { "categoria": "25-34", ... },
+    { "categoria": "35-44", ... }, { "categoria": "45-54", ... }, { "categoria": "55+", ... } ]
+} }
+```
+- `filas`: una por día (`month`) o por mes (`year`), aunque nadie se haya registrado (`nuevos` 0). `nuevos` son las altas
+  del período y `acumulados` el total de pacientes activos hasta el final de ese período.
+- `totales.nuevos` suma las altas; `totales.total_activos` son los pacientes activos al final del período (`hasta`).
+- `por_estado_civil` y `por_edad`: pacientes activos al final del período, con todas las categorías siempre y en ese
+  orden. La edad se calcula a la fecha `hasta`. `sin_dato` agrupa a quienes no tienen estado civil.
+- Los pacientes eliminados (borrado lógico) no cuentan en ninguna cifra. Si un paciente se elimina después, deja de
+  aparecer también en los meses anteriores: el reporte describe la cartera actual.
+
+### Reporte de pacientes en PDF — `GET /reports/patients/pdf` (mismos parámetros)
+
+PDF A4: resumen, altas por día o mes con total acumulado, y las tablas por estado civil y por rango de edad con su
+porcentaje. `sin_vacios=1` omite los días (o meses) sin altas; los totales no cambian.
+
+### Reporte de citas (RF23) — `GET /reports/appointments?period=month&year=2026&month=11` · `?period=year&year=2026`
+
+Cualquier rol. No lista citas ni pacientes: solo conteos. A diferencia del de ingresos, llega hasta el **final del
+período** (las citas se agendan por adelantado) y admite meses del año siguiente; un año posterior al próximo → 422.
+```json
+{ "data": {
+  "periodo": "month", "anio": 2026, "mes": 11, "desde": "2026-11-01", "hasta": "2026-11-30", "agrupacion": "dia",
+  "filas": [ { "periodo": "2026-11-02", "programadas": 0, "atendidas": 1, "no_asistio": 1, "canceladas": 1, "total": 3 }, ... ],
+  "totales": { "programadas": 1, "atendidas": 1, "no_asistio": 1, "canceladas": 1, "total": 4, "tasa_inasistencia": 50 },
+  "por_tipo": [ { "tipo_id": 3, "tipo": "Control prenatal", "programadas": 0, "atendidas": 1, "no_asistio": 1,
+      "canceladas": 0, "total": 2, "tasa_inasistencia": 50 }, ... ]
+} }
+```
+- `filas`: una por día (`month`) o por mes (`year`), con los cuatro estados y el total (todo en 0 si no hay citas).
+- `tasa_inasistencia` (porcentaje con un decimal) = `no_asistio` / (`atendidas` + `no_asistio`). Solo cuenta las citas ya
+  resueltas: las programadas siguen pendientes y las canceladas no llegaron a ocurrir. Es `null` si ninguna se resolvió.
+- `por_tipo`: de mayor a menor total; las citas sin tipo de consulta van en `"Sin tipo de consulta"` con `tipo_id: null`.
+
+### Reporte de citas en PDF — `GET /reports/appointments/pdf` (mismos parámetros)
+
+PDF A4: resumen con la tasa de inasistencia, tabla por día o mes y tabla por tipo de consulta. `sin_vacios=1` omite los
+días (o meses) sin citas; los totales no cambian.
 
 ### Disponibilidad de la agenda — `GET /reports/availability?period=month&year=2026&month=11` (admin y médico)
 
@@ -780,5 +833,5 @@ es una segunda barrera.
 
 ## Pendientes (aún no existen en el backend)
 
-Gestión del catálogo de servicios (admin), reportes de pacientes y de citas por período, auditoría.
+Gestión del catálogo de servicios (admin) y auditoría.
 Ver la lista de endpoints planificados en `TITULACION.md`. No implementar pantallas contra endpoints que no figuran aquí.

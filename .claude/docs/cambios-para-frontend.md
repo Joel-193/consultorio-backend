@@ -336,3 +336,16 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: ver «Disponibilidad de la agenda» en `API.md`. No cambia ningún endpoint existente.
 - Qué debe hacer el frontend: ya hecho (pestaña Disponibilidad en Reportes e Inicio del admin con la disponibilidad del mes).
 - Commit relacionado: backend «Agrega la disponibilidad de la agenda con rangos de PostgreSQL».
+
+## 2026-11-23 - Reportes de pacientes (RF22) y de citas (RF23)
+**Estado:** Aplicado (2026-11-23, frontend sin commit: quedó modificado en `../frontend`)
+
+- Qué cambió: dos reportes nuevos por período, para los tres roles y solo con totales (sin datos de pacientes ni clínicos).
+  Pacientes: altas por día o mes con total acumulado y la distribución de los pacientes activos por estado civil y por
+  rango de edad. Citas: por día o mes y por estado, desglose por tipo de consulta y tasa de inasistencia
+  (no asistió / (atendidas + no asistió); `null` si nada se resolvió). El de citas llega al final del período (lo agendado).
+- Endpoints o datos afectados: `GET /reports/patients`, `GET /reports/patients/pdf`, `GET /reports/appointments`,
+  `GET /reports/appointments/pdf` (parámetros `period`, `year`, `month`, `sin_vacios` en el PDF). Ver `API.md` › Reportes.
+- Qué debe hacer el frontend: pestañas «Pacientes» y «Citas» en Reportes, con tarjetas, gráfico, tabla, distribuciones,
+  botón de PDF y los tipos de `types/report.ts`. Hecho en `features/reports/` (`PatientsReportPage`, `AppointmentsReportPage`).
+- Commit relacionado: backend `{HASH}`.

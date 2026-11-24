@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentStatus;
 use App\Enums\ScheduleBlockType;
+use App\Http\Requests\AppointmentsReportRequest;
 use App\Http\Requests\AvailabilityReportRequest;
+use App\Http\Requests\PatientsReportRequest;
 use App\Http\Requests\PaymentsReportRequest;
 use App\Models\Payment;
 use App\Models\ScheduleBlock;
@@ -17,6 +19,8 @@ use Illuminate\Http\Response;
 /**
  * Income report (RF24) of a month or a year: totals per day or per month, per payment
  * method and per service, without listing the payments (that is the payments list).
+ * Patients report (RF22) and appointments report (RF23): totals per day or per month,
+ * without listing patients nor appointments.
  * Availability of the agenda: shift hours lost to physician absences and clinic closures.
  */
 class ReportController extends Controller
@@ -107,6 +111,135 @@ class ReportController extends Controller
             'filas' => $rows,
             'totales' => $totals,
             'por_servicio' => $byService,
+        ];
+    }
+
+    /**
+     * Patients registered in the requested month or year, the running total and the
+     * distribution of the active patients by marital status and age (RF22).
+     */
+    public function patients(PatientsReportRequest $request, ReportFunctions $reports): JsonResponse
+    {
+        return response()->json(['data' => $this->patientsReport($request, $reports)]);
+    }
+
+    /**
+     * Patients report as an A4 PDF. With `sin_vacios=1` it leaves out the periods where nobody registered.
+     */
+    public function patientsPdf(PatientsReportRequest $request, ReportFunctions $reports): Response
+    {
+        $report = $this->patientsReport($request, $reports);
+        $name = $request->validated('period') === 'month' ? $request->from()->format('Y-m') : $request->from()->format('Y');
+
+        if ($request->withoutEmpty()) {
+            $report['filas'] = array_values(array_filter($report['filas'], fn (array $row): bool => $row['nuevos'] > 0));
+        }
+
+        return Pdf::loadView('reports.patients', [
+            'reporte' => $report,
+            'sin_vacios' => $request->withoutEmpty(),
+            'impreso_por' => $request->user(),
+            'consultorio' => config('consultorio'),
+        ])
+            ->setPaper('a4')
+            ->stream("reporte-de-pacientes-{$name}.pdf");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function patientsReport(PatientsReportRequest $request, ReportFunctions $reports): array
+    {
+        $from = $request->from();
+        $to = $request->to();
+        $rows = $reports->patientsByPeriod($from, $to, $request->grouping());
+        $distribution = $reports->patientsDistribution($to);
+
+        return [
+            'periodo' => $request->validated('period'),
+            'anio' => (int) $request->validated('year'),
+            'mes' => $request->validated('period') === 'month' ? (int) $request->validated('month') : null,
+            'desde' => $from->toDateString(),
+            'hasta' => $to->toDateString(),
+            'agrupacion' => $request->grouping(),
+            'filas' => $rows,
+            'totales' => [
+                'nuevos' => array_sum(array_column($rows, 'nuevos')),
+                'total_activos' => (int) end($rows)['acumulados'],
+            ],
+            'por_estado_civil' => $distribution['estado_civil'],
+            'por_edad' => $distribution['edad'],
+        ];
+    }
+
+    /**
+     * Appointments of the requested month or year per state and per consultation type (RF23).
+     */
+    public function appointments(AppointmentsReportRequest $request, ReportFunctions $reports): JsonResponse
+    {
+        return response()->json(['data' => $this->appointmentsReport($request, $reports)]);
+    }
+
+    /**
+     * Appointments report as an A4 PDF. With `sin_vacios=1` it leaves out the periods without appointments.
+     */
+    public function appointmentsPdf(AppointmentsReportRequest $request, ReportFunctions $reports): Response
+    {
+        $report = $this->appointmentsReport($request, $reports);
+        $name = $request->validated('period') === 'month' ? $request->from()->format('Y-m') : $request->from()->format('Y');
+
+        if ($request->withoutEmpty()) {
+            $report['filas'] = array_values(array_filter($report['filas'], fn (array $row): bool => $row['total'] > 0));
+        }
+
+        return Pdf::loadView('reports.appointments', [
+            'reporte' => $report,
+            'sin_vacios' => $request->withoutEmpty(),
+            'impreso_por' => $request->user(),
+            'consultorio' => config('consultorio'),
+        ])
+            ->setPaper('a4')
+            ->stream("reporte-de-citas-{$name}.pdf");
+    }
+
+    /**
+     * No-show rate: of the appointments already resolved (attended or no-show), the share that did not
+     * show up. Scheduled ones are still pending and cancelled ones were never due, so neither counts.
+     * `null` when nothing was resolved yet.
+     */
+    private static function noShowRate(int $attended, int $noShow): ?float
+    {
+        return $attended + $noShow > 0 ? round($noShow * 100 / ($attended + $noShow), 1) : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function appointmentsReport(AppointmentsReportRequest $request, ReportFunctions $reports): array
+    {
+        $from = $request->from();
+        $to = $request->to();
+        $rows = $reports->appointmentsByPeriod($from, $to, $request->grouping());
+
+        $totals = [];
+        foreach (['programadas', 'atendidas', 'no_asistio', 'canceladas', 'total'] as $column) {
+            $totals[$column] = array_sum(array_column($rows, $column));
+        }
+        $totals['tasa_inasistencia'] = self::noShowRate($totals['atendidas'], $totals['no_asistio']);
+
+        return [
+            'periodo' => $request->validated('period'),
+            'anio' => (int) $request->validated('year'),
+            'mes' => $request->validated('period') === 'month' ? (int) $request->validated('month') : null,
+            'desde' => $from->toDateString(),
+            'hasta' => $to->toDateString(),
+            'agrupacion' => $request->grouping(),
+            'filas' => $rows,
+            'totales' => $totals,
+            'por_tipo' => array_map(
+                fn (array $type): array => [...$type, 'tasa_inasistencia' => self::noShowRate($type['atendidas'], $type['no_asistio'])],
+                $reports->appointmentsByType($from, $to),
+            ),
         ];
     }
 

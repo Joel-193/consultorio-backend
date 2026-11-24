@@ -45,6 +45,68 @@ class ReportFunctions
     }
 
     /**
+     * Patients registered per day or per month and the running total, one row per period.
+     *
+     * @param  'dia'|'mes'  $grouping
+     * @return list<array{periodo: string, nuevos: int, acumulados: int}>
+     */
+    public function patientsByPeriod(CarbonInterface $from, CarbonInterface $to, string $grouping): array
+    {
+        $rows = DB::select('SELECT * FROM fn_pacientes_por_periodo(?, ?, ?)', [$from->toDateString(), $to->toDateString(), $grouping]);
+
+        return array_map(fn (object $row): array => $this->cast((array) $row, []), $rows);
+    }
+
+    /**
+     * Active patients on a date per marital status and per age range, always every category in the same order.
+     *
+     * @return array{estado_civil: list<array{categoria: string, cantidad: int}>, edad: list<array{categoria: string, cantidad: int}>}
+     */
+    public function patientsDistribution(CarbonInterface $date): array
+    {
+        $distribution = ['estado_civil' => [], 'edad' => []];
+
+        foreach (DB::select('SELECT * FROM fn_pacientes_distribucion(?)', [$date->toDateString()]) as $row) {
+            $distribution[$row->dimension][] = ['categoria' => $row->categoria, 'cantidad' => (int) $row->cantidad];
+        }
+
+        return $distribution;
+    }
+
+    /**
+     * Appointments per day or per month and per state, one row per period even without appointments.
+     *
+     * @param  'dia'|'mes'  $grouping
+     * @return list<array{periodo: string, programadas: int, atendidas: int, no_asistio: int, canceladas: int, total: int}>
+     */
+    public function appointmentsByPeriod(CarbonInterface $from, CarbonInterface $to, string $grouping): array
+    {
+        $rows = DB::select('SELECT * FROM fn_citas_por_periodo(?, ?, ?)', [$from->toDateString(), $to->toDateString(), $grouping]);
+
+        return array_map(fn (object $row): array => $this->cast((array) $row, []), $rows);
+    }
+
+    /**
+     * Appointments of a period per consultation type and per state, the busiest type first.
+     *
+     * @return list<array{tipo_id: int|null, tipo: string, programadas: int, atendidas: int, no_asistio: int, canceladas: int, total: int}>
+     */
+    public function appointmentsByType(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $rows = DB::select('SELECT * FROM fn_citas_por_tipo(?, ?)', [$from->toDateString(), $to->toDateString()]);
+
+        return array_map(fn (object $row): array => [
+            'tipo_id' => $row->tipo_id === null ? null : (int) $row->tipo_id,
+            'tipo' => $row->tipo,
+            'programadas' => (int) $row->programadas,
+            'atendidas' => (int) $row->atendidas,
+            'no_asistio' => (int) $row->no_asistio,
+            'canceladas' => (int) $row->canceladas,
+            'total' => (int) $row->total,
+        ], $rows);
+    }
+
+    /**
      * Counters of a day and of its month for the dashboard.
      *
      * @return array<string, int|float>

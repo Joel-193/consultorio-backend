@@ -65,6 +65,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
     Route::get('/reports/payments/pdf', [ReportController::class, 'paymentsPdf'])->name('reports.payments.pdf');
+    Route::get('/reports/patients', [ReportController::class, 'patients'])->name('reports.patients');
+    Route::get('/reports/patients/pdf', [ReportController::class, 'patientsPdf'])->name('reports.patients.pdf');
+    Route::get('/reports/appointments', [ReportController::class, 'appointments'])->name('reports.appointments');
+    Route::get('/reports/appointments/pdf', [ReportController::class, 'appointmentsPdf'])->name('reports.appointments.pdf');
     Route::get('/reports/availability', [ReportController::class, 'availability'])->name('reports.availability');
     Route::get('/reports/availability/pdf', [ReportController::class, 'availabilityPdf'])->name('reports.availability.pdf');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

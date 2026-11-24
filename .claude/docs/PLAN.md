@@ -29,13 +29,13 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
   - Aceptación: `composer audit` sin avisos; suite completa en verde; commit propio «Actualiza dependencias con avisos de seguridad».
   - Modelo: `sonnet`.
 
-- [ ] **B-03 RF22 Reporte de pacientes por período** (depende de BD-01)
+- [x] **B-03 RF22 Reporte de pacientes por período** — Hecho 2026-11-23 (`{HASH}`): `GET /reports/patients` + `/pdf`; los tres roles (supuesto: la pregunta 3 seguía sin respuesta, se usó el criterio del reporte de ingresos: solo totales); distribuciones sobre los pacientes activos al final del período; `ReportFunctions::patientsByPeriod/patientsDistribution`, `PatientsReportRequest`, vista `reports.patients`. Queda la tarea original abajo como referencia.
   - Objetivo: `GET /reports/patients?period=month|year&year=&month=` + `/pdf`: pacientes registrados por día o mes, total acumulado, por estado civil y por rango de edad; sin datos personales (solo totales).
   - Archivos: `app/Http/Requests/PatientsReportRequest.php` (copiar de `PaymentsReportRequest`), `app/Services/ReportFunctions.php` (`patientsByPeriod`), `app/Http/Controllers/ReportController.php`, `resources/views/reports/patients.blade.php`, `routes/api.php`, `tests/Feature/Http/Controllers/ReportControllerTest.php`, `bruno/Reports/`, `.claude/docs/API.md`, `cambios-para-frontend.md`.
   - Aceptación: JSON con `filas`, `totales`, `por_estado_civil`, `por_edad`; PDF A4; permisos (**DECISIÓN DEL USUARIO**: ¿los tres roles o solo admin y secretaria?); tests de contenido, de período vacío y de permisos.
   - Modelo: `sonnet` (patrón de `ReportController::incomeReport`).
 
-- [ ] **B-04 RF23 Reporte de citas por período** (depende de BD-01)
+- [x] **B-04 RF23 Reporte de citas por período** — Hecho 2026-11-23 (`{HASH}`): `GET /reports/appointments` + `/pdf`; llega al final del período (lo agendado); tasa de inasistencia = no asistió / (atendidas + no asistió); desglose por tipo de consulta.
   - Objetivo: `GET /reports/appointments?period=...` + `/pdf`: citas por día o mes y por estado (programadas, atendidas, no asistió, canceladas), tasa de inasistencia, por tipo de consulta.
   - Archivos: `AppointmentsReportRequest.php`, `ReportFunctions::appointmentsByPeriod`, `ReportController`, `resources/views/reports/appointments.blade.php`, `routes/api.php`, tests, Bruno, `API.md`, `cambios-para-frontend.md`.
   - Aceptación: igual que B-03; el dashboard sigue usando `fn_citas_por_estado` sin cambios.
@@ -94,13 +94,13 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P0
 
-- [ ] **F-01 Reportes › Pacientes** (depende de B-03)
+- [x] **F-01 Reportes › Pacientes** — Hecho 2026-11-23 (frontend sin commit): `PatientsReportPage`, `DistributionList`, pestaña en `ReportsTabs`, ruta en `App.tsx`.
   - Objetivo: pestaña nueva en `ReportsTabs.tsx` con selector de período compartido (`ReportPeriod.tsx`), indicadores, gráfico de altas por período, tablas por estado civil y edad, botón PDF (`open-pdf.ts`).
   - Archivos: `../frontend/src/features/reports/api.ts`, `types/report.ts`, `features/reports/PatientsReportPage.tsx`, `ReportsTabs.tsx`, `App.tsx`, `layouts/navigation.ts` (si cambia el rol), `.claude/docs/cambios-para-backend.md` (estado `Aplicado`).
   - Aceptación: lint y build en verde; estados vacío, cargando y error (`ListStates.tsx`); PC y móvil; roles según B-03.
   - Modelo: `sonnet` (copiar `IncomeReportPage.tsx`).
 
-- [ ] **F-02 Reportes › Citas** (depende de B-04) — igual que F-01 con barras apiladas por estado y tasa de inasistencia; reutilizar `status-colors.ts` de citas. `sonnet`.
+- [x] **F-02 Reportes › Citas** — Hecho 2026-11-23 (frontend sin commit): `AppointmentsReportPage`, `AppointmentsBars` (barras apiladas con los colores de `--cita-*`). Original: — igual que F-01 con barras apiladas por estado y tasa de inasistencia; reutilizar `status-colors.ts` de citas. `sonnet`.
 
 ### P1
 
@@ -121,7 +121,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P0
 
-- [ ] **BD-01 Funciones para RF22 y RF23**
+- [x] **BD-01 Funciones para RF22 y RF23** — Hecho 2026-11-23 (`{HASH}`): migración `2026_11_23_100000` con `fn_pacientes_por_periodo`, `fn_pacientes_distribucion`, `fn_citas_por_periodo` y `fn_citas_por_tipo`; pruebas en `tests/Feature/ReportFunctionsTest.php`.
   - Objetivo: `fn_pacientes_por_periodo(p_desde date, p_hasta date, p_agrupacion text)` → `(periodo, nuevos, acumulados)` y `fn_citas_por_periodo(p_desde, p_hasta, p_agrupacion)` → `(periodo, programadas, atendidas, no_asistio, canceladas, total)`; una fila por período aunque esté vacío; validación con `RAISE EXCEPTION ... ERRCODE '22023'`.
   - Archivos: nueva migración `create_patient_and_appointment_report_functions` (con `dropObjects()` como en `2026_11_11_230224`), `tests/Feature/DatabaseObjectsTest.php` (agregar 2–3 casos: período vacío, agrupación inválida, conteo por estado), `TITULACION.md` (lista de objetos).
   - Aceptación: `SELECT * FROM fn_citas_por_periodo('2026-11-01','2026-11-30','dia')` devuelve 30 filas; tests en verde; `php artisan migrate:fresh` limpio (lo ejecuta el usuario o el modelo con su permiso).
@@ -169,7 +169,7 @@ Qué pruebas escribir primero y en qué archivo (detalle en `ARQUITECTURA.md` §
 | T-05 | `audit_logs` inmutable (UPDATE y DELETE fallan); login, logout y lecturas clínicas quedan registrados; `GET /audit-logs` solo admin | `DatabaseObjectsTest.php`, nuevo `AuditAccessTest.php`, `AuditLogControllerTest.php` | BD-02, B-05, B-06 |
 | T-06 | `PaymentResource` por rol según la decisión de B-15 | `PaymentControllerTest.php` | B-15 |
 | T-07 | Control prenatal a paciente eliminada → 422; `atendida` antes de la hora de fin de hoy → 422 (o el criterio decidido); fecha anterior al nacimiento → 422 | `PrenatalControlControllerTest.php`, `AppointmentControllerTest.php`, `ConsultationControllerTest.php` | B-16 |
-| T-08 | Reportes de pacientes y de citas: período vacío, roles, PDF, funciones directas | `ReportControllerTest.php`, `DatabaseObjectsTest.php` | BD-01, B-03, B-04 |
+| T-08 | Hecho 2026-11-23: reportes de pacientes y de citas: período vacío, roles, PDF, funciones directas | `ReportControllerTest.php`, `DatabaseObjectsTest.php` | BD-01, B-03, B-04 |
 | T-09 | 429 tras el límite global autenticado | `tests/Feature/Http/Middleware/ThrottleApiTest.php` | B-07 |
 | T-10 | `GET /schedule/blocks` con 20 bloqueos ejecuta un número fijo de consultas | `ScheduleBlockControllerTest.php` | B-18 |
 | T-11 | Frontend: `api.ts`, `storage.ts`, `cedula.ts`, `canAccess` | `../frontend/src/lib/*.test.ts`, `auth/*.test.ts` | F-08 |
