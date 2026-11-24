@@ -1,0 +1,34 @@
+@startuml actividad-control-del-embarazo
+' Seguimiento de un embarazo: registro, controles prenatales y cierre.
+' Fuente: PregnancyController, PrenatalControl, comando pregnancies:notify-without-closure
+' (todos los días a las 07:00; Pregnancy::SEMANAS_SIN_CIERRE = 44).
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+
+title Actividades — Seguimiento del embarazo
+
+|Médico|
+start
+:Registra el embarazo\n(FUM, FPP calculada, riesgo);
+note right
+  Solo un embarazo en curso
+  por paciente.
+end note
+repeat
+  :Atiende a la paciente en consulta;
+  :Registra el control prenatal\n(semanas de gestación calculadas desde la FUM);
+  :Revisa la evolución\n(presión arterial, peso, altura uterina);
+  |Sistema|
+  if (¿Pasaron más de 44 semanas desde la FUM\nsin cerrar el embarazo?) then (sí)
+    :Notifica al médico «embarazo sin cierre»\n(revisión diaria, 07:00);
+  else (no)
+  endif
+  |Médico|
+repeat while (¿El embarazo sigue en curso?) is (sí)
+-> no;
+:Cierra el embarazo\n(parto, cesárea, aborto, ectópico, traslado, …);
+|Sistema|
+:Registra el cierre en la bitácora de auditoría;
+stop
+@enduml

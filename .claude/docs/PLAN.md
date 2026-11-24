@@ -199,6 +199,18 @@ Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuari
 
 ---
 
+## Pendientes del documento de tesis (anotado 2026-11-23, revisar después)
+
+Texto de corrección ya redactado en la sesión del 23/11 para los puntos de `tesis.md` que dependen solo del código; el usuario lo pega en Word. Lo que sigue abierto:
+
+- [ ] **Capítulo 3:** faltan los datos reales de la entrevista y la observación (fecha, a quién, qué respondió, qué se observó) para redactar 3.6 y reemplazar la Tabla 4 genérica. No inventar.
+- [ ] **Capítulo 5:** requiere pruebas de aceptación por RF y el cuestionario SUS aplicado al médico y a la secretaria. El modelo prepara las plantillas (E-10); los resultados los obtiene el usuario.
+- [ ] **Capítulo 6:** una conclusión por objetivo específico; se escribe cuando exista el capítulo 5. El objetivo específico 3 dice «evaluar» y hoy no hay evidencia de evaluación.
+- [ ] **Resumen y abstract:** al final, máximo 350 palabras.
+- [ ] **Citas por verificar:** Pioquinto et al. (2025) y Hernández et al. (2025) comparten DOI y título (un solo artículo; confirmar autores). La Tabla 1 dice «Cedeño et al. (2023)» y la bibliografía «Mastarreno». Wikipedia y Definicion.de son fuentes débiles. Agregar GitHub y Laravel Sanctum a la bibliografía y quitar Fastly (JWT).
+- [ ] **Formato:** usar el del Plan de Titulación de Uleam (A4, justificado, interlineado 1,5, sangría de 5 espacios, Times New Roman 12; capítulo 2 de 10 a 15 páginas) y APA 7 solo para citas. El manual APA adjunto es de la Javeriana.
+- [ ] **1.8.2:** «llegar a un mayor número de personas» no tiene respaldo (no hay portal de pacientes); acotar.
+
 ## Preguntas para el usuario
 
 1. ~~**Hosting (D-01):** ¿VPS propio, Laravel Cloud u hosting de la universidad? ¿Hay presupuesto y dominio?~~ **Respondida (2026-11-17):** tesis de un solo autor, solo desarrollo; no hay despliegue.

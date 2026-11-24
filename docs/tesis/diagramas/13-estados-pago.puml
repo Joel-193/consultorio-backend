@@ -1,0 +1,23 @@
+@startuml estados-pago
+' Estados de un pago. Fuente: PaymentStatus, PaymentController, trg_pagos_inmutables.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+
+title Estados — Pago
+
+[*] --> Pagado : se registra en efectivo
+[*] --> Pendiente : se registra por transferencia
+
+Pendiente --> Pagado : la secretaria confirma\nque llegó el dinero
+Pendiente --> Anulado : se anula con motivo
+Pagado --> Anulado : se anula con motivo
+
+Anulado --> [*]
+
+note right of Anulado
+  trg_pagos_inmutables: un pago anulado
+  no se reactiva y ningún pago se borra;
+  conserva su número de recibo.
+end note
+@enduml

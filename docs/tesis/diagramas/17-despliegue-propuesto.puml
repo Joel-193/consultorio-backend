@@ -1,0 +1,48 @@
+@startuml despliegue-propuesto
+' Despliegue PROPUESTO para una implementación futura: la tesis abarca el desarrollo
+' (decisión del 2026-11-17), por lo que este entorno no está implementado.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+
+title Despliegue propuesto (recomendación para la implementación)
+
+node "PC de la secretaria" as PC {
+  artifact "Navegador web" as BrowserPC
+}
+
+node "Teléfono del médico" as Movil {
+  artifact "Navegador web" as BrowserMovil
+}
+
+node "Servidor VPS (Linux)" as VPS {
+  node "Nginx" as Nginx {
+    artifact "SPA compilada\n(dist/ de Vite)" as Dist
+    artifact "HTTPS\n(Let's Encrypt)" as TLS
+  }
+  node "PHP-FPM" as PHP {
+    artifact "API Laravel" as Laravel
+  }
+  node "cron" as Cron {
+    artifact "schedule:run (cada minuto)\npg_dump diario (respaldo)" as Jobs
+  }
+  database "PostgreSQL" as PG
+}
+
+node "GitHub" as GH {
+  artifact "Repositorios frontend y backend\n+ GitHub Actions (CI)" as Repo
+}
+
+BrowserPC --> Nginx : HTTPS 443
+BrowserMovil --> Nginx : HTTPS 443
+Nginx --> PHP : FastCGI (/api)
+PHP --> PG : TCP 5432 (local)
+Cron --> PHP
+Cron --> PG
+Repo ..> VPS : despliegue manual
+
+note bottom of VPS
+  No implementado: entorno recomendado
+  para cuando el consultorio lo ponga en producción.
+end note
+@enduml

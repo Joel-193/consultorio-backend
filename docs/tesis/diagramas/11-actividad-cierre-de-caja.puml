@@ -1,0 +1,35 @@
+@startuml actividad-cierre-de-caja
+' Cierre de caja al final del día. Fuente: CashClosingController, sp_cerrar_caja.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+
+title Actividades — Cierre de caja del día
+
+|Secretaria|
+start
+:Abre «Cierre de caja» del día;
+|Sistema|
+:Calcula los totales con fn_ingresos_por_periodo\n(efectivo, transferencias confirmadas,\npendientes y anulados);
+|Secretaria|
+:Revisa los pagos del día;
+if (¿Hay transferencias pendientes?) then (sí)
+  :Confirma las que ya llegaron;
+else (no)
+endif
+if (¿Hay cobros con error?) then (sí)
+  :Anula el pago con su motivo\n(el recibo conserva su número);
+else (no)
+endif
+:Cierra la caja;
+|Sistema|
+:Guarda la foto de los totales\n(sp_cerrar_caja, una por día);
+|Secretaria|
+:Imprime el cierre en PDF con firmas;
+:Entrega el efectivo;
+if (¿Hubo movimientos después del cierre?) then (sí)
+  :Vuelve a cerrar la caja\n(reemplaza el cierre anterior);
+else (no)
+endif
+stop
+@enduml

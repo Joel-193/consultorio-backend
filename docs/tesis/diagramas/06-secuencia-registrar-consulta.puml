@@ -1,0 +1,47 @@
+@startuml secuencia-registrar-consulta
+' RF10–RF13 Registrar consulta (con control prenatal opcional) y corregirla con auditoría.
+' Fuente: ConsultationController::store/update, StoreConsultationRequest, AuditLog::saveAudited.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+autonumber
+skinparam responseMessageBelowArrow true
+
+title Secuencia — Registrar consulta y control prenatal (RF10–RF13)
+
+actor "Médico" as M
+participant "SPA React\n(ConsultationForm)" as SPA
+participant "ConsultationController" as CC
+participant "AuditLog" as AL
+database "PostgreSQL" as DB
+
+M -> SPA : abre la cita del día y llena la consulta\n(y el control prenatal si hay embarazo en curso)
+SPA -> CC : POST /api/consultations {patient_id, appointment_id, motivo, diagnóstico, …, control_prenatal?}
+note right of CC : StoreConsultationRequest: solo el médico,\npaciente activo, fecha dentro del embarazo
+CC -> DB : BEGIN
+opt la consulta viene de una cita programada
+  CC -> DB : UPDATE appointments SET estado = atendida
+end
+CC -> DB : INSERT consultations (medico_id = usuario)
+opt incluye control prenatal
+  CC -> DB : INSERT prenatal_controls (pregnancy_id, consultation_id)
+end
+alt la cita ya tenía una consulta (índice único)
+  DB --> CC : error 23505
+  CC -> DB : ROLLBACK
+  CC --> SPA : 422 la cita ya tiene consulta
+else
+  CC -> DB : COMMIT
+  CC --> SPA : 201 consulta registrada
+  SPA --> M : muestra la consulta en la ficha
+end
+
+== Corrección posterior (solo el médico autor) ==
+M -> SPA : corrige el diagnóstico
+SPA -> CC : PUT /api/consultations/{id}
+CC -> AL : saveAudited(consulta, request)
+AL -> DB : UPDATE consultations
+AL -> DB : INSERT audit_logs (accion = actualizar,\nvalores anteriores y nuevos, IP)
+note right of DB : trg_auditoria_inmutable impide\nmodificar o borrar la bitácora
+CC --> SPA : 200 consulta corregida
+@enduml

@@ -1,0 +1,289 @@
+@startuml entidad-relacion
+' Modelo entidad-relación (físico) de PostgreSQL.
+' Fuente: information_schema de la base de desarrollo (2026-11-17) y database/migrations.
+' Se omiten las tablas técnicas de Laravel (migrations, cache, jobs, sessions, password_reset_tokens,
+' personal_access_tokens).
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+hide circle
+skinparam linetype ortho
+
+title Modelo entidad-relación — Consultorio «Dr. Freddy Pin P.» (PostgreSQL)
+
+entity "users" as users {
+  * id : bigint <<PK>>
+  --
+  * nombre : varchar
+  * email : varchar <<UK>>
+  * password : varchar (bcrypt)
+  * rol : varchar  (admin, medico, secretaria)
+  * activo : boolean
+  telefono : varchar
+  foto : text
+}
+
+entity "patients" as patients {
+  * id : bigint <<PK>>
+  --
+  * numero_historia : varchar <<UK>>
+  * cedula : varchar <<UK>>
+  * nombres : varchar
+  * apellidos : varchar
+  * fecha_nacimiento : date
+  telefono : varchar
+  email : varchar
+  direccion : varchar
+  ocupacion : varchar
+  estado_civil : varchar
+  deleted_at : timestamp
+}
+
+entity "medical_histories" as medical_histories {
+  * id : bigint <<PK>>
+  --
+  * patient_id : bigint <<FK>> <<UK>>
+  menarquia : smallint
+  ciclos : varchar
+  * gestas : smallint
+  * partos : smallint
+  * abortos : smallint
+  * cesareas : smallint
+  fum : date
+  metodo_anticonceptivo : varchar
+  ultimo_pap : date
+  alergias : text
+  antecedentes_patologicos : text
+  antecedentes_familiares : text
+  deleted_at : timestamp
+}
+
+entity "consultation_types" as consultation_types {
+  * id : bigint <<PK>>
+  --
+  * nombre : varchar <<UK>>
+  duracion_minutos : smallint
+  * activo : boolean
+}
+
+entity "appointments" as appointments {
+  * id : bigint <<PK>>
+  --
+  * patient_id : bigint <<FK>>
+  * registrado_por : bigint <<FK>>
+  consultation_type_id : bigint <<FK>>
+  * fecha : date
+  * hora_inicio : time
+  * hora_fin : time
+  motivo : text
+  * estado : varchar  (programada, atendida, no_asistio, cancelada)
+  observaciones : text
+}
+
+entity "consultations" as consultations {
+  * id : bigint <<PK>>
+  --
+  * patient_id : bigint <<FK>>
+  appointment_id : bigint <<FK>> <<UK>>
+  * medico_id : bigint <<FK>>
+  * fecha : date
+  * motivo : text
+  examen_fisico : text
+  * diagnostico : text
+  cie10 : varchar
+  tratamiento : text
+  indicaciones : text
+  deleted_at : timestamp
+}
+
+entity "pregnancies" as pregnancies {
+  * id : bigint <<PK>>
+  --
+  * patient_id : bigint <<FK>>
+  * fum : date
+  * fpp : date
+  * estado : varchar  (en_curso, finalizado)
+  * riesgo : varchar  (bajo, alto)
+  observaciones : text
+  motivo_cierre : varchar
+  fecha_cierre : date
+  observaciones_cierre : text
+  deleted_at : timestamp
+}
+
+entity "prenatal_controls" as prenatal_controls {
+  * id : bigint <<PK>>
+  --
+  * pregnancy_id : bigint <<FK>>
+  consultation_id : bigint <<FK>> <<UK>>
+  * fecha : date
+  * semanas_gestacion : smallint
+  peso : numeric
+  presion_sistolica : smallint
+  presion_diastolica : smallint
+  altura_uterina : numeric
+  fcf : smallint
+  movimientos_fetales : boolean
+  edema : boolean
+  observaciones : text
+  deleted_at : timestamp
+}
+
+entity "services" as services {
+  * id : bigint <<PK>>
+  --
+  * nombre : varchar <<UK>>
+  descripcion : text
+  * precio : numeric
+  * activo : boolean
+}
+
+entity "payments" as payments {
+  * id : bigint <<PK>>
+  --
+  * numero_recibo : integer <<UK>>
+  * patient_id : bigint <<FK>>
+  * service_id : bigint <<FK>>
+  consultation_id : bigint <<FK>>
+  * registrado_por : bigint <<FK>>
+  * monto : numeric
+  * metodo_pago : varchar  (efectivo, transferencia)
+  referencia : varchar
+  banco : varchar
+  * estado : varchar  (pagado, pendiente, anulado)
+  * fecha_pago : timestamp
+  confirmado_por : bigint <<FK>>
+  confirmado_en : timestamp
+  anulado_por : bigint <<FK>>
+  anulado_en : timestamp
+  motivo_anulacion : text
+  observaciones : text
+}
+
+entity "cash_closings" as cash_closings {
+  * id : bigint <<PK>>
+  --
+  * fecha : date <<UK>>
+  * cerrado_por : bigint <<FK>>
+  * cerrado_en : timestamp
+  * efectivo_cantidad : integer
+  * efectivo_total : numeric
+  * transferencias_cantidad : integer
+  * transferencias_total : numeric
+  * pendientes_cantidad : integer
+  * pendientes_total : numeric
+  * anulados_cantidad : integer
+  * total_cobrado : numeric
+}
+
+entity "business_hours" as business_hours {
+  * id : bigint <<PK>>
+  --
+  * dia_semana : smallint  (1 = lunes … 7 = domingo)
+  * hora_inicio : time
+  * hora_fin : time
+}
+
+entity "schedule_blocks" as schedule_blocks {
+  * id : bigint <<PK>>
+  --
+  * registrado_por : bigint <<FK>>
+  * tipo : varchar  (cierre_consultorio, ausencia_medico)
+  * fecha_inicio : date
+  * fecha_fin : date
+  hora_inicio : time
+  hora_fin : time
+  * motivo : varchar
+  * citas_afectadas : integer
+}
+
+entity "notifications" as notifications {
+  * id : bigint <<PK>>
+  --
+  * tipo : varchar
+  * titulo : varchar
+  * mensaje : text
+  creado_por : bigint <<FK>>
+  * datos : jsonb
+}
+
+entity "notification_recipients" as notification_recipients {
+  * id : bigint <<PK>>
+  --
+  * notification_id : bigint <<FK>>
+  * user_id : bigint <<FK>>
+  leida_en : timestamp
+}
+
+entity "audit_logs" as audit_logs {
+  * id : bigint <<PK>>
+  --
+  user_id : bigint <<FK>>
+  * accion : varchar
+  auditable_type : varchar
+  auditable_id : bigint
+  valores_anteriores : json
+  valores_nuevos : json
+  ip : varchar
+  user_agent : text
+  * created_at : timestamp
+}
+
+' Paciente y su información clínica
+patients ||--o| medical_histories : tiene
+patients ||--o{ appointments : agenda
+patients ||--o{ consultations : recibe
+patients ||--o{ pregnancies : cursa
+patients ||--o{ payments : paga
+pregnancies ||--o{ prenatal_controls : registra
+appointments |o--o| consultations : origina
+consultations |o--o| prenatal_controls : incluye
+consultations |o--o{ payments : se cobra en
+services ||--o{ payments : se cobra como
+consultation_types |o--o{ appointments : clasifica
+
+' Usuarios del sistema
+users ||--o{ appointments : registra
+users ||--o{ consultations : atiende (médico)
+users ||--o{ payments : registra / confirma / anula
+users ||--o{ cash_closings : cierra
+users ||--o{ schedule_blocks : registra
+users |o--o{ notifications : crea
+notifications ||--|{ notification_recipients : se envía a
+users ||--o{ notification_recipients : recibe
+users |o--o{ audit_logs : genera
+
+note right of appointments
+  appointments_sin_solape: EXCLUDE USING gist
+  (sin cruces entre citas programadas o atendidas
+  del mismo día).
+  Índice único parcial (fecha, hora_inicio)
+  WHERE estado = 'programada'.
+end note
+
+note right of payments
+  trg_pagos_inmutables: no se borran;
+  recibo, monto, paciente, servicio, fecha,
+  autor y método de pago no cambian;
+  un pago anulado no se reactiva.
+end note
+
+note bottom of audit_logs
+  Relación polimórfica (auditable_type, auditable_id)
+  con medical_histories, consultations, pregnancies
+  y prenatal_controls.
+  trg_auditoria_inmutable: sin UPDATE, DELETE ni TRUNCATE.
+end note
+
+note bottom of pregnancies
+  Un solo embarazo en curso por paciente
+  (índice único parcial).
+  trg_clinico_sin_borrado en las cuatro
+  tablas clínicas.
+end note
+
+note bottom of schedule_blocks
+  citas_afectadas lo calcula el trigger
+  trg_bloqueo_citas_afectadas.
+end note
+@enduml
