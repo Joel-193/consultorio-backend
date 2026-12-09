@@ -269,7 +269,7 @@ Reglas (422 con mensaje en español):
   fuera de bloqueos y sin cruce con otra cita programada o atendida. Al editar, el rango de la propia cita no cuenta como ocupado.
   Errores en `fecha` (día cerrado, bloqueo, pasado), `hora_inicio` (fuera de turno, cruce con otra cita) u `hora_fin`.
 - Al guardar, el servidor bloquea el día y vuelve a validar el rango, así dos personas no pueden agendar el mismo hueco a la vez.
-- Cambiar estado: solo desde `programada`; `atendida` y `no_asistio` no se permiten en fechas futuras.
+- Cambiar estado: solo desde `programada`; `atendida` y `no_asistio` no se permiten en fechas futuras ni antes de la hora de inicio de la cita (el mismo día, B-16).
 
 Para el formulario de cita, **usar `GET /schedule/available-slots?date=`** (con `ignore_appointment_id` al editar) para llenar
 los selectores de hora de inicio y de fin.
@@ -486,7 +486,7 @@ Pacientes eliminados: el médico sigue leyendo su historial y el autor puede cor
 registran consultas nuevas (422 en `errors.patient_id`).
 
 Campos de `POST`: `patient_id*` (paciente activo), `motivo*`, `diagnostico*`, `examen_fisico`, `cie10`,
-`tratamiento`, `indicaciones`, `appointment_id`, `fecha` (`YYYY-MM-DD`, no futura; por defecto hoy).
+`tratamiento`, `indicaciones`, `appointment_id`, `fecha` (`YYYY-MM-DD`, entre 1900-01-01 y hoy; por defecto hoy).
 El médico es el usuario autenticado. `cie10`: con o sin decimal (`N76`, `N76.0`); se guarda en mayúsculas.
 
 Con `appointment_id` (422 en `errors.appointment_id` o `errors.fecha` si no se cumple):
@@ -573,7 +573,7 @@ Respuesta paginada, la más reciente primero. Cada elemento: `id`, `accion`, `us
 
 
 Embarazo (`POST`; en `PUT` todo es opcional y no se cambia `patient_id`):
-- `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, no futura), `estado` (por defecto `en_curso`),
+- `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, entre 1900-01-01 y hoy), `estado` (por defecto `en_curso`),
   `riesgo` (por defecto `bajo`), `observaciones`.
 - Una paciente solo puede tener **un embarazo `en_curso`** → 422 en `errors.patient_id` (`POST`) o `errors.estado` (`PUT`, al reabrir):
   «La paciente ya tiene un embarazo en curso. Ciérrelo primero indicando el motivo: aborto o pérdida (espontáneo, inducido,
@@ -600,7 +600,7 @@ Cierre (`POST /pregnancies/{id}/close`):
 - Embarazo ya cerrado → 422 en `errors.estado`: «El embarazo ya está cerrado. Corrija el cierre con la edición del embarazo.».
 
 Control (`POST`; en `PUT` todo es opcional):
-- `fecha` (`YYYY-MM-DD`, no futura; por defecto la de la consulta o hoy), entre la FUM y la semana 45 → 422 en `errors.fecha`.
+- `fecha` (`YYYY-MM-DD`, entre 1900-01-01 y hoy; por defecto la de la consulta o hoy), entre la FUM y la semana 45 → 422 en `errors.fecha`.
 - `consultation_id` (opcional, solo en `POST`): consulta de la misma paciente, sin otro control; `fecha` se toma de ella
   y si se envía distinta → 422. La fecha de un control vinculado no se cambia en `PUT`.
 - Mediciones, todas opcionales: `peso` (kg, 20–300), `presion_sistolica` (50–250) y `presion_diastolica` (30–150, menor que la

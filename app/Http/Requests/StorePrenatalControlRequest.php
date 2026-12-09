@@ -31,6 +31,11 @@ class StorePrenatalControlRequest extends FormRequest
     public const CONSULTATION_TAKEN_MESSAGE = 'Esta consulta ya tiene un control prenatal registrado.';
 
     /**
+     * Message shown when the patient of the pregnancy has been deleted.
+     */
+    public const DELETED_PATIENT_MESSAGE = 'La paciente está eliminada: no se pueden registrar controles. Restaúrela primero.';
+
+    /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
@@ -47,7 +52,7 @@ class StorePrenatalControlRequest extends FormRequest
     {
         return [
             'consultation_id' => ['nullable', 'integer', Rule::exists('consultations', 'id')->withoutTrashed()],
-            'fecha' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:today'],
             ...self::measurementRules(),
         ];
     }
@@ -87,6 +92,12 @@ class StorePrenatalControlRequest extends FormRequest
 
                 if ($pregnancy->estado !== PregnancyStatus::EnCurso) {
                     $validator->errors()->add('control', self::CLOSED_PREGNANCY_MESSAGE);
+
+                    return;
+                }
+
+                if ($pregnancy->patient()->withTrashed()->value('deleted_at') !== null) {
+                    $validator->errors()->add('control', self::DELETED_PATIENT_MESSAGE);
 
                     return;
                 }

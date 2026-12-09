@@ -386,3 +386,13 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `GET /audit-logs` (filtro `accion`).
 - Qué debe hacer el frontend: añadir `eliminar` y `restaurar` a `AUDIT_ACCIONES` (`src/types/audit.ts`) con su etiqueta en español.
 - Commit relacionado: backend (pendiente de commit en esta sesión).
+
+## 2026-12-09 - Reglas de fecha y de estado de cita más estrictas (B-16)
+**Estado:** Pendiente
+
+- Qué cambió: (1) `PATCH /appointments/{id}/status` rechaza `atendida` o `no_asistio` antes de la hora de inicio de una cita
+  de hoy (422 en `errors.estado`). (2) Las fechas de FUM, consultas y controles deben ser desde 1900-01-01 (422 en `errors.fum` o `errors.fecha`).
+  (3) Un control prenatal para una paciente eliminada se rechaza (422 en `errors.control`). (4) Los nombres de campo en los mensajes de error son legibles (`paciente`, `consulta`, `cita`, `embarazo`).
+- Endpoints o datos afectados: `PATCH /appointments/{id}/status`, `POST /consultations`, `POST /pregnancies`, `PUT /pregnancies/{id}`, `POST|PUT /pregnancies/{id}/controls`.
+- Qué debe hacer el frontend: mostrar el mensaje 422 en el lugar del campo (F-09 si aplica) y no permitir marcar asistencia antes de la hora.
+- Commit relacionado: backend (pendiente de commit en esta sesión).

@@ -52,6 +52,8 @@ class UpdateAppointmentStatusRequest extends FormRequest
                     $validator->errors()->add('estado', 'Solo se puede cambiar el estado de una cita programada.');
                 } elseif ($estado !== AppointmentStatus::Cancelada && $appointment->fecha->isFuture()) {
                     $validator->errors()->add('estado', 'No se puede marcar como atendida o no asistió una cita de una fecha futura.');
+                } elseif ($estado !== AppointmentStatus::Cancelada && $appointment->fecha->isToday() && now()->format('H:i:s') < $appointment->hora_inicio) {
+                    $validator->errors()->add('estado', 'No se puede marcar como atendida o no asistió antes de la hora de inicio de la cita.');
                 }
             },
         ];

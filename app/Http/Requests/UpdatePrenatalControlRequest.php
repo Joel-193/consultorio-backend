@@ -29,7 +29,7 @@ class UpdatePrenatalControlRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fecha' => ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'fecha' => ['sometimes', 'required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:today'],
             ...StorePrenatalControlRequest::measurementRules(),
         ];
     }

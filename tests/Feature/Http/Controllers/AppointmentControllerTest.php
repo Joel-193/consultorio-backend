@@ -183,7 +183,7 @@ describe('store', function () {
         $this->postJson('/api/appointments', ['patient_id' => $this->patient->id, 'hora_inicio' => '9am'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
-                'patient_id' => 'El valor seleccionado en patient id no es válido.',
+                'patient_id' => 'El valor seleccionado en paciente no es válido.',
                 'fecha' => 'El campo fecha es obligatorio.',
                 'hora_inicio' => 'El campo hora inicio debe coincidir con el formato H:i.',
                 'hora_fin' => 'El campo hora fin es obligatorio.',
@@ -354,6 +354,7 @@ describe('updateStatus', function () {
     });
 
     it('lets the physician mark today\'s appointment as attended or no-show', function (string $estado) {
+        $this->travelTo('2026-11-02 10:00'); // after the 09:00 start (B-16)
         $appointment = Appointment::factory()->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:00']);
         Sanctum::actingAs(User::factory()->medico()->create());
 
@@ -408,6 +409,7 @@ describe('consultation_id', function () {
         $appointment = Appointment::factory()->for($this->patient)->atendida()->create(['fecha' => '2026-11-02', 'hora_inicio' => '07:00']);
         $consultation = Consultation::factory()->for($this->patient)->create(['appointment_id' => $appointment->id, 'fecha' => '2026-11-02']);
         $today = Appointment::factory()->for($this->patient)->create(['fecha' => '2026-11-02', 'hora_inicio' => '09:00']);
+        $this->travelTo('2026-11-02 10:00'); // after the 09:00 start (B-16)
         Sanctum::actingAs(User::factory()->medico()->create());
 
         $this->getJson("/api/appointments/{$appointment->id}")

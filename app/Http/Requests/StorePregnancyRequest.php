@@ -51,7 +51,7 @@ class StorePregnancyRequest extends FormRequest
         $required = $partial ? ['sometimes', 'required'] : ['required'];
 
         return [
-            'fum' => [...$required, 'date_format:Y-m-d', 'before_or_equal:today'],
+            'fum' => [...$required, 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:today'],
             'estado' => ['sometimes', 'required', Rule::enum(PregnancyStatus::class)],
             'riesgo' => ['sometimes', 'required', Rule::enum(PregnancyRisk::class)],
             'observaciones' => ['nullable', 'string', 'max:5000'],

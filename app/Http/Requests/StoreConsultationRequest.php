@@ -63,7 +63,7 @@ class StoreConsultationRequest extends FormRequest
         return [
             'patient_id' => ['required', 'integer', Rule::exists('patients', 'id')->withoutTrashed()],
             'appointment_id' => ['nullable', 'integer', Rule::exists('appointments', 'id')],
-            'fecha' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'fecha' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:today'],
             'motivo' => ['required', 'string', 'max:5000'],
             'examen_fisico' => ['nullable', 'string', 'max:5000'],
             'diagnostico' => ['required', 'string', 'max:5000'],
