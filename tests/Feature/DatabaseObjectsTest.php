@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
 use App\Models\ScheduleBlock;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -233,5 +234,33 @@ describe('funciones de resumen, de horas y de cierre de caja', function () {
             ->and((float) $closings[0]->total_cobrado)->toBe(0.0)
             ->and((int) $closings[0]->efectivo_cantidad)->toBe(0)
             ->and($closings[0]->cerrado_en)->toStartWith('2026-11-05 19:30:00');
+    });
+});
+
+describe('fn_ingresos_por_servicio', function () {
+    it('rejects a reversed range', function () {
+        expect(failing(fn () => DB::select("SELECT * FROM fn_ingresos_por_servicio('2026-11-30', '2026-11-01')")))
+            ->toThrow(QueryException::class, 'anterior a la inicial');
+    });
+
+    it('sums only the paid payments of the range per service, the largest total first, the last day included', function () {
+        $consulta = Service::factory()->create(['nombre' => 'Consulta']);
+        $ecografia = Service::factory()->create(['nombre' => 'Ecografía']);
+
+        Payment::factory()->create(['service_id' => $consulta->id, 'monto' => 30, 'fecha_pago' => '2026-11-10 09:00:00']);
+        Payment::factory()->create(['service_id' => $consulta->id, 'monto' => 25, 'fecha_pago' => '2026-11-30 23:59:59']);
+        Payment::factory()->create(['service_id' => $ecografia->id, 'monto' => 60, 'fecha_pago' => '2026-11-15 12:00:00']);
+        Payment::factory()->pendiente()->create(['service_id' => $ecografia->id, 'monto' => 999, 'fecha_pago' => '2026-11-15 12:00:00']);
+        Payment::factory()->anulado()->create(['service_id' => $consulta->id, 'monto' => 999, 'fecha_pago' => '2026-11-15 12:00:00']);
+        Payment::factory()->create(['service_id' => $consulta->id, 'monto' => 500, 'fecha_pago' => '2026-12-01 00:00:00']);
+
+        $rows = DB::select("SELECT * FROM fn_ingresos_por_servicio('2026-11-01', '2026-11-30')");
+
+        expect($rows)->toHaveCount(2)
+            ->and($rows[0]->servicio)->toBe('Ecografía')
+            ->and((float) $rows[0]->total)->toBe(60.0)
+            ->and($rows[1]->servicio)->toBe('Consulta')
+            ->and((int) $rows[1]->cantidad)->toBe(2)
+            ->and((float) $rows[1]->total)->toBe(55.0);
     });
 });

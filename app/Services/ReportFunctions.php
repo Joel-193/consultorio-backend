@@ -33,6 +33,23 @@ class ReportFunctions
     }
 
     /**
+     * Paid payments between two dates per service, the largest total first.
+     *
+     * @return list<array{service_id: int, servicio: string, cantidad: int, total: float}>
+     */
+    public function incomeByService(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $rows = DB::select('SELECT * FROM fn_ingresos_por_servicio(?, ?)', [$from->toDateString(), $to->toDateString()]);
+
+        return array_map(fn (object $row): array => [
+            'service_id' => (int) $row->service_id,
+            'servicio' => $row->servicio,
+            'cantidad' => (int) $row->cantidad,
+            'total' => (float) $row->total,
+        ], $rows);
+    }
+
+    /**
      * Appointments between two dates per state, always the four states in the same order.
      *
      * @return list<array{estado: string, cantidad: int}>
