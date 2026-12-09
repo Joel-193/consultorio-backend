@@ -348,4 +348,22 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   `GET /reports/appointments/pdf` (parámetros `period`, `year`, `month`, `sin_vacios` en el PDF). Ver `API.md` › Reportes.
 - Qué debe hacer el frontend: pestañas «Pacientes» y «Citas» en Reportes, con tarjetas, gráfico, tabla, distribuciones,
   botón de PDF y los tipos de `types/report.ts`. Hecho en `features/reports/` (`PatientsReportPage`, `AppointmentsReportPage`).
-- Commit relacionado: backend `{HASH}`.
+- Commit relacionado: backend `669c7c0`.
+
+## 2026-11-27 - Fondo de las tablas de reportes
+**Estado:** Aplicado
+
+- Qué cambió: editado directamente en `../frontend` desde la sesión del backend: las tablas de Ingresos, Pacientes, Citas y Disponibilidad y el aviso «Próxima ausencia» usan `bg-card`.
+- Endpoints o datos afectados: ninguno.
+- Qué debe hacer el frontend: revisar y hacer commit (junto con las pantallas de reportes del 23/11, aún sin commit). Lint, build y 30 tests en verde (el aviso se verificó con lint y build).
+- Commit relacionado: sin commit.
+
+## 2026-12-09 - Monto de pago no mayor al precio del servicio (B-21)
+**Estado:** Pendiente
+
+- Qué cambió: `POST /payments` rechaza con 422 en `errors.monto` un monto mayor al precio del servicio elegido
+  (mensaje: «El monto no puede superar el precio del servicio (40,00).»). Un monto igual o menor (descuento) sigue aceptado.
+- Endpoints o datos afectados: `POST /payments`.
+- Qué debe hacer el frontend: nada obligatorio. La interfaz ya lo valida al guardar (frontend `38923cd`); el 422 del servidor
+  debe mostrarse en el campo Monto con `applyApiErrors`. Confirmar que lo hace y marcar la entrada como Aplicado.
+- Commit relacionado: backend (pendiente de commit en esta sesión).

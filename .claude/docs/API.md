@@ -627,7 +627,7 @@ Control (`POST`; en `PUT` todo es opcional):
 No hay `PUT` ni `DELETE` (405): un pago con error se anula y se registra de nuevo, así el recibo emitido no cambia.
 
 Campos de `POST`: `patient_id*` (paciente activo), `service_id*` (servicio activo), `monto*` (> 0, hasta 2 decimales;
-el frontend lo rellena con `precio` del servicio y se puede editar para descuentos), `metodo_pago*`,
+el frontend lo rellena con `precio` del servicio y se puede editar para descuentos; **no puede superar el `precio` del servicio** → 422 en `errors.monto`), `metodo_pago*`,
 `referencia` (n.º de comprobante, **obligatorio si es transferencia**, máx. 50), `banco` (opcional, máx. 60),
 `appointment_id` (opcional: cita **atendida** del mismo paciente; el backend vincula el pago a la consulta de esa cita,
 si ya la tiene, sin exponerla a la secretaria → así el médico ve `estado_pago`; si no, 422 en `errors.appointment_id`),

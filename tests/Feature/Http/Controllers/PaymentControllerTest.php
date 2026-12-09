@@ -104,6 +104,19 @@ describe('store', function () {
             ->assertJsonPath('data.confirmado_por', null);
     });
 
+    it('rejects an amount above the price of the service but accepts the price and a discount', function () {
+        Sanctum::actingAs($this->secretaria);
+
+        $this->postJson('/api/payments', cashPayload(['monto' => 40.01]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.monto.0', 'El monto no puede superar el precio del servicio (40,00).');
+
+        $this->postJson('/api/payments', cashPayload(['monto' => 40]))->assertCreated();
+        $this->postJson('/api/payments', cashPayload(['monto' => 30]))->assertCreated();
+
+        expect(Payment::count())->toBe(2);
+    });
+
     it('requires the receipt reference of a transfer', function () {
         Sanctum::actingAs($this->secretaria);
 

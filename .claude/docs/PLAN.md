@@ -17,25 +17,25 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P0
 
-- [ ] **B-01 Seeders seguros para producción**
+- [x] **B-01 Seeders seguros para producción** — Hecho 2026-12-09 (`266c9bf`): `ProductionSeeder` (admin desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`, catálogo, horario), `BusinessHoursSeeder`; pruebas en `tests/Feature/ProductionSeederTest.php`.
   - Objetivo: que `php artisan migrate --seed` en producción no cree usuarios con clave `password` ni pacientes ficticios (A1).
   - Archivos: `database/seeders/DatabaseSeeder.php`, nuevo `database/seeders/ProductionSeeder.php` (admin con `ADMIN_EMAIL`/`ADMIN_PASSWORD` del `.env`, catálogo `CatalogSeeder`, horario `ScheduleSeeder`), `.env.example`, `tests/Feature/DatabaseSeederTest.php`, `TITULACION.md`.
   - Aceptación: `DatabaseSeeder` solo llama a los seeders ficticios en `local`/`testing`; test que, simulando `production`, verifica que no existen pacientes ni `secretaria@consultorio.test`; la suite completa pasa.
   - Modelo: `sonnet` (patrón ya existe en `DatabaseSeeder.php:29`).
 
-- [ ] **B-02 Dependencias y permisos**
+- [x] **B-02 Dependencias y permisos** — Hecho 2026-12-09 (`5fbede6`): symfony/* y league/commonmark actualizados; `laravel/framework` sin tocar (18 avisos, ver preguntas); permisos de `.env` no aplicables en Windows.
   - Objetivo: cerrar los 10 avisos de `composer audit` (A2) y los permisos de `.env` (A3).
   - Archivos: `composer.lock` (solo `symfony/*` y `league/commonmark`, sin cambiar versiones mayores), permisos de `.env` y `.env.example` (`chmod 600`).
   - Aceptación: `composer audit` sin avisos; suite completa en verde; commit propio «Actualiza dependencias con avisos de seguridad».
   - Modelo: `sonnet`.
 
-- [x] **B-03 RF22 Reporte de pacientes por período** — Hecho 2026-11-23 (`{HASH}`): `GET /reports/patients` + `/pdf`; los tres roles (supuesto: la pregunta 3 seguía sin respuesta, se usó el criterio del reporte de ingresos: solo totales); distribuciones sobre los pacientes activos al final del período; `ReportFunctions::patientsByPeriod/patientsDistribution`, `PatientsReportRequest`, vista `reports.patients`. Queda la tarea original abajo como referencia.
+- [x] **B-03 RF22 Reporte de pacientes por período** — Hecho 2026-11-23 (`669c7c0`): `GET /reports/patients` + `/pdf`; los tres roles (supuesto: la pregunta 3 seguía sin respuesta, se usó el criterio del reporte de ingresos: solo totales); distribuciones sobre los pacientes activos al final del período; `ReportFunctions::patientsByPeriod/patientsDistribution`, `PatientsReportRequest`, vista `reports.patients`. Queda la tarea original abajo como referencia.
   - Objetivo: `GET /reports/patients?period=month|year&year=&month=` + `/pdf`: pacientes registrados por día o mes, total acumulado, por estado civil y por rango de edad; sin datos personales (solo totales).
   - Archivos: `app/Http/Requests/PatientsReportRequest.php` (copiar de `PaymentsReportRequest`), `app/Services/ReportFunctions.php` (`patientsByPeriod`), `app/Http/Controllers/ReportController.php`, `resources/views/reports/patients.blade.php`, `routes/api.php`, `tests/Feature/Http/Controllers/ReportControllerTest.php`, `bruno/Reports/`, `.claude/docs/API.md`, `cambios-para-frontend.md`.
   - Aceptación: JSON con `filas`, `totales`, `por_estado_civil`, `por_edad`; PDF A4; permisos (**DECISIÓN DEL USUARIO**: ¿los tres roles o solo admin y secretaria?); tests de contenido, de período vacío y de permisos.
   - Modelo: `sonnet` (patrón de `ReportController::incomeReport`).
 
-- [x] **B-04 RF23 Reporte de citas por período** — Hecho 2026-11-23 (`{HASH}`): `GET /reports/appointments` + `/pdf`; llega al final del período (lo agendado); tasa de inasistencia = no asistió / (atendidas + no asistió); desglose por tipo de consulta.
+- [x] **B-04 RF23 Reporte de citas por período** — Hecho 2026-11-23 (`669c7c0`): `GET /reports/appointments` + `/pdf`; llega al final del período (lo agendado); tasa de inasistencia = no asistió / (atendidas + no asistió); desglose por tipo de consulta.
   - Objetivo: `GET /reports/appointments?period=...` + `/pdf`: citas por día o mes y por estado (programadas, atendidas, no asistió, canceladas), tasa de inasistencia, por tipo de consulta.
   - Archivos: `AppointmentsReportRequest.php`, `ReportFunctions::appointmentsByPeriod`, `ReportController`, `resources/views/reports/appointments.blade.php`, `routes/api.php`, tests, Bruno, `API.md`, `cambios-para-frontend.md`.
   - Aceptación: igual que B-03; el dashboard sigue usando `fn_citas_por_estado` sin cambios.
@@ -77,6 +77,12 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 - [ ] **B-18 [2ª pasada] Quitar el N+1 de `GET /schedule/blocks`** — calcular `citas_por_reprogramar` con una sola consulta por página (citas pendientes entre la menor `fecha_inicio` y la mayor `fecha_fin`) y asignar en PHP; test «fixed number of queries» como el de citas (M13). `sonnet`.
 - [ ] **B-19 [2ª pasada] Higiene del repositorio** — borrar las ramas `feature/*` ya integradas en ambos repos (`git branch -d`, pedir confirmación), `git push` (lo hace el usuario), quitar el alias `role:` o usarlo (decidir en B-16). `sonnet`.
 - [ ] **B-20 [2ª pasada] Notificar al médico las citas nuevas** (opcional, §2.3.2.3 de la tesis) — tipo `cita_creada` en `ScheduleNotifier` al crear o reprogramar una cita, solo al médico; CHECK de `notifications.tipo`; test. **DECISIÓN DEL USUARIO**: implementarlo o acotar la tesis. `sonnet`.
+
+- [ ] **B-21 Monto de pago no mayor al precio del servicio** (P1) — **Respondida 2026-12-09: sí, la API rechaza con 422.**
+  - Problema: `StorePaymentRequest` solo exige `monto` entre 0,01 y 99 999,99; la interfaz ya no deja cobrar más que el precio (`PaymentSheet.tsx`), pero la API sí lo acepta.
+  - Archivos: `app/Http/Requests/StorePaymentRequest.php` (regla en `after()` comparando con `services.precio`), `tests/Feature/Http/Controllers/PaymentControllerTest.php`, `API.md`, `cambios-para-frontend.md`.
+  - Aceptación: monto > precio → 422 en `monto`; monto menor (descuento) y monto igual → 201; suite en verde.
+  - Modelo: `sonnet`.
 
 ### Backend / infraestructura (despliegue)
 
@@ -121,7 +127,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P0
 
-- [x] **BD-01 Funciones para RF22 y RF23** — Hecho 2026-11-23 (`{HASH}`): migración `2026_11_23_100000` con `fn_pacientes_por_periodo`, `fn_pacientes_distribucion`, `fn_citas_por_periodo` y `fn_citas_por_tipo`; pruebas en `tests/Feature/ReportFunctionsTest.php`.
+- [x] **BD-01 Funciones para RF22 y RF23** — Hecho 2026-11-23 (`669c7c0`): migración `2026_11_23_100000` con `fn_pacientes_por_periodo`, `fn_pacientes_distribucion`, `fn_citas_por_periodo` y `fn_citas_por_tipo`; pruebas en `tests/Feature/ReportFunctionsTest.php`.
   - Objetivo: `fn_pacientes_por_periodo(p_desde date, p_hasta date, p_agrupacion text)` → `(periodo, nuevos, acumulados)` y `fn_citas_por_periodo(p_desde, p_hasta, p_agrupacion)` → `(periodo, programadas, atendidas, no_asistio, canceladas, total)`; una fila por período aunque esté vacío; validación con `RAISE EXCEPTION ... ERRCODE '22023'`.
   - Archivos: nueva migración `create_patient_and_appointment_report_functions` (con `dropObjects()` como en `2026_11_11_230224`), `tests/Feature/DatabaseObjectsTest.php` (agregar 2–3 casos: período vacío, agrupación inválida, conteo por estado), `TITULACION.md` (lista de objetos).
   - Aceptación: `SELECT * FROM fn_citas_por_periodo('2026-11-01','2026-11-30','dia')` devuelve 30 filas; tests en verde; `php artisan migrate:fresh` limpio (lo ejecuta el usuario o el modelo con su permiso).
@@ -190,7 +196,7 @@ Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuari
 - [ ] **E-08 Lista de capturas** `[usuario]` — tomar con datos del seeder (nunca reales), PC y móvil, modo claro:
   1. Login y error de credenciales. 2. Inicio de cada rol (admin, médico, secretaria). 3. Pacientes: listado con búsqueda sin tildes, ficha, alta con verificación de cédula. 4. Historia clínica (médico) y el 403 de la secretaria. 5. Agenda mensual y semanal, formulario de cita con horarios libres, rechazo por bloqueo. 6. Consulta con control prenatal; embarazo con controles y cierre. 7. Horario de atención y bloqueo con citas afectadas; notificación; por reprogramar. 8. Pagos: registrar, recibo PDF, anular, cierre de caja y su PDF. 9. Reportes: resumen, ingresos (gráfico y PDF), disponibilidad (calendario), pacientes y citas (cuando existan). 10. Usuarios y perfil con foto. 11. pgAdmin: lista de funciones/procedimiento/triggers y una ejecución de `fn_disponibilidad_por_dia`. 12. Terminal: suite de tests y Bruno.
 - [ ] **E-09 Correcciones al documento de la tesis** `[mixto]` — el modelo redacta un borrador por punto (no edita `tesis.md`): RF26–RF27 y módulos que exceden (tipos de consulta, notificaciones, embarazos, cierre de caja, disponibilidad); §4.4.1.4 MVC → API en capas; §2.3.2.3 transferencias; sección «Objetos de la base de datos»; herramientas faltantes (Sanctum, Pest, dompdf, bun, TanStack Query, zod); sprints Scrum con las fechas de las bitácoras. El usuario los integra. **DECISIÓN DEL USUARIO** sobre el estilo del tutor. `opus`.
-- [ ] **E-10 Pruebas de aceptación y SUS** `[usuario]` — el modelo prepara las actas por RF (plantilla: RF, pasos, resultado esperado, resultado obtenido, firma) y el cuestionario SUS en español; el usuario las aplica al doctor y a la secretaria y registra los resultados. `sonnet` para las plantillas.
+- [ ] **E-10 Pruebas de aceptación y SUS** `[usuario]` — el modelo prepara las actas por RF (plantilla: RF, pasos, resultado esperado, resultado obtenido, firma) y el cuestionario SUS en español; el usuario las aplica al doctor y a la secretaria y registra los resultados. `sonnet` para las plantillas. 2026-11-26: acta y cuestionario listos en `docs/tesis/pruebas/`; falta aplicarlos.
 - [ ] **E-11 Métricas para OE2** `[mixto]` — tiempos de respuesta de 5 endpoints con `ab` o `k6` contra el seeder (p95), tamaño del build del frontend, líneas de código por capa (`cloc`). Sirve para «rendimiento y escalabilidad». `sonnet`.
 - [ ] **E-12 [2ª pasada] Línea base manual vs. sistema** `[usuario]` — cronometrar en el consultorio tres tareas en papel (buscar una historia, agendar una cita, cerrar la caja del día) y repetirlas en el sistema con datos ficticios; tabla antes/después como en Zevallos (Tabla 1 de la tesis). El modelo prepara la plantilla. `sonnet` para la plantilla.
 - [ ] **E-13 [2ª pasada] Sprints Scrum para §4.4.2** `[modelo]` — redactar la Fase II a partir de las 12 bitácoras y `git log`: sprint 1 (28/10–02/11: base, auth, pacientes, citas, horario), sprint 2 (03/11–08/11: consultas, bloqueos, notificaciones, tipos, embarazos, usuarios), sprint 3 (09/11–12/11: cierre de embarazos, pagos, reportes, dashboard, disponibilidad); por sprint: objetivo, historias, commits, pruebas, revisión. `sonnet`.
@@ -200,6 +206,8 @@ Qué puede hacer un modelo solo (`[modelo]`), qué requiere al usuario (`[usuari
 ---
 
 ## Pendientes del documento de tesis (anotado 2026-11-23, revisar después)
+
+- [ ] **Aplicar la revisión de `tesis-v2` (2026-11-25):** textos y correcciones en `docs/tesis/revision-tesis-v2-2026-11-25.md`. «HTTPS» de `16d-componentes-detalle.puml` ya corregido (2026-11-25); falta subir la nueva versión a Drive.
 
 Texto de corrección ya redactado en la sesión del 23/11 para los puntos de `tesis.md` que dependen solo del código; el usuario lo pega en Word. Lo que sigue abierto:
 

@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Payment;
+use App\Models\Service;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -84,6 +85,20 @@ class StorePaymentRequest extends FormRequest
 
                 if ($error) {
                     $validator->errors()->add('appointment_id', $error);
+                }
+            },
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['service_id', 'monto'])) {
+                    return;
+                }
+
+                $precio = Service::find($this->integer('service_id'))->precio;
+
+                if (bccomp((string) $this->input('monto'), (string) $precio, 2) === 1) {
+                    $validator->errors()->add(
+                        'monto',
+                        'El monto no puede superar el precio del servicio ('.number_format((float) $precio, 2, ',', '.').').',
+                    );
                 }
             },
             function (Validator $validator): void {
