@@ -6,7 +6,9 @@ use App\Http\Requests\IndexUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Models\AuditLog;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -54,7 +56,8 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
-        $user->update($request->validated());
+        $user->fill($request->validated());
+        AuditLog::saveAudited($user, $request);
 
         if (! $user->activo || $request->has('password')) {
             $user->tokens()->delete();
@@ -67,11 +70,12 @@ class UserController extends Controller
      * Deactivate the specified user. Users are never deleted because clinical
      * and payment records reference them.
      */
-    public function destroy(User $user): Response
+    public function destroy(Request $request, User $user): Response
     {
         Gate::authorize('delete', $user);
 
-        $user->update(['activo' => false]);
+        $user->activo = false;
+        AuditLog::saveAudited($user, $request);
         $user->tokens()->delete();
 
         return response()->noContent();

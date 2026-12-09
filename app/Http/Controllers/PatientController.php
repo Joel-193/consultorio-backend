@@ -9,12 +9,14 @@ use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\UpdatePatientRequest;
 use App\Http\Resources\AppointmentResource;
 use App\Http\Resources\PatientResource;
+use App\Models\AuditLog;
 use App\Models\Patient;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class PatientController extends Controller
@@ -84,7 +86,8 @@ class PatientController extends Controller
      */
     public function update(UpdatePatientRequest $request, Patient $patient): PatientResource
     {
-        $patient->update($request->validated());
+        $patient->fill($request->validated());
+        AuditLog::saveAudited($patient, $request);
 
         return new PatientResource($patient);
     }
@@ -93,7 +96,7 @@ class PatientController extends Controller
      * Soft delete the patient; clinical records are kept. A patient with pending
      * appointments cannot be deleted until they are cancelled or rescheduled.
      */
-    public function destroy(Patient $patient): Response|JsonResponse
+    public function destroy(Request $request, Patient $patient): Response|JsonResponse
     {
         Gate::authorize('delete', $patient);
 
@@ -106,7 +109,10 @@ class PatientController extends Controller
             ], 409);
         }
 
-        $patient->delete();
+        DB::transaction(function () use ($patient, $request): void {
+            $patient->delete();
+            AuditLog::record('eliminar', $patient, $request);
+        });
 
         return response()->noContent();
     }
@@ -115,13 +121,16 @@ class PatientController extends Controller
      * Restore a soft deleted patient, together with its clinical record number
      * and history. Its appointments are left as they are.
      */
-    public function restore(Patient $patient): PatientResource
+    public function restore(Request $request, Patient $patient): PatientResource
     {
         Gate::authorize('restore', $patient);
 
         abort_unless($patient->trashed(), 409, 'El paciente no está eliminado.');
 
-        $patient->restore();
+        DB::transaction(function () use ($patient, $request): void {
+            $patient->restore();
+            AuditLog::record('restaurar', $patient, $request);
+        });
 
         return new PatientResource($patient);
     }

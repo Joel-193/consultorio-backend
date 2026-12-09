@@ -30,6 +30,9 @@ class AuditLog extends Model
         User::class,
     ];
 
+    /** Fields whose names are recorded but never their values (credentials and photos). */
+    public const CAMPOS_OCULTOS = ['password', 'remember_token', 'foto'];
+
     /**
      * Audit entries are immutable, so they only record their creation time.
      */
@@ -100,7 +103,7 @@ class AuditLog extends Model
 
         $changedFields = array_flip(array_keys($model->getDirty()));
         $isNew = ! $model->exists;
-        $previousValues = $isNew ? null : array_intersect_key(
+        $previousValues = $isNew ? null : static::valuesWithoutSecrets(
             $model->newInstance([], true)->setRawAttributes($model->getRawOriginal(), true)->attributesToArray(),
             $changedFields,
         );
@@ -114,10 +117,29 @@ class AuditLog extends Model
                 'auditable_type' => $model->getMorphClass(),
                 'auditable_id' => $model->getKey(),
                 'valores_anteriores' => $previousValues,
-                'valores_nuevos' => array_intersect_key($model->attributesToArray(), $changedFields),
+                'valores_nuevos' => static::valuesWithoutSecrets($model->attributesToArray(), $changedFields),
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
         });
+    }
+
+    /**
+     * Keep the values of the changed fields, except the secret ones: their names
+     * stay in the entry with a null value.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, int>  $changedFields
+     * @return array<string, mixed>
+     */
+    private static function valuesWithoutSecrets(array $attributes, array $changedFields): array
+    {
+        $values = [];
+
+        foreach (array_keys($changedFields) as $field) {
+            $values[$field] = in_array($field, self::CAMPOS_OCULTOS, true) ? null : ($attributes[$field] ?? null);
+        }
+
+        return $values;
     }
 }

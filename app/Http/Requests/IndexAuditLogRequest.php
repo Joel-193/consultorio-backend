@@ -26,7 +26,7 @@ class IndexAuditLogRequest extends FormRequest
     {
         return [
             'user_id' => ['nullable', 'integer'],
-            'accion' => ['nullable', 'string', 'in:login,login_fallido,logout,ver,crear,actualizar'],
+            'accion' => ['nullable', 'string', 'in:login,login_fallido,logout,ver,crear,actualizar,eliminar,restaurar'],
             'auditable_type' => ['nullable', 'string', Rule::in(AuditLog::AUDITABLE_TYPES)],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],

@@ -377,3 +377,12 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Qué debe hacer el frontend: página `/audit` solo en el menú del admin (F-03): tabla con filtros y paginación; sin
   mostrar valores clínicos (no existen en la respuesta).
 - Commit relacionado: backend (pendiente de commit en esta sesión).
+
+## 2026-12-09 - Acciones nuevas en la bitácora: eliminar y restaurar pacientes (B-17)
+**Estado:** Pendiente
+
+- Qué cambió: `GET /audit-logs` acepta `accion=eliminar` y `accion=restaurar` (pacientes). Los cambios de pacientes
+  y usuarios (incluida la desactivación) se registran como `actualizar`.
+- Endpoints o datos afectados: `GET /audit-logs` (filtro `accion`).
+- Qué debe hacer el frontend: añadir `eliminar` y `restaurar` a `AUDIT_ACCIONES` (`src/types/audit.ts`) con su etiqueta en español.
+- Commit relacionado: backend (pendiente de commit en esta sesión).
