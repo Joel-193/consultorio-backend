@@ -369,7 +369,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: backend `a474e66`.
 
 ## 2026-12-09 - Bitácora de auditoría para el admin (B-06)
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-12-09, frontend `f560582`: página `/audit` solo admin)
 
 - Qué cambió: `GET /audit-logs` nuevo, solo admin (médico y secretaria → 403). Lista paginada, más reciente primero,
   con filtros `user_id`, `accion`, `auditable_type`, `from`, `to` y `per_page`. Muestra qué campos cambiaron, nunca sus valores.

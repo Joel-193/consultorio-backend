@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
 use App\Models\ScheduleBlock;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -101,4 +102,44 @@ test('date attributes serialize without time or timezone', function () {
     $patient = Patient::factory()->create(['fecha_nacimiento' => '1990-05-17']);
 
     expect($patient->toArray()['fecha_nacimiento'])->toBe('1990-05-17');
+});
+
+test('the database refuses a marital status outside the allowed values', function () {
+    $patient = Patient::factory()->create();
+
+    DB::table('patients')->where('id', $patient->id)->update(['estado_civil' => 'inventado']);
+})->throws(QueryException::class);
+
+test('the database accepts a patient without marital status', function () {
+    $patient = Patient::factory()->create(['estado_civil' => null]);
+
+    expect(DB::table('patients')->where('id', $patient->id)->value('estado_civil'))->toBeNull();
+});
+
+test('the database refuses a payment of zero or less', function () {
+    $payment = Payment::factory()->create();
+
+    DB::table('payments')->where('id', $payment->id)->update(['monto' => 0]);
+})->throws(QueryException::class);
+
+test('the database refuses a negative service price', function () {
+    $service = Service::factory()->create();
+
+    DB::table('services')->where('id', $service->id)->update(['precio' => -1]);
+})->throws(QueryException::class);
+
+test('the foreign keys used in joins and filters have their own index', function () {
+    $indexes = collect(DB::select('select indexname from pg_indexes where schemaname = current_schema()'))->pluck('indexname');
+
+    expect($indexes)->toContain(
+        'payments_consultation_id_index',
+        'payments_service_id_index',
+        'consultations_medico_id_index',
+        'appointments_consultation_type_id_index',
+        'appointments_registrado_por_index',
+        'schedule_blocks_registrado_por_index',
+        'notifications_creado_por_index',
+        'cash_closings_cerrado_por_index',
+        'notifications_embarazo_id_index',
+    );
 });

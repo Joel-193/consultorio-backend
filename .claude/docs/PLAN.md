@@ -48,7 +48,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
   - **DECISIÓN DEL USUARIO:** qué cuenta como «acceso»: solo login/logout (mínimo) o también lecturas clínicas (recomendado para LOPDP).
   - Modelo: `opus` (decisión de alcance y diseño del registro; luego `sonnet` puede extenderlo).
 
-- [x] **B-06 Consulta de la bitácora de auditoría** — Hecho 2026-12-09 (commit siguiente): `GET /audit-logs` solo admin; muestra campos cambiados, no valores (decisión respondida). Pruebas en `AuditLogControllerTest.php`.
+- [x] **B-06 Consulta de la bitácora de auditoría** — Hecho 2026-12-09 (`1b47237`): `GET /audit-logs` solo admin; muestra campos cambiados, no valores (decisión respondida). Pruebas en `AuditLogControllerTest.php`.
   - Objetivo: `GET /audit-logs?user_id=&accion=&auditable_type=&from=&to=&per_page=` para el **admin** (solo lectura; sin contenido clínico: muestra campos cambiados, no valores, salvo **DECISIÓN DEL USUARIO**).
   - Archivos: `app/Http/Requests/IndexAuditLogRequest.php`, `app/Http/Controllers/AuditLogController.php`, `app/Http/Resources/AuditLogResource.php`, `app/Policies/AuditLogPolicy.php`, `routes/api.php`, tests, Bruno `Audit/`, `API.md`, `cambios-para-frontend.md`.
   - Aceptación: admin 200 paginado y filtrado; médico y secretaria 403; test de que `valores_anteriores/nuevos` no se exponen a quien no corresponde.
@@ -110,7 +110,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P1
 
-- [ ] **F-03 Auditoría (admin)** (depende de B-06) — página `/audit` en el menú del admin: tabla paginada con filtros (usuario, acción, fechas), sin mostrar valores clínicos. `sonnet`.
+- [x] **F-03 Auditoría (admin)** (depende de B-06) — Hecho 2026-12-09 (frontend `f560582`): `/audit` con filtros y paginación; solo admin. — página `/audit` en el menú del admin: tabla paginada con filtros (usuario, acción, fechas), sin mostrar valores clínicos. `sonnet`.
 - [ ] **F-04 Pruebas E2E versionadas** — mover a `../frontend/e2e/` una versión reducida de `e2e-local/` (3 recorridos: login por rol, crear cita, registrar pago) con API simulada, script `bun run e2e`, y excluir capturas de git. Evidencia para el cap. 4. `sonnet`.
 - [ ] **F-05 Manejo de sesión documentado** — en `../frontend/README.md`, explicar la decisión «token en `localStorage`, expiración 8 h, cierre automático al 401» y sus mitigaciones (CSP en D-02, sin HTML sin escapar). Sin cambios de código salvo que el tutor pida otra cosa (**DECISIÓN DEL USUARIO**). `sonnet`.
 
@@ -148,7 +148,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P1 [2ª pasada]
 
-- [ ] **BD-08 Índices y restricciones que faltan**
+- [x] **BD-08 Índices y restricciones que faltan** — Hecho 2026-12-09 (commit siguiente): migración `2026_12_09_140722`; 8 índices, expresión sobre `notifications.datos`, 3 CHECK; 5 pruebas en `DomainModelTest.php`. `migrate:fresh --seed` pendiente de permiso.
   - Objetivo: cerrar M9 y M11 con una migración.
   - Contenido: índices en `payments(consultation_id)`, `payments(service_id)`, `consultations(medico_id)`, `appointments(consultation_type_id)`, `appointments(registrado_por)`, `schedule_blocks(registrado_por)`, `notifications(creado_por)`, `cash_closings(cerrado_por)`; índice de expresión `notifications (((datos->>'embarazo_id')::bigint))`; `CHECK` `patients_estado_civil_check IN (...)`, `payments_monto_check (monto > 0)`, `services_precio_check (precio >= 0)`.
   - Archivos: nueva migración `add_missing_indexes_and_checks`, `tests/Feature/DomainModelTest.php` (un test por CHECK: la BD rechaza), `TITULACION.md` (sección de BD), `ARQUITECTURA.md` §3 (marcar M9/M11 resueltos).
