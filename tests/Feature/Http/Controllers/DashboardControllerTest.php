@@ -48,7 +48,13 @@ it('summarizes today, the month and the last six months', function (string $role
         ->assertJsonCount(6, 'data.ingresos_ultimos_meses')
         ->assertJsonPath('data.ingresos_ultimos_meses.0', ['periodo' => '2026-06-01', 'total_cobrado' => 80])
         ->assertJsonPath('data.ingresos_ultimos_meses.5', ['periodo' => '2026-11-01', 'total_cobrado' => 100]);
-})->with(['admin', 'medico', 'secretaria']);
+})->with(['admin', 'medico']);
+
+it('keeps the secretary out of the income summary (B-08)', function () {
+    Sanctum::actingAs(User::factory()->secretaria()->create());
+
+    $this->getJson('/api/dashboard')->assertForbidden();
+});
 
 it('shows zeros and empty lists for a day and a month without activity', function () {
     $this->travelTo('2026-12-01 09:00');

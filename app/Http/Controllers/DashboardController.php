@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Services\ReportFunctions;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * Dashboard summary (RF25) for every role: counters of today and of the month,
@@ -16,8 +18,11 @@ class DashboardController extends Controller
     /**
      * Summary of today.
      */
-    public function __invoke(ReportFunctions $reports): JsonResponse
+    public function __invoke(Request $request, ReportFunctions $reports): JsonResponse
     {
+        // Money totals are for the administrator and the physician only (B-08, provisional).
+        abort_unless($request->user()->hasRole(UserRole::Admin, UserRole::Medico), 403, 'No tiene permiso para ver el resumen de ingresos.');
+
         $today = CarbonImmutable::today();
         $monthStart = $today->startOfMonth();
 

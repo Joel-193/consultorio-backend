@@ -36,14 +36,14 @@ it('returns 401 when no token is provided', function () {
 });
 
 describe('roles', function () {
-    it('lets the administrator read payments and receipts but not change them', function () {
+    it('lets the administrator read the cash closing totals, but not the payments, receipts nor change them', function () {
         $payment = Payment::factory()->pendiente()->create();
         Sanctum::actingAs(User::factory()->admin()->create());
 
-        $this->getJson('/api/payments')->assertOk();
-        $this->getJson("/api/payments/{$payment->id}")->assertOk();
-        $this->get("/api/payments/{$payment->id}/receipt")->assertOk();
-        $this->getJson('/api/cash-closing')->assertOk();
+        $this->getJson('/api/payments')->assertForbidden();
+        $this->getJson("/api/payments/{$payment->id}")->assertForbidden();
+        $this->get("/api/payments/{$payment->id}/receipt")->assertForbidden();
+        $this->getJson('/api/cash-closing')->assertOk()->assertJsonPath('data.pagos', []);
         $this->postJson('/api/payments', cashPayload())->assertForbidden();
         $this->postJson("/api/payments/{$payment->id}/confirm")->assertForbidden();
         $this->postJson("/api/payments/{$payment->id}/void", ['motivo_anulacion' => 'Cobro duplicado'])->assertForbidden();

@@ -8,7 +8,7 @@ use App\Models\User;
 
 /**
  * Payments (RF19–RF21): the secretary registers, confirms and voids them; the
- * administrator only reads them. The physician only sees whether a consultation
+ * administrator sees only the totals of the cash closing (B-15). The physician only sees whether a consultation
  * was paid, through the consultation itself.
  */
 class PaymentPolicy
@@ -18,6 +18,14 @@ class PaymentPolicy
      */
     public function viewAny(User $user): bool
     {
+        return $user->hasRole(UserRole::Secretaria);
+    }
+
+    /**
+     * Totals and the cash closing: the secretary and the administrator (never the payment list for the administrator).
+     */
+    public function viewCashClosing(User $user): bool
+    {
         return $user->hasRole(UserRole::Secretaria, UserRole::Admin);
     }
 
@@ -26,7 +34,7 @@ class PaymentPolicy
      */
     public function view(User $user, Payment $payment): bool
     {
-        return $user->hasRole(UserRole::Secretaria, UserRole::Admin);
+        return $user->hasRole(UserRole::Secretaria);
     }
 
     /**

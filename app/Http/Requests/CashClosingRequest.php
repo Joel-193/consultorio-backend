@@ -13,7 +13,7 @@ class CashClosingRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('viewAny', Payment::class);
+        return $this->user()->can('viewCashClosing', Payment::class);
     }
 
     /**

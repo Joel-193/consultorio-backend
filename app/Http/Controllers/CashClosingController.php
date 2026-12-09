@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use App\Http\Requests\CashClosingRequest;
 use App\Http\Requests\CloseCashRequest;
 use App\Http\Resources\PaymentResource;
@@ -30,7 +31,7 @@ class CashClosingController extends Controller
      */
     public function show(CashClosingRequest $request): JsonResponse
     {
-        return $this->response($this->day($request));
+        return $this->response($this->day($request), $this->seesPayments($request));
     }
 
     /**
@@ -51,8 +52,11 @@ class CashClosingController extends Controller
     {
         $date = $this->day($request);
 
+        $closing = $this->closing($date);
+
         return Pdf::loadView('reports.cash-closing', [
-            ...$this->closing($date),
+            ...$closing,
+            'pagos' => $this->seesPayments($request) ? $closing['pagos'] : null,
             'cierre' => $this->snapshot($date),
             'impreso_por' => $request->user(),
             'consultorio' => config('consultorio'),
@@ -66,14 +70,22 @@ class CashClosingController extends Controller
         return CarbonImmutable::parse($request->validated('date') ?? today()->toDateString());
     }
 
-    private function response(CarbonImmutable $date): JsonResponse
+    /**
+     * Only the secretary sees the payments of the day; the administrator sees the totals (B-15, provisional).
+     */
+    private function seesPayments(FormRequest $request): bool
+    {
+        return $request->user()->hasRole(UserRole::Secretaria);
+    }
+
+    private function response(CarbonImmutable $date, bool $withPayments = true): JsonResponse
     {
         $closing = $this->closing($date);
         $snapshot = $this->snapshot($date);
 
         return response()->json(['data' => [
             ...$closing,
-            'pagos' => PaymentResource::collection($closing['pagos']),
+            'pagos' => $withPayments ? PaymentResource::collection($closing['pagos']) : [],
             'cierre' => $snapshot ? [
                 'cerrado_por' => ['id' => $snapshot->cerradoPor->id, 'nombre' => $snapshot->cerradoPor->nombre],
                 'cerrado_en' => $snapshot->cerrado_en,

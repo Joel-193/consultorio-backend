@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ScheduleBlockType;
+use App\Enums\UserRole;
 use App\Http\Requests\AppointmentsReportRequest;
 use App\Http\Requests\AvailabilityReportRequest;
 use App\Http\Requests\PatientsReportRequest;
@@ -29,7 +30,17 @@ class ReportController extends Controller
      */
     public function payments(PaymentsReportRequest $request, ReportFunctions $reports): JsonResponse
     {
+        $this->authorizeIncome($request);
+
         return response()->json(['data' => $this->incomeReport($request, $reports)]);
+    }
+
+    /**
+     * Income belongs to the administrator and the physician; the secretary sees the payments themselves (B-08, provisional).
+     */
+    private function authorizeIncome(PaymentsReportRequest $request): void
+    {
+        abort_unless($request->user()->hasRole(UserRole::Admin, UserRole::Medico), 403, 'No tiene permiso para ver el reporte de ingresos.');
     }
 
     /**
@@ -38,6 +49,8 @@ class ReportController extends Controller
      */
     public function paymentsPdf(PaymentsReportRequest $request, ReportFunctions $reports): Response
     {
+        $this->authorizeIncome($request);
+
         $report = $this->incomeReport($request, $reports);
         $name = $request->validated('period') === 'month' ? $request->from()->format('Y-m') : $request->from()->format('Y');
 

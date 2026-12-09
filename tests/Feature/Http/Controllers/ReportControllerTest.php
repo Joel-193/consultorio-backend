@@ -71,7 +71,7 @@ it('validates the period of the report', function (string $query, string $field,
     'future year' => ['period=year&year=2027', 'year', 'No se puede consultar un año que aún no empieza.'],
 ]);
 
-it('lets every role see the report and print it', function (string $role) {
+it('lets the administrator and the physician see the income report and print it', function (string $role) {
     Sanctum::actingAs(User::factory()->{$role}()->create());
     Payment::factory()->create(['monto' => 30, 'fecha_pago' => '2026-11-02 09:00']);
 
@@ -79,7 +79,14 @@ it('lets every role see the report and print it', function (string $role) {
     $this->get('/api/reports/payments/pdf?period=month&year=2026&month=11')
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
-})->with(['admin', 'medico', 'secretaria']);
+})->with(['admin', 'medico']);
+
+it('keeps the income report from the secretary, who sees the payments themselves (B-08)', function () {
+    Sanctum::actingAs(User::factory()->secretaria()->create());
+
+    $this->getJson('/api/reports/payments?period=year&year=2026')->assertForbidden();
+    $this->get('/api/reports/payments/pdf?period=month&year=2026&month=11')->assertForbidden();
+});
 
 it('leaves out the days without payments from the PDF when asked', function (string $query, array $days, bool $note) {
     Payment::factory()->create(['monto' => 30, 'fecha_pago' => '2026-11-02 09:00']);

@@ -43,7 +43,9 @@
     @endif
 
     <div class="seccion-titulo">Pagos del día</div>
-    @if ($pagos->isEmpty())
+    @if ($pagos === null)
+        <div class="muted">El detalle de los pagos lo ve la secretaría.</div>
+    @elseif ($pagos->isEmpty())
         <div class="muted">No se registraron pagos este día.</div>
     @else
         <table class="detalle">

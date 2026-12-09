@@ -81,9 +81,11 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | Notificaciones (solo las propias) | sí | sí | sí |
 | Horarios libres | sí | sí | sí |
 | Tipos de consulta | CRUD (sin borrar: se desactivan) | ver | ver |
-| Pagos, recibo PDF y cierre de caja | ver | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
+| Pagos: lista, detalle y recibo PDF | — (403) | — (solo `estado_pago` en la consulta) | ver, registrar, confirmar y anular |
+| Cierre de caja (`GET /cash-closing`, PDF) | totales, sin lista de pagos (`pagos: []`; PDF sin detalle) | — (403) | completo |
 | Cerrar caja (`POST /cash-closing`) | — | — | sí |
-| Reportes de ingresos, pacientes y citas, y dashboard (solo totales) | ver | ver | ver |
+| Reportes de ingresos y dashboard (montos) | ver | ver | — (403) |
+| Reportes de pacientes y citas (solo totales) | ver | ver | ver |
 | Disponibilidad de la agenda (`/reports/availability`) | ver | ver | — |
 | Servicios (catálogo) | ver | ver | ver |
 
