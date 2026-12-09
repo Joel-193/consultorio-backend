@@ -117,7 +117,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 ### P2
 
 - [ ] **F-06 Pantalla de verificación rápida** — página `/estado` solo admin que muestre versión, `expires_at` del token y últimos avisos programados (útil en la demo). `sonnet`.
-- [ ] **F-07 [2ª pasada] `ErrorBoundary` global** (P1) — componente propio (sin dependencias nuevas) que envuelva `<App />` en `main.tsx` y cada página en `AppLayout`, con mensaje en español y botón «Recargar»; un test con `bun test` que renderice un hijo que lance. `sonnet`.
+- [x] **F-07 [2ª pasada] `ErrorBoundary` global** (P1) — Hecho 2026-12-09 (frontend `d8b8a4f`): `ErrorBoundary` en `main.tsx` y por página en `AppLayout`; pruebas con bun test. — componente propio (sin dependencias nuevas) que envuelva `<App />` en `main.tsx` y cada página en `AppLayout`, con mensaje en español y botón «Recargar»; un test con `bun test` que renderice un hijo que lance. `sonnet`.
 - [ ] **F-08 [2ª pasada] Tests del núcleo del cliente** (P1) — con `bun test` y `fetch` simulado: `api.ts` (401 limpia la sesión y llama al manejador, 422 llena `errors`, `blob`, error de red → `status 0`), `storage.ts` (vencida → `null`), `cedula.ts`, `navigation.canAccess`. Sin añadir librerías (si se quiere testing-library, pedir aprobación). `sonnet`.
 - [ ] **F-09 [2ª pasada] Aplicar B-15 y B-16 en la interfaz** (depende de ellas) — ocultar la lista de pagos y recibos al admin si se elige (a); mensajes nuevos de 422. `sonnet`.
 
@@ -169,8 +169,8 @@ Qué pruebas escribir primero y en qué archivo (detalle en `ARQUITECTURA.md` §
 | # | Prueba | Archivo | Motiva / depende |
 |---|---|---|---|
 | T-01 | Dos citas con solape **parcial** el mismo día (09:00–10:00 y 09:15–09:45) insertadas sin pasar por `AgendaService` → hoy la BD las acepta; tras BD-04 debe rechazar | `tests/Feature/DomainModelTest.php` | M1 / BD-04 |
-| T-02 | `GET /dashboard`: día sin datos, mes sin citas, los tres roles, `ingresos_ultimos_meses` con exactamente 6 filas | `tests/Feature/Http/Controllers/DashboardControllerTest.php` | RF25 |
-| T-03 | `fn_citas_por_estado` (rango invertido, orden fijo), `fn_resumen_dashboard` (día vacío), `fn_horas_de_bloqueo` (bloqueo que cruza el período; id inexistente → 0), `sp_cerrar_caja` directo (día vacío; doble cierre reemplaza) | `tests/Feature/DatabaseObjectsTest.php` | §3 (E-07) |
+| T-02 (hecho 2026-12-09, `DashboardControllerTest.php`) | `GET /dashboard`: día sin datos, mes sin citas, los tres roles, `ingresos_ultimos_meses` con exactamente 6 filas | `tests/Feature/Http/Controllers/DashboardControllerTest.php` | RF25 |
+| T-03 (hecho 2026-12-09, `DatabaseObjectsTest.php`) | `fn_citas_por_estado` (rango invertido, orden fijo), `fn_resumen_dashboard` (día vacío), `fn_horas_de_bloqueo` (bloqueo que cruza el período; id inexistente → 0), `sp_cerrar_caja` directo (día vacío; doble cierre reemplaza) | `tests/Feature/DatabaseObjectsTest.php` | §3 (E-07) |
 | T-04 | Seeders en producción no crean cuentas ni pacientes ficticios | `tests/Feature/DatabaseSeederTest.php` | B-01 |
 | T-05 | `audit_logs` inmutable (UPDATE y DELETE fallan); login, logout y lecturas clínicas quedan registrados; `GET /audit-logs` solo admin | `DatabaseObjectsTest.php`, nuevo `AuditAccessTest.php`, `AuditLogControllerTest.php` | BD-02, B-05, B-06 |
 | T-06 | `PaymentResource` por rol según la decisión de B-15 | `PaymentControllerTest.php` | B-15 |

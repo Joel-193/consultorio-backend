@@ -1,13 +1,16 @@
 <?php
 
 use App\Enums\PaymentStatus;
+use App\Enums\ScheduleBlockType;
 use App\Models\Appointment;
 use App\Models\AuditLog;
+use App\Models\BusinessHour;
 use App\Models\Consultation;
 use App\Models\MedicalHistory;
 use App\Models\Payment;
 use App\Models\Pregnancy;
 use App\Models\PrenatalControl;
+use App\Models\ScheduleBlock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -159,5 +162,76 @@ describe('appointments_sin_solape', function () {
 
         expect(failing(fn () => DB::update("UPDATE appointments SET estado = 'programada' WHERE id = ?", [$cancelled->id])))
             ->toThrow(QueryException::class, 'appointments_sin_solape');
+    });
+});
+
+/**
+ * Remaining PostgreSQL objects of the report and availability migrations, called directly.
+ */
+describe('funciones de resumen, de horas y de cierre de caja', function () {
+    it('counts each state of the appointments in a range, in a fixed order, zeros included', function () {
+        Appointment::factory()->atendida()->create(['fecha' => '2026-11-02']);
+        Appointment::factory()->atendida()->create(['fecha' => '2026-11-30']);
+        Appointment::factory()->create(['fecha' => '2026-11-03']);
+        Appointment::factory()->cancelada()->create(['fecha' => '2026-11-05']);
+        Appointment::factory()->atendida()->create(['fecha' => '2026-12-01']);
+
+        $rows = DB::select("SELECT * FROM fn_citas_por_estado('2026-11-01', '2026-11-30')");
+
+        expect(collect($rows)->map(fn ($row) => [$row->estado, $row->cantidad])->all())->toBe([
+            ['programada', 1],
+            ['atendida', 2],
+            ['no_asistio', 0],
+            ['cancelada', 1],
+        ]);
+
+        $empty = DB::select("SELECT * FROM fn_citas_por_estado('2026-01-01', '2026-01-31')");
+
+        expect(collect($empty)->pluck('cantidad')->all())->toBe([0, 0, 0, 0]);
+    });
+
+    it('summarizes a day with no activity as zeros, not nulls', function () {
+        $summary = DB::selectOne("SELECT * FROM fn_resumen_dashboard('2026-11-10')");
+
+        expect((int) $summary->citas_hoy)->toBe(0)
+            ->and((int) $summary->citas_atendidas_hoy)->toBe(0)
+            ->and((int) $summary->pacientes_activos)->toBe(0)
+            ->and((float) $summary->ingresos_hoy)->toBe(0.0)
+            ->and((float) $summary->ingresos_mes)->toBe(0.0)
+            ->and((int) $summary->transferencias_pendientes)->toBe(0)
+            ->and((float) $summary->monto_pendiente)->toBe(0.0);
+    });
+
+    it('counts the hours a block removes from the requested period only', function () {
+        $admin = User::factory()->admin()->create();
+        BusinessHour::create(['dia_semana' => 3, 'hora_inicio' => '09:00', 'hora_fin' => '13:00']);
+        $block = ScheduleBlock::create([
+            'tipo' => ScheduleBlockType::CierreConsultorio,
+            'fecha_inicio' => '2026-11-02',
+            'fecha_fin' => '2026-11-08',
+            'motivo' => 'Congreso',
+            'registrado_por' => $admin->id,
+        ]);
+
+        // Only Wednesday 2026-11-04 falls inside the period, with its 4 hours of business hours.
+        $hours = DB::selectOne('SELECT fn_horas_de_bloqueo(?, ?, ?) AS horas', [$block->id, '2026-11-04', '2026-11-30'])->horas;
+        $none = DB::selectOne('SELECT fn_horas_de_bloqueo(?, ?, ?) AS horas', [999999, '2026-11-01', '2026-11-30'])->horas;
+
+        expect((float) $hours)->toBe(4.0)
+            ->and((float) $none)->toBe(0.0);
+    });
+
+    it('closes an empty day with zeros and replaces the closing when the day is closed again', function () {
+        $secretaria = User::factory()->secretaria()->create();
+
+        DB::statement('CALL sp_cerrar_caja(?, ?, ?)', ['2026-11-05', $secretaria->id, '2026-11-05 18:00:00']);
+        DB::statement('CALL sp_cerrar_caja(?, ?, ?)', ['2026-11-05', $secretaria->id, '2026-11-05 19:30:00']);
+
+        $closings = DB::table('cash_closings')->where('fecha', '2026-11-05')->get();
+
+        expect($closings)->toHaveCount(1)
+            ->and((float) $closings[0]->total_cobrado)->toBe(0.0)
+            ->and((int) $closings[0]->efectivo_cantidad)->toBe(0)
+            ->and($closings[0]->cerrado_en)->toStartWith('2026-11-05 19:30:00');
     });
 });

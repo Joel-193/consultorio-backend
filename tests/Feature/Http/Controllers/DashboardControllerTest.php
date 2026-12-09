@@ -49,3 +49,26 @@ it('summarizes today, the month and the last six months', function (string $role
         ->assertJsonPath('data.ingresos_ultimos_meses.0', ['periodo' => '2026-06-01', 'total_cobrado' => 80])
         ->assertJsonPath('data.ingresos_ultimos_meses.5', ['periodo' => '2026-11-01', 'total_cobrado' => 100]);
 })->with(['admin', 'medico', 'secretaria']);
+
+it('shows zeros and empty lists for a day and a month without activity', function () {
+    $this->travelTo('2026-12-01 09:00');
+    Sanctum::actingAs(User::factory()->medico()->create());
+    Payment::factory()->create(['monto' => 50, 'fecha_pago' => '2026-11-20 10:00']);
+
+    $this->getJson('/api/dashboard')
+        ->assertOk()
+        ->assertJsonPath('data.fecha', '2026-12-01')
+        ->assertJsonPath('data.resumen.citas_hoy', 0)
+        ->assertJsonPath('data.resumen.ingresos_hoy', 0)
+        ->assertJsonPath('data.resumen.ingresos_mes', 0)
+        ->assertJsonPath('data.resumen.monto_pendiente', 0)
+        ->assertJsonPath('data.citas_por_estado_mes', [
+            ['estado' => 'programada', 'cantidad' => 0],
+            ['estado' => 'atendida', 'cantidad' => 0],
+            ['estado' => 'no_asistio', 'cantidad' => 0],
+            ['estado' => 'cancelada', 'cantidad' => 0],
+        ])
+        ->assertJsonCount(6, 'data.ingresos_ultimos_meses')
+        ->assertJsonPath('data.ingresos_ultimos_meses.4', ['periodo' => '2026-11-01', 'total_cobrado' => 50])
+        ->assertJsonPath('data.ingresos_ultimos_meses.5', ['periodo' => '2026-12-01', 'total_cobrado' => 0]);
+});
