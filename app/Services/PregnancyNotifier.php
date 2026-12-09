@@ -48,7 +48,7 @@ class PregnancyNotifier
     {
         return Pregnancy::with('patient')
             ->where('estado', PregnancyStatus::EnCurso)
-            ->whereDate('fum', '<', today()->subWeeks(Pregnancy::SEMANAS_SIN_CIERRE))
+            ->where('fum', '<', today()->subWeeks(Pregnancy::SEMANAS_SIN_CIERRE)->toDateString())
             ->whereIn('patient_id', Patient::select('id'))
             ->whereNotExists(fn ($query) => $query->from('notifications')
                 ->where('tipo', NotificationType::EmbarazoSinCierre)

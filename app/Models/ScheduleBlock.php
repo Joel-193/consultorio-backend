@@ -137,10 +137,10 @@ class ScheduleBlock extends Model
         $today = $now->toDateString();
         $time = $now->format('H:i:s');
 
-        $started = fn (Builder $query) => $query->whereDate('fecha_inicio', '<', $today)
-            ->orWhere(fn (Builder $query) => $query->whereDate('fecha_inicio', $today)->where(fn (Builder $query) => $query->whereNull('hora_inicio')->orWhere('hora_inicio', '<=', $time)));
-        $ended = fn (Builder $query) => $query->whereDate('fecha_fin', '<', $today)
-            ->orWhere(fn (Builder $query) => $query->whereDate('fecha_fin', $today)->whereNotNull('hora_fin')->where('hora_fin', '<=', $time));
+        $started = fn (Builder $query) => $query->where('fecha_inicio', '<', $today)
+            ->orWhere(fn (Builder $query) => $query->where('fecha_inicio', $today)->where(fn (Builder $query) => $query->whereNull('hora_inicio')->orWhere('hora_inicio', '<=', $time)));
+        $ended = fn (Builder $query) => $query->where('fecha_fin', '<', $today)
+            ->orWhere(fn (Builder $query) => $query->where('fecha_fin', $today)->whereNotNull('hora_fin')->where('hora_fin', '<=', $time));
 
         match ($status) {
             ScheduleBlockStatus::Proximo => $query->whereNot($started),
@@ -157,7 +157,7 @@ class ScheduleBlock extends Model
     #[Scope]
     protected function overlappingDates(Builder $query, CarbonInterface $from, CarbonInterface $to): void
     {
-        $query->whereDate('fecha_inicio', '<=', $to)->whereDate('fecha_fin', '>=', $from);
+        $query->where('fecha_inicio', '<=', $to->toDateString())->where('fecha_fin', '>=', $from->toDateString());
     }
 
     /**

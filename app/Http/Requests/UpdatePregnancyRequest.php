@@ -69,7 +69,7 @@ class UpdatePregnancyRequest extends FormRequest
                         : $pregnancy->observaciones_cierre,
                 ], ongoingKey: 'estado', current: $pregnancy, closing: $estado === PregnancyStatus::Finalizado && ! $keepsClosure);
 
-                if ($pregnancy->prenatalControls()->whereDate('fecha', '<', $fum)->exists()) {
+                if ($pregnancy->prenatalControls()->where('fecha', '<', $fum)->exists()) {
                     $validator->errors()->add('fum', 'La FUM no puede ser posterior a la fecha de un control prenatal ya registrado.');
                 }
             },

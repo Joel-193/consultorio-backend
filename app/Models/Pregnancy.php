@@ -98,7 +98,7 @@ class Pregnancy extends Model
 
         return self::where('patient_id', $patientId)
             ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
-            ->when($end, fn ($query) => $query->whereDate('fum', '<=', $end))
+            ->when($end, fn ($query) => $query->where('fum', '<=', $end->toDateString()))
             ->orderBy('fum')
             ->get()
             ->first(function (self $other) use ($fum): bool {

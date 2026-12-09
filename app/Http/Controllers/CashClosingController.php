@@ -93,7 +93,8 @@ class CashClosingController extends Controller
     {
         $payments = Payment::query()
             ->with(['patient', 'service', 'registradoPor', 'confirmadoPor', 'anuladoPor'])
-            ->whereDate('fecha_pago', $date)
+            ->where('fecha_pago', '>=', $date->startOfDay())
+            ->where('fecha_pago', '<', $date->addDay()->startOfDay())
             ->orderBy('fecha_pago')
             ->orderBy('id')
             ->get();
@@ -116,7 +117,7 @@ class CashClosingController extends Controller
 
     private function snapshot(CarbonImmutable $date): ?CashClosing
     {
-        return CashClosing::with('cerradoPor')->whereDate('fecha', $date)->first();
+        return CashClosing::with('cerradoPor')->where('fecha', $date->toDateString())->first();
     }
 
     /**

@@ -116,9 +116,9 @@ class Appointment extends Model
 
         $query->where('estado', AppointmentStatus::Programada)
             ->where(function (Builder $query) use ($now): void {
-                $query->whereDate('fecha', '>', $now->toDateString())
+                $query->where('fecha', '>', $now->toDateString())
                     ->orWhere(function (Builder $query) use ($now): void {
-                        $query->whereDate('fecha', $now->toDateString())->where('hora_fin', '>', $now->format('H:i:s'));
+                        $query->where('fecha', $now->toDateString())->where('hora_fin', '>', $now->format('H:i:s'));
                     });
             });
     }

@@ -10,6 +10,7 @@ use App\Http\Requests\VoidPaymentRequest;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,8 +46,8 @@ class PaymentController extends Controller
             ->when($request->validated('consultation_id'), fn ($query, int $consultationId) => $query->where('consultation_id', $consultationId))
             ->when($request->validated('estado'), fn ($query, string $estado) => $query->where('estado', $estado))
             ->when($request->validated('metodo_pago'), fn ($query, string $metodo) => $query->where('metodo_pago', $metodo))
-            ->when($request->validated('from'), fn ($query, string $from) => $query->whereDate('fecha_pago', '>=', $from))
-            ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha_pago', '<=', $to))
+            ->when($request->validated('from'), fn ($query, string $from) => $query->where('fecha_pago', '>=', CarbonImmutable::parse($from)->startOfDay()))
+            ->when($request->validated('to'), fn ($query, string $to) => $query->where('fecha_pago', '<', CarbonImmutable::parse($to)->addDay()->startOfDay()))
             ->when($request->sortColumn(), fn ($query, string $column) => $query->orderBy($column, $request->sortDirection()))
             ->orderByDesc('fecha_pago')
             ->orderByDesc('id')

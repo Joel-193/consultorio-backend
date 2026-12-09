@@ -229,8 +229,8 @@ class AgendaService
     {
         return Appointment::with('patient')
             ->pending()
-            ->whereDate('fecha', '>=', $block->fecha_inicio)
-            ->whereDate('fecha', '<=', $block->fecha_fin)
+            ->where('fecha', '>=', $block->fecha_inicio->toDateString())
+            ->where('fecha', '<=', $block->fecha_fin->toDateString())
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->get()
@@ -331,7 +331,7 @@ class AgendaService
      */
     private function activeAppointmentsOn(CarbonImmutable $fecha, ?Appointment $ignoring = null): Collection
     {
-        return Appointment::whereDate('fecha', $fecha)
+        return Appointment::where('fecha', $fecha->toDateString())
             ->whereIn('estado', [AppointmentStatus::Programada, AppointmentStatus::Atendida])
             ->when($ignoring, fn ($query) => $query->whereKeyNot($ignoring->getKey()))
             ->get();

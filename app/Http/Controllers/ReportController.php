@@ -86,8 +86,8 @@ class ReportController extends Controller
         $byService = Payment::query()
             ->join('services', 'services.id', '=', 'payments.service_id')
             ->where('payments.estado', PaymentStatus::Pagado)
-            ->whereDate('payments.fecha_pago', '>=', $from)
-            ->whereDate('payments.fecha_pago', '<=', $to)
+            ->where('payments.fecha_pago', '>=', $from->startOfDay())
+            ->where('payments.fecha_pago', '<', $to->addDay()->startOfDay())
             ->groupBy('services.id', 'services.nombre')
             ->orderByRaw('sum(payments.monto) DESC')
             ->orderBy('services.nombre')
@@ -278,8 +278,8 @@ class ReportController extends Controller
         $rows = $request->grouping() === 'dia' ? $days : $reports->availability($from, $to, 'mes');
 
         $blocks = ScheduleBlock::with('registradoPor')
-            ->whereDate('fecha_inicio', '<=', $to)
-            ->whereDate('fecha_fin', '>=', $from)
+            ->where('fecha_inicio', '<=', $to->toDateString())
+            ->where('fecha_fin', '>=', $from->toDateString())
             ->orderBy('fecha_inicio')
             ->orderBy('id')
             ->get();
@@ -296,7 +296,7 @@ class ReportController extends Controller
         $closed = round(array_sum(array_column($days, 'horas_cierre')), 2);
         $absent = round(array_sum(array_column($days, 'horas_ausencia')), 2);
         $next = ScheduleBlock::where('tipo', ScheduleBlockType::AusenciaMedico)
-            ->whereDate('fecha_fin', '>=', CarbonImmutable::today())
+            ->where('fecha_fin', '>=', CarbonImmutable::today()->toDateString())
             ->orderBy('fecha_inicio')
             ->first();
 

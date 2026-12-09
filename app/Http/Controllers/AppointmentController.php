@@ -47,9 +47,9 @@ class AppointmentController extends Controller
     public function index(IndexAppointmentRequest $request): AnonymousResourceCollection
     {
         $appointments = Appointment::with(['patient', 'consultationType', ...$this->clinicalRelations($request)])
-            ->when($request->validated('date'), fn ($query, string $date) => $query->whereDate('fecha', $date))
-            ->when($request->validated('from'), fn ($query, string $from) => $query->whereDate('fecha', '>=', $from))
-            ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha', '<=', $to))
+            ->when($request->validated('date'), fn ($query, string $date) => $query->where('fecha', $date))
+            ->when($request->validated('from'), fn ($query, string $from) => $query->where('fecha', '>=', $from))
+            ->when($request->validated('to'), fn ($query, string $to) => $query->where('fecha', '<=', $to))
             ->when($request->validated('status'), fn ($query, string $status) => $query->where('estado', $status))
             ->when($request->validated('patient_id'), fn ($query, int $patientId) => $query->where('patient_id', $patientId))
             ->when($request->sortColumn() === 'estado', fn ($query) => $query->orderBy('estado', $request->sortDirection()))
@@ -69,8 +69,8 @@ class AppointmentController extends Controller
     public function agenda(AgendaRequest $request, AgendaService $agenda): JsonResponse
     {
         $appointments = Appointment::with(['patient', 'consultationType', ...$this->clinicalRelations($request)])
-            ->whereDate('fecha', '>=', $request->from())
-            ->whereDate('fecha', '<=', $request->to())
+            ->where('fecha', '>=', $request->from())
+            ->where('fecha', '<=', $request->to())
             ->where('estado', '!=', AppointmentStatus::Cancelada)
             ->orderBy('fecha')
             ->orderBy('hora_inicio')

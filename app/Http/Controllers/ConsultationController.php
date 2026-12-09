@@ -33,8 +33,8 @@ class ConsultationController extends Controller
     {
         $consultations = Consultation::query()
             ->when($request->validated('patient_id'), fn ($query, int $patientId) => $query->where('patient_id', $patientId))
-            ->when($request->validated('from'), fn ($query, string $from) => $query->whereDate('fecha', '>=', $from))
-            ->when($request->validated('to'), fn ($query, string $to) => $query->whereDate('fecha', '<=', $to));
+            ->when($request->validated('from'), fn ($query, string $from) => $query->where('fecha', '>=', $from))
+            ->when($request->validated('to'), fn ($query, string $to) => $query->where('fecha', '<=', $to));
 
         return $this->paginated($consultations, $request);
     }

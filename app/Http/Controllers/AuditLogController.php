@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\IndexAuditLogRequest;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -22,8 +23,8 @@ class AuditLogController extends Controller
             ->when($request->integer('user_id'), fn ($query, $userId) => $query->where('user_id', $userId))
             ->when($request->filled('accion'), fn ($query) => $query->where('accion', $request->string('accion')))
             ->when($request->filled('auditable_type'), fn ($query) => $query->where('auditable_type', $request->string('auditable_type')))
-            ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->string('from')))
-            ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->string('to')))
+            ->when($request->filled('from'), fn ($query) => $query->where('created_at', '>=', CarbonImmutable::parse($request->string('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($query) => $query->where('created_at', '<', CarbonImmutable::parse($request->string('to'))->addDay()->startOfDay()))
             ->latest('id')
             ->paginate($request->integer('per_page', 20));
 
