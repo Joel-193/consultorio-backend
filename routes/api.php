@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailableSlotController;
 use App\Http\Controllers\BusinessHourController;
@@ -62,6 +63,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/cash-closing', [CashClosingController::class, 'show'])->name('cash-closing');
     Route::post('/cash-closing', [CashClosingController::class, 'store'])->name('cash-closing.close');
     Route::get('/cash-closing/pdf', [CashClosingController::class, 'pdf'])->name('cash-closing.pdf');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
     Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
     Route::get('/reports/payments/pdf', [ReportController::class, 'paymentsPdf'])->name('reports.payments.pdf');

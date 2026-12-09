@@ -20,6 +20,16 @@ class AuditLog extends Model
     /** @use HasFactory<AuditLogFactory> */
     use HasFactory;
 
+    /** Models whose changes and reads are audited (morph class names). */
+    public const AUDITABLE_TYPES = [
+        Patient::class,
+        MedicalHistory::class,
+        Consultation::class,
+        Pregnancy::class,
+        PrenatalControl::class,
+        User::class,
+    ];
+
     /**
      * Audit entries are immutable, so they only record their creation time.
      */

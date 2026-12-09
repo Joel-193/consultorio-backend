@@ -1,0 +1,23 @@
+meta {
+  name: Listar bitácora
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/audit-logs?accion=ver&per_page=20
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("responde 200 con la bitácora paginada", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.property("data");
+  });
+}
+
+docs {
+  Solo admin (medico y secretaria: 403). Filtros: `user_id`, `accion` (login, login_fallido, logout, ver, crear, actualizar),
+  `auditable_type` (clase del registro, p. ej. `App\Models\MedicalHistory`), `from`, `to`. Muestra qué campos cambiaron, nunca sus valores.
+}

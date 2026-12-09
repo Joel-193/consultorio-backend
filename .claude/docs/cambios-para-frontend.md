@@ -367,3 +367,13 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Qué debe hacer el frontend: nada obligatorio. La interfaz ya lo valida al guardar (frontend `38923cd`); el 422 del servidor
   debe mostrarse en el campo Monto con `applyApiErrors`. Confirmar que lo hace y marcar la entrada como Aplicado.
 - Commit relacionado: backend `a474e66`.
+
+## 2026-12-09 - Bitácora de auditoría para el admin (B-06)
+**Estado:** Pendiente
+
+- Qué cambió: `GET /audit-logs` nuevo, solo admin (médico y secretaria → 403). Lista paginada, más reciente primero,
+  con filtros `user_id`, `accion`, `auditable_type`, `from`, `to` y `per_page`. Muestra qué campos cambiaron, nunca sus valores.
+- Endpoints o datos afectados: `GET /audit-logs`. Ver «Bitácora» en `API.md`.
+- Qué debe hacer el frontend: página `/audit` solo en el menú del admin (F-03): tabla con filtros y paginación; sin
+  mostrar valores clínicos (no existen en la respuesta).
+- Commit relacionado: backend (pendiente de commit en esta sesión).

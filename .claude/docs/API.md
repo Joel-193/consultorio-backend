@@ -562,6 +562,14 @@ No hay DELETE: se corrigen con PUT (cada cambio queda en `audit_logs` con los va
 `ver` cuando se abre una historia clínica, una consulta o un embarazo (`auditable` = el registro leído). Los listados no se
 registran (volumen). Consultar la bitácora: `GET /audit-logs` (B-06, solo admin).
 
+### Bitácora — `GET /audit-logs` (solo admin; médico y secretaria → 403)
+
+Parámetros: `user_id`, `accion` (`login`, `login_fallido`, `logout`, `ver`, `crear`, `actualizar`), `auditable_type`
+(clase del registro, p. ej. `App\Models\MedicalHistory`), `from`, `to` (`Y-m-d`, sobre la fecha del evento), `per_page` (1–100, 20 por defecto).
+Respuesta paginada, la más reciente primero. Cada elemento: `id`, `accion`, `usuario` (`{id, nombre}` o `null`),
+`registro` (`{tipo, id}` o `null`), `campos_cambiados` (nombres de los campos, **nunca sus valores**), `ip`, `user_agent`, `created_at`.
+
+
 Embarazo (`POST`; en `PUT` todo es opcional y no se cambia `patient_id`):
 - `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, no futura), `estado` (por defecto `en_curso`),
   `riesgo` (por defecto `bajo`), `observaciones`.

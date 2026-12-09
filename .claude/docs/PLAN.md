@@ -41,14 +41,14 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
   - Aceptación: igual que B-03; el dashboard sigue usando `fn_citas_por_estado` sin cambios.
   - Modelo: `sonnet`.
 
-- [ ] **B-05 Auditoría de accesos** (depende de BD-02)
+- [x] **B-05 Auditoría de accesos** (depende de BD-02) — Hecho 2026-12-09 (`28d1117`): `AuditLog::record`; login, login_fallido, logout y lectura de historia, consulta y embarazo (`ver`); listados no auditados. Decisión tuya aplicada (ver preguntas).
   - Objetivo: cumplir «auditoría de accesos» (A4): registrar en `audit_logs` el inicio de sesión (éxito y fallo, con email e IP), el cierre de sesión y la **lectura** de datos clínicos (ver historia, consulta, embarazo) con `accion` = `login`, `login_fallido`, `logout`, `ver`.
   - Archivos: `app/Models/AuditLog.php` (método `record(string $accion, ?Model $auditable, Request $request, array $datos = [])`), `app/Http/Controllers/AuthController.php`, `MedicalHistoryController::show`, `ConsultationController::show`, `PregnancyController::show`, tests nuevos `tests/Feature/AuditAccessTest.php`, `API.md` (sección Auditoría).
   - Aceptación: cada acción listada crea una fila; un login fallido no revela si el email existe; la lectura de listados paginados **no** se audita (volumen); suite en verde.
   - **DECISIÓN DEL USUARIO:** qué cuenta como «acceso»: solo login/logout (mínimo) o también lecturas clínicas (recomendado para LOPDP).
   - Modelo: `opus` (decisión de alcance y diseño del registro; luego `sonnet` puede extenderlo).
 
-- [ ] **B-06 Consulta de la bitácora de auditoría**
+- [x] **B-06 Consulta de la bitácora de auditoría** — Hecho 2026-12-09 (commit siguiente): `GET /audit-logs` solo admin; muestra campos cambiados, no valores (decisión respondida). Pruebas en `AuditLogControllerTest.php`.
   - Objetivo: `GET /audit-logs?user_id=&accion=&auditable_type=&from=&to=&per_page=` para el **admin** (solo lectura; sin contenido clínico: muestra campos cambiados, no valores, salvo **DECISIÓN DEL USUARIO**).
   - Archivos: `app/Http/Requests/IndexAuditLogRequest.php`, `app/Http/Controllers/AuditLogController.php`, `app/Http/Resources/AuditLogResource.php`, `app/Policies/AuditLogPolicy.php`, `routes/api.php`, tests, Bruno `Audit/`, `API.md`, `cambios-para-frontend.md`.
   - Aceptación: admin 200 paginado y filtrado; médico y secretaria 403; test de que `valores_anteriores/nuevos` no se exponen a quien no corresponde.
