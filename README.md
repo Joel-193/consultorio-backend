@@ -57,6 +57,18 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
+## Producción: cron y comandos
+
+Tareas programadas (`php artisan schedule:list`): purga de tokens vencidos (`sanctum:prune-expired`), purga de notificaciones de más de 90 días (`model:prune`) y aviso de embarazos sin cierre (`pregnancies:notify-without-closure`, 07:00).
+
+1. Cron del usuario del servicio (una sola línea):
+   `* * * * * cd /ruta/al/backend && php artisan schedule:run >> /dev/null 2>&1`
+2. Migrar y cargar los datos de producción: `php artisan migrate --force` y `php artisan db:seed --force`. Fuera de `local` y `testing` el seeder solo crea el catálogo, el horario y el admin (no pacientes ni cuentas de prueba).
+3. Cachés al desplegar: `php artisan optimize` (y `php artisan config:cache` tras cambiar el `.env`).
+
+Variables obligatorias en `.env`: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL`, `DB_*`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (para crear el admin inicial) y `CONSULTORIO_NOMBRE`.
+Pendientes de confirmar con el doctor (B-09): `CONSULTORIO_DIRECCION`, `CONSULTORIO_TELEFONO` y `CONSULTORIO_RUC`; el recibo los imprime vacíos hasta entonces.
+
 ## Permisos del archivo `.env`
 
 En el servidor Linux, el archivo `.env` debe ser legible solo por el usuario del servicio: `chmod 600 .env`. En Windows (desarrollo) no aplica y no se cambia.
