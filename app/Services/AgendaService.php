@@ -221,6 +221,32 @@ class AgendaService
     }
 
     /**
+     * Count the pending appointments affected by each block with one query for all of them.
+     *
+     * @param  Collection<int, ScheduleBlock>  $blocks
+     * @return array<int, int> Number of affected appointments by block id.
+     */
+    public function affectedCounts(Collection $blocks): array
+    {
+        if ($blocks->isEmpty()) {
+            return [];
+        }
+
+        $appointments = Appointment::pending()
+            ->whereBetween('fecha', [
+                $blocks->min(fn (ScheduleBlock $block) => $block->fecha_inicio->toDateString()),
+                $blocks->max(fn (ScheduleBlock $block) => $block->fecha_fin->toDateString()),
+            ])
+            ->get();
+
+        return $blocks->mapWithKeys(fn (ScheduleBlock $block) => [
+            $block->getKey() => $appointments->filter(fn (Appointment $appointment) => $appointment->fecha->toDateString() >= $block->fecha_inicio->toDateString()
+                && $appointment->fecha->toDateString() <= $block->fecha_fin->toDateString()
+                && $this->blockOverlaps($block, $appointment->startMinutes(), $appointment->endMinutes()))->count(),
+        ])->all();
+    }
+
+    /**
      * Same as affectedAppointments() for a block that may not be saved yet (create or edit preview).
      *
      * @return Collection<int, Appointment>

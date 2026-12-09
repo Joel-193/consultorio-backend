@@ -63,7 +63,8 @@ class ScheduleBlockController extends Controller
             ->withQueryString();
 
         if ($request->user()->hasRole(UserRole::Medico, UserRole::Secretaria)) {
-            $blocks->getCollection()->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $agenda->affectedAppointments($block)->count());
+            $counts = $agenda->affectedCounts($blocks->getCollection());
+            $blocks->getCollection()->each(fn (ScheduleBlock $block) => $block->citas_por_reprogramar = $counts[$block->getKey()]);
         }
 
         return ScheduleBlockResource::collection($blocks)->additional($periodo === null ? [] : ['periodo' => $periodo]);
