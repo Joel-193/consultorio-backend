@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'numero_historia', 'cedula', 'nombres', 'apellidos', 'fecha_nacimiento',
@@ -59,6 +61,28 @@ class Patient extends Model
         } while (self::withTrashed()->where('numero_historia', $numero)->exists());
 
         return $numero;
+    }
+
+    /**
+     * Create a patient. When the record number is generated here, a concurrent
+     * registration may take the same number first: the insert is retried with the
+     * next free number (up to five attempts) instead of failing.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function createWithNumeroHistoria(array $attributes): static
+    {
+        $generated = ! array_key_exists('numero_historia', $attributes);
+
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return DB::transaction(fn () => static::create($attributes));
+            } catch (UniqueConstraintViolationException $exception) {
+                if (! $generated || $attempt >= 5 || ! str_contains($exception->getMessage(), 'numero_historia')) {
+                    throw $exception;
+                }
+            }
+        }
     }
 
     /**
