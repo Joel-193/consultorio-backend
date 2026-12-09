@@ -16,6 +16,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Administrador inicial
+    |--------------------------------------------------------------------------
+    |
+    | Cuenta que crea el seeder de producción. Obligatoria fuera de local y testing.
+    |
+    */
+
+    'admin' => [
+        'nombre' => env('ADMIN_NOMBRE', 'Administrador'),
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Datos del consultorio en los recibos
     |--------------------------------------------------------------------------
     |

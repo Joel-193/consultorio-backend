@@ -5,17 +5,22 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds fictitious development and demo data only. Never load real patient data here.
+ * Local and testing get fictitious development and demo data only (never real patient data).
  * Dates are relative to today, so the agenda always has past, current and upcoming data.
+ * Any other environment (production) gets only what the clinic needs (ProductionSeeder).
  *
  * php artisan migrate:fresh --seed
- *
- * In local and testing it also loads the pregnancy scenarios (PregnancyScenarioSeeder).
  */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            $this->call(ProductionSeeder::class);
+
+            return;
+        }
+
         $this->call([
             UserSeeder::class,
             ScheduleSeeder::class,
@@ -24,10 +29,7 @@ class DatabaseSeeder extends Seeder
             AppointmentSeeder::class,
             PaymentSeeder::class,
             AbsenceSeeder::class,
+            PregnancyScenarioSeeder::class,
         ]);
-
-        if (app()->environment(['local', 'testing'])) {
-            $this->call(PregnancyScenarioSeeder::class);
-        }
     }
 }
