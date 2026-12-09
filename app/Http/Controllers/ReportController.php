@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PaymentStatus;
 use App\Enums\ScheduleBlockType;
 use App\Http\Requests\AppointmentsReportRequest;
 use App\Http\Requests\AvailabilityReportRequest;
@@ -83,23 +82,7 @@ class ReportController extends Controller
             }
         }
 
-        $byService = Payment::query()
-            ->join('services', 'services.id', '=', 'payments.service_id')
-            ->where('payments.estado', PaymentStatus::Pagado)
-            ->where('payments.fecha_pago', '>=', $from->startOfDay())
-            ->where('payments.fecha_pago', '<', $to->addDay()->startOfDay())
-            ->groupBy('services.id', 'services.nombre')
-            ->orderByRaw('sum(payments.monto) DESC')
-            ->orderBy('services.nombre')
-            ->selectRaw('services.id, services.nombre, count(*) AS cantidad, sum(payments.monto) AS total')
-            ->toBase()
-            ->get()
-            ->map(fn (object $service): array => [
-                'service_id' => $service->id,
-                'servicio' => $service->nombre,
-                'cantidad' => (int) $service->cantidad,
-                'total' => (float) $service->total,
-            ]);
+        $byService = collect($reports->incomeByService($from, $to));
 
         return [
             'periodo' => $request->validated('period'),
