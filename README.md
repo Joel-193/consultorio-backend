@@ -56,3 +56,7 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Permisos del archivo `.env`
+
+En el servidor Linux, el archivo `.env` debe ser legible solo por el usuario del servicio: `chmod 600 .env`. En Windows (desarrollo) no aplica y no se cambia.

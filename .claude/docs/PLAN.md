@@ -23,7 +23,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
   - Aceptación: `DatabaseSeeder` solo llama a los seeders ficticios en `local`/`testing`; test que, simulando `production`, verifica que no existen pacientes ni `secretaria@consultorio.test`; la suite completa pasa.
   - Modelo: `sonnet` (patrón ya existe en `DatabaseSeeder.php:29`).
 
-- [x] **B-02 Dependencias y permisos** — Hecho 2026-12-09 (`5fbede6`): symfony/* y league/commonmark actualizados; `laravel/framework` sin tocar (18 avisos, ver preguntas); permisos de `.env` no aplicables en Windows.
+- [x] **B-02 Dependencias y permisos** — Hecho 2026-12-09: symfony/* y league/commonmark en `5fbede6` (Symfony 8.2.0 aceptado por el usuario); `laravel/framework` 13.46.0 en `0efded4` (composer audit sin avisos, suite en verde). Permisos de `.env`: omitidos en Windows por decisión del usuario; en el servidor Linux va `chmod 600 .env` (anotado en `README.md`).
   - Objetivo: cerrar los 10 avisos de `composer audit` (A2) y los permisos de `.env` (A3).
   - Archivos: `composer.lock` (solo `symfony/*` y `league/commonmark`, sin cambiar versiones mayores), permisos de `.env` y `.env.example` (`chmod 600`).
   - Aceptación: `composer audit` sin avisos; suite completa en verde; commit propio «Actualiza dependencias con avisos de seguridad».
@@ -60,7 +60,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 - [ ] **B-08 Permisos de reportes e ingresos** — aplicar la respuesta a M4 en `PaymentsReportRequest::authorize` y `DashboardController` (policy o `hasRole`), actualizar `API.md` «Permisos por rol» y tests. **DECISIÓN DEL USUARIO.** `sonnet`.
 - [ ] **B-09 Datos del recibo** — rellenar `CONSULTORIO_DIRECCION`, `CONSULTORIO_TELEFONO`, `CONSULTORIO_RUC` y confirmar `CONSULTORIO_NOMBRE`. **DECISIÓN DEL USUARIO** (pedirlos al doctor); no requiere modelo.
 - [ ] **B-10 Cron y comandos en producción** — documentar en `README.md` del backend: `* * * * * php artisan schedule:run`, `php artisan optimize`, variables obligatorias; verificar `php artisan schedule:list`. `sonnet`.
-- [ ] **B-14 [2ª pasada] Reemplazar `whereDate` por comparaciones directas** (depende de BD-08 para medir con `EXPLAIN`)
+- [x] **B-14 [2ª pasada] Reemplazar `whereDate` por comparaciones directas** — Hecho 2026-12-09 (`e8c0d7f`): sin `whereDate` en `app/`; suite 689/689 sin tocar tests. EXPLAIN (bitácora): `appointments_fecha_estado_index` se usa con `fecha = ?`; el cierre de caja usa `payments_fecha_pago_estado_index` con el rango del día. Con la base de desarrollo (87 filas) el planificador elige escaneo secuencial salvo que se fuerce; anotado en la bitácora.
   - Objetivo: que las consultas por fecha usen los índices (M10).
   - Archivos: `AppointmentController` (5), `ReportController` (5), `ScheduleBlock` (5), `AgendaService` (3), `CashClosingController` (2), `PaymentController` (2), `ConsultationController` (2), `Appointment::pending`, `Pregnancy::firstOverlapping`, `UpdatePregnancyRequest`, `PregnancyNotifier`. Columnas `date` → `where('fecha', op, $fecha)`; `fecha_pago` → `where('fecha_pago', '>=', $dia)->where('fecha_pago', '<', $dia->addDay())`.
   - Aceptación: suite completa en verde sin cambiar ningún test; `EXPLAIN` de `GET /appointments?date=` y del cierre de caja usa el índice (anotar la salida en la bitácora).
@@ -148,7 +148,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 ### P1 [2ª pasada]
 
-- [x] **BD-08 Índices y restricciones que faltan** — Hecho 2026-12-09 (commit siguiente): migración `2026_12_09_140722`; 8 índices, expresión sobre `notifications.datos`, 3 CHECK; 5 pruebas en `DomainModelTest.php`. `migrate:fresh --seed` pendiente de permiso.
+- [x] **BD-08 Índices y restricciones que faltan** — Hecho 2026-12-09 (`47e99ca`): migración `2026_12_09_140722`; 8 índices, expresión sobre `notifications.datos`, 3 CHECK; 5 pruebas en `DomainModelTest.php`. Validado en la base de desarrollo con `migrate` y `migrate:fresh --seed` (autorizado por el usuario).
   - Objetivo: cerrar M9 y M11 con una migración.
   - Contenido: índices en `payments(consultation_id)`, `payments(service_id)`, `consultations(medico_id)`, `appointments(consultation_type_id)`, `appointments(registrado_por)`, `schedule_blocks(registrado_por)`, `notifications(creado_por)`, `cash_closings(cerrado_por)`; índice de expresión `notifications (((datos->>'embarazo_id')::bigint))`; `CHECK` `patients_estado_civil_check IN (...)`, `payments_monto_check (monto > 0)`, `services_precio_check (precio >= 0)`.
   - Archivos: nueva migración `add_missing_indexes_and_checks`, `tests/Feature/DomainModelTest.php` (un test por CHECK: la BD rechaza), `TITULACION.md` (sección de BD), `ARQUITECTURA.md` §3 (marcar M9/M11 resueltos).
@@ -169,8 +169,8 @@ Qué pruebas escribir primero y en qué archivo (detalle en `ARQUITECTURA.md` §
 | # | Prueba | Archivo | Motiva / depende |
 |---|---|---|---|
 | T-01 | Dos citas con solape **parcial** el mismo día (09:00–10:00 y 09:15–09:45) insertadas sin pasar por `AgendaService` → hoy la BD las acepta; tras BD-04 debe rechazar | `tests/Feature/DomainModelTest.php` | M1 / BD-04 |
-| T-02 (hecho 2026-12-09, `DashboardControllerTest.php`) | `GET /dashboard`: día sin datos, mes sin citas, los tres roles, `ingresos_ultimos_meses` con exactamente 6 filas | `tests/Feature/Http/Controllers/DashboardControllerTest.php` | RF25 |
-| T-03 (hecho 2026-12-09, `DatabaseObjectsTest.php`) | `fn_citas_por_estado` (rango invertido, orden fijo), `fn_resumen_dashboard` (día vacío), `fn_horas_de_bloqueo` (bloqueo que cruza el período; id inexistente → 0), `sp_cerrar_caja` directo (día vacío; doble cierre reemplaza) | `tests/Feature/DatabaseObjectsTest.php` | §3 (E-07) |
+| T-02 (hecho 2026-12-09, `29f5d5f`, `DashboardControllerTest.php`) | `GET /dashboard`: día sin datos, mes sin citas, los tres roles, `ingresos_ultimos_meses` con exactamente 6 filas | `tests/Feature/Http/Controllers/DashboardControllerTest.php` | RF25 |
+| T-03 (hecho 2026-12-09, `29f5d5f`, `DatabaseObjectsTest.php`) | `fn_citas_por_estado` (rango invertido, orden fijo), `fn_resumen_dashboard` (día vacío), `fn_horas_de_bloqueo` (bloqueo que cruza el período; id inexistente → 0), `sp_cerrar_caja` directo (día vacío; doble cierre reemplaza) | `tests/Feature/DatabaseObjectsTest.php` | §3 (E-07) |
 | T-04 | Seeders en producción no crean cuentas ni pacientes ficticios | `tests/Feature/DatabaseSeederTest.php` | B-01 |
 | T-05 | `audit_logs` inmutable (UPDATE y DELETE fallan); login, logout y lecturas clínicas quedan registrados; `GET /audit-logs` solo admin | `DatabaseObjectsTest.php`, nuevo `AuditAccessTest.php`, `AuditLogControllerTest.php` | BD-02, B-05, B-06 |
 | T-06 | `PaymentResource` por rol según la decisión de B-15 | `PaymentControllerTest.php` | B-15 |
@@ -219,7 +219,16 @@ Texto de corrección ya redactado en la sesión del 23/11 para los puntos de `te
 - [ ] **Formato:** usar el del Plan de Titulación de Uleam (A4, justificado, interlineado 1,5, sangría de 5 espacios, Times New Roman 12; capítulo 2 de 10 a 15 páginas) y APA 7 solo para citas. El manual APA adjunto es de la Javeriana.
 - [ ] **1.8.2:** «llegar a un mayor número de personas» no tiene respaldo (no hay portal de pacientes); acotar.
 
+## Decisiones respondidas (2026-12-09)
+- `laravel/framework`: actualizado a 13.46.0 (`0efded4`); suite en verde y `composer audit` sin avisos. Se pidió 13.44.1; `composer` resolvió una versión mayor de parche dentro del rango.
+- Symfony 8.2.0 (salto menor en el lock): aceptado si la suite pasa (pasó en `5fbede6`).
+- Permisos de `.env` en Windows: omitidos. En el servidor Linux: `chmod 600 .env` (en `README.md`).
+- `migrate` y `migrate:fresh --seed`: autorizados solo en la base de desarrollo. Usados para validar BD-08.
+- `.claude/skills/` sin seguimiento en `../frontend` (son del usuario): no se commitean ni se borran.
+- B-14: autorizado después de validar BD-08 (hecho en `e8c0d7f`).
+
 ## Preguntas para el usuario
+- Ninguna nueva de estas tareas. Las preguntas de abajo siguen abiertas, salvo las marcadas como respondidas.
 
 1. ~~**Hosting (D-01):** ¿VPS propio, Laravel Cloud u hosting de la universidad? ¿Hay presupuesto y dominio?~~ **Respondida (2026-11-17):** tesis de un solo autor, solo desarrollo; no hay despliegue.
 2. **Reportes e ingresos (B-08 / M4):** ¿la secretaria debe ver el reporte de ingresos anual y el dashboard con montos? ¿Y el médico?
