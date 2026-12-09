@@ -15,6 +15,7 @@ Revisado: 2026-11-06 (`citas_afectadas` según el rol y en `PUT`/`DELETE` de tur
 - Formatos: fechas `YYYY-MM-DD`, horas `HH:mm` (24 h), timestamps ISO 8601. Zona `America/Guayaquil`.
 - Recurso único: `{ "data": { ... } }`. Crear devuelve **201**; borrar/logout devuelven **204** sin body.
 - Los enums se envían y reciben como string (ver [Enums](#enums)).
+- Límite general: 120 solicitudes por minuto por usuario en todo el grupo autenticado → 429 (`throttle:api`). Los límites específicos (login, cédula, cambio de contraseña) siguen aplicando.
 
 ### Paginación (listados paginados)
 
