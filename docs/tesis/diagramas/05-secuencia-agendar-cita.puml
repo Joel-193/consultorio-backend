@@ -1,0 +1,34 @@
+@startuml secuencia-agendar-cita
+' Secuencia resumida del agendamiento de una cita (RF14).
+' El detalle (transacción, bloqueo de la agenda y errores) está en 05d-secuencia-agendar-cita-detalle.puml.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+autonumber
+skinparam ParticipantPadding 8
+skinparam maxMessageSize 110
+
+title Secuencia — Agendar una cita (resumen)
+
+actor "Secretaria" as S
+participant "Aplicación web\n(React)" as SPA
+participant "API Laravel" as API
+database "PostgreSQL" as DB
+
+S -> SPA : elige paciente y fecha
+SPA -> API : consulta los horarios libres del día
+API -> DB : lee horario, bloqueos y citas
+API --> SPA : horarios libres
+S -> SPA : elige un horario y guarda
+SPA -> API : crea la cita
+API -> API : valida horario de atención,\nbloqueos y disponibilidad
+alt el horario no está disponible
+  API --> SPA : error con el motivo
+  SPA --> S : muestra el motivo
+else disponible
+  API -> DB : guarda la cita (programada)
+  note right of DB : la restricción appointments_sin_solape\nrechaza una reserva simultánea
+  API --> SPA : cita creada
+  SPA --> S : la muestra en la agenda
+end
+@enduml

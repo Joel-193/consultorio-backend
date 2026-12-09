@@ -1,4 +1,4 @@
-@startuml entidad-relacion
+@startuml entidad-relacion-detalle
 ' Modelo entidad-relación (físico) de PostgreSQL.
 ' Fuente: information_schema de la base de desarrollo (2026-11-17) y database/migrations.
 ' Se omiten las tablas técnicas de Laravel (migrations, cache, jobs, sessions, password_reset_tokens,
@@ -9,7 +9,7 @@ skinparam backgroundColor white
 hide circle
 skinparam linetype ortho
 
-title Modelo entidad-relación — Consultorio «Dr. Freddy Pin P.» (PostgreSQL)
+title Modelo entidad-relación — Consultorio «Dr. Freddy Pin P.» (PostgreSQL) (detalle)
 
 entity "users" as users {
   * id : bigint <<PK>>

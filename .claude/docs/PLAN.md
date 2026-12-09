@@ -78,7 +78,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 - [ ] **B-19 [2ª pasada] Higiene del repositorio** — borrar las ramas `feature/*` ya integradas en ambos repos (`git branch -d`, pedir confirmación), `git push` (lo hace el usuario), quitar el alias `role:` o usarlo (decidir en B-16). `sonnet`.
 - [ ] **B-20 [2ª pasada] Notificar al médico las citas nuevas** (opcional, §2.3.2.3 de la tesis) — tipo `cita_creada` en `ScheduleNotifier` al crear o reprogramar una cita, solo al médico; CHECK de `notifications.tipo`; test. **DECISIÓN DEL USUARIO**: implementarlo o acotar la tesis. `sonnet`.
 
-- [ ] **B-21 Monto de pago no mayor al precio del servicio** (P1) — **Respondida 2026-12-09: sí, la API rechaza con 422.**
+- [x] **B-21 Monto de pago no mayor al precio del servicio** (P1) — Hecho 2026-12-09 (`a474e66`). Respondida: sí, la API rechaza con 422.
   - Problema: `StorePaymentRequest` solo exige `monto` entre 0,01 y 99 999,99; la interfaz ya no deja cobrar más que el precio (`PaymentSheet.tsx`), pero la API sí lo acepta.
   - Archivos: `app/Http/Requests/StorePaymentRequest.php` (regla en `after()` comparando con `services.precio`), `tests/Feature/Http/Controllers/PaymentControllerTest.php`, `API.md`, `cambios-para-frontend.md`.
   - Aceptación: monto > precio → 422 en `monto`; monto menor (descuento) y monto igual → 201; suite en verde.

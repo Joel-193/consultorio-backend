@@ -1,0 +1,177 @@
+@startuml casos-de-uso-detalle
+' Diagrama de casos de uso general del sistema (RF01–RF27).
+' Fuente: tabla «Permisos por rol» de .claude/docs/API.md y rutas de routes/api.php.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BorderColor black
+}
+
+title Casos de uso (detalle) — Sistema web del Consultorio Gineco-Obstetra «Dr. Freddy Pin P.»
+
+' Actor abstracto: no es un rol del sistema. Agrupa los casos de uso comunes a los tres roles
+' (generalización UML), para no repetir las mismas flechas desde cada rol.
+actor "Personal del consultorio\n<<abstracto>>" as Usuario
+actor "Administrador" as Admin
+actor "Médico" as Medico
+actor "Secretaria" as Secretaria
+
+Admin -up-|> Usuario
+Medico -up-|> Usuario
+Secretaria -up-|> Usuario
+
+note top of Usuario
+  Actor abstracto: no es un rol del sistema.
+  Agrupa lo que pueden hacer los tres roles
+  (Administrador, Médico y Secretaria heredan
+  sus casos de uso).
+end note
+
+rectangle "Sistema web del consultorio" {
+
+  package "Acceso" {
+    usecase "Iniciar sesión (RF01)" as UC_Login
+    usecase "Cerrar sesión" as UC_Logout
+    usecase "Gestionar su perfil\n(foto, teléfono, contraseña)" as UC_Perfil
+    usecase "Ver notificaciones" as UC_Notif
+  }
+
+  package "Usuarios" {
+    usecase "Gestionar usuarios (RF02–RF04)" as UC_Usuarios
+    usecase "Activar o desactivar usuario" as UC_Desactivar
+  }
+
+  package "Pacientes" {
+    usecase "Registrar paciente (RF05)" as UC_RegPac
+    usecase "Editar paciente (RF06)" as UC_EditPac
+    usecase "Buscar paciente (RF07)" as UC_BuscarPac
+    usecase "Ver ficha del paciente (RF08)" as UC_FichaPac
+    usecase "Eliminar o restaurar paciente" as UC_ElimPac
+    usecase "Validar cédula" as UC_Cedula
+  }
+
+  package "Atención clínica" {
+    usecase "Registrar antecedentes\n(historia clínica) (RF09)" as UC_Historia
+    usecase "Registrar consulta (RF10–RF11, RF13)" as UC_Consulta
+    usecase "Corregir consulta propia" as UC_CorregirConsulta
+    usecase "Consultar historial clínico (RF12)" as UC_Historial
+    usecase "Registrar embarazo" as UC_Embarazo
+    usecase "Registrar control prenatal" as UC_Control
+    usecase "Cerrar embarazo" as UC_CerrarEmb
+  }
+
+  package "Agenda" {
+    usecase "Agendar cita (RF14)" as UC_Agendar
+    usecase "Reprogramar cita (RF15)" as UC_Reprogramar
+    usecase "Cambiar estado de la cita\n(atendida, no asistió, cancelada) (RF16)" as UC_Estado
+    usecase "Filtrar citas (RF17)" as UC_Filtrar
+    usecase "Ver agenda (RF18)" as UC_Agenda
+    usecase "Consultar horarios libres" as UC_Libres
+    usecase "Ver citas por reprogramar" as UC_PorReprog
+  }
+
+  package "Horario y bloqueos" {
+    usecase "Gestionar horario de atención (RF26)" as UC_Horario
+    usecase "Registrar cierre del consultorio (RF27)" as UC_Cierre
+    usecase "Registrar ausencia del médico (RF27)" as UC_Ausencia
+    usecase "Ver citas afectadas por un bloqueo" as UC_Afectadas
+    usecase "Gestionar tipos de consulta" as UC_Tipos
+  }
+
+  package "Pagos" {
+    usecase "Registrar pago (RF19)" as UC_Pago
+    usecase "Imprimir recibo" as UC_Recibo
+    usecase "Confirmar transferencia" as UC_Confirmar
+    usecase "Anular pago" as UC_Anular
+    usecase "Consultar pagos (RF20–RF21)" as UC_Pagos
+    usecase "Cerrar caja del día" as UC_CerrarCaja
+    usecase "Imprimir cierre de caja" as UC_PdfCaja
+  }
+
+  package "Reportes" {
+    usecase "Ver resumen y reporte de ingresos\n(RF24–RF25)" as UC_Ingresos
+    usecase "Ver reporte de pacientes\n(RF22)" as UC_RepPacientes
+    usecase "Ver reporte de citas\n(RF23)" as UC_RepCitas
+    usecase "Ver disponibilidad de la agenda" as UC_Disponibilidad
+    usecase "Exportar reporte en PDF" as UC_Pdf
+  }
+}
+
+' Todos los roles
+Usuario --> UC_Login
+Usuario --> UC_Logout
+Usuario --> UC_Perfil
+Usuario --> UC_Notif
+Usuario --> UC_Ingresos
+Usuario --> UC_RepPacientes
+Usuario --> UC_RepCitas
+
+' Administrador
+Admin --> UC_Usuarios
+Admin --> UC_Horario
+Admin --> UC_Cierre
+Admin --> UC_Tipos
+Admin --> UC_Pagos
+Admin --> UC_Disponibilidad
+
+' Médico
+Medico --> UC_BuscarPac
+Medico --> UC_FichaPac
+Medico --> UC_Historia
+Medico --> UC_Consulta
+Medico --> UC_CorregirConsulta
+Medico --> UC_Historial
+Medico --> UC_Embarazo
+Medico --> UC_CerrarEmb
+Medico --> UC_Agenda
+Medico --> UC_Filtrar
+Medico --> UC_Estado
+Medico --> UC_PorReprog
+Medico --> UC_Horario
+Medico --> UC_Ausencia
+Medico --> UC_Afectadas
+Medico --> UC_Disponibilidad
+
+' Secretaria
+Secretaria --> UC_RegPac
+Secretaria --> UC_EditPac
+Secretaria --> UC_BuscarPac
+Secretaria --> UC_FichaPac
+Secretaria --> UC_ElimPac
+Secretaria --> UC_Agendar
+Secretaria --> UC_Reprogramar
+Secretaria --> UC_Estado
+Secretaria --> UC_Filtrar
+Secretaria --> UC_Agenda
+Secretaria --> UC_PorReprog
+Secretaria --> UC_Afectadas
+Secretaria --> UC_Pago
+Secretaria --> UC_Confirmar
+Secretaria --> UC_Anular
+Secretaria --> UC_Pagos
+Secretaria --> UC_CerrarCaja
+
+' Relaciones entre casos de uso
+UC_Desactivar .> UC_Usuarios : <<extend>>
+UC_RegPac ..> UC_Cedula : <<include>>
+UC_EditPac ..> UC_Cedula : <<include>>
+UC_Agendar ..> UC_Libres : <<include>>
+UC_Reprogramar ..> UC_Libres : <<include>>
+UC_Control .> UC_Consulta : <<extend>>
+UC_Recibo .> UC_Pago : <<extend>>
+UC_PdfCaja .> UC_Pagos : <<extend>>
+UC_Pdf .> UC_Ingresos : <<extend>>
+UC_Pdf .> UC_RepPacientes : <<extend>>
+UC_Pdf .> UC_RepCitas : <<extend>>
+UC_Pdf .> UC_Disponibilidad : <<extend>>
+UC_Afectadas .> UC_Cierre : <<extend>>
+UC_Afectadas .> UC_Ausencia : <<extend>>
+
+note bottom of UC_Ingresos
+  Solo totales: sin datos clínicos.
+end note
+@enduml

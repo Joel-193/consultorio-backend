@@ -55,6 +55,28 @@ class AuditLog extends Model
     }
 
     /**
+     * Record an access (login, logout, reading clinical data). The user is the
+     * authenticated one, or the auditable user when logging in; `$datos` holds
+     * extra facts such as the email of a failed login (never a password).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public static function record(string $accion, ?Model $auditable, Request $request, array $datos = []): static
+    {
+        $userId = $request->user()?->id ?? ($auditable instanceof User ? $auditable->id : null);
+
+        return static::create([
+            'user_id' => $userId,
+            'accion' => $accion,
+            'auditable_type' => $auditable?->getMorphClass(),
+            'auditable_id' => $auditable?->getKey(),
+            'valores_nuevos' => $datos ?: null,
+            'ip' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+    }
+
+    /**
      * Save the model's pending changes and record them in one transaction:
      * who made them, when, and the previous and new value of each changed
      * field (serialized with the model's casts). An existing model without

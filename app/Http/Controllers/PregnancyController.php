@@ -11,6 +11,7 @@ use App\Http\Resources\PregnancyResource;
 use App\Models\AuditLog;
 use App\Models\Pregnancy;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -59,9 +60,10 @@ class PregnancyController extends Controller
     /**
      * Display a pregnancy with its prenatal controls in chronological order.
      */
-    public function show(Pregnancy $pregnancy): PregnancyResource
+    public function show(Request $request, Pregnancy $pregnancy): PregnancyResource
     {
         Gate::authorize('view', $pregnancy);
+        AuditLog::record('ver', $pregnancy, $request);
 
         return new PregnancyResource($this->loadDetail($pregnancy));
     }

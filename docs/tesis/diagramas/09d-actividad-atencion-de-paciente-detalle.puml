@@ -1,11 +1,11 @@
-@startuml actividad-atencion-de-paciente
+@startuml actividad-atencion-de-paciente-detalle
 ' Proceso principal del consultorio: desde que la paciente pide una cita hasta que paga.
 ' Fuente: flujos de citas, consultas y pagos (RF05–RF21).
 skinparam monochrome true
 skinparam shadowing false
 skinparam backgroundColor white
 
-title Actividades — Atención de una paciente
+title Actividades — Atención de una paciente (detalle)
 
 |Secretaria|
 start

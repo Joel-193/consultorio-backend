@@ -1,4 +1,4 @@
-@startuml componentes
+@startuml componentes-detalle
 ' Arquitectura en capas (SPA + API REST + PostgreSQL).
 ' Fuente: ../frontend/src (main.tsx, lib/api.ts, features/*), routes/api.php, app/*.
 skinparam monochrome true
@@ -6,7 +6,7 @@ skinparam shadowing false
 skinparam backgroundColor white
 skinparam componentStyle uml2
 
-title Componentes — Arquitectura del sistema
+title Componentes — Arquitectura del sistema (detalle)
 
 package "Frontend: SPA React 19 + TypeScript (Vite)" {
   [Páginas por módulo\n(features/*)] as Pages
@@ -49,13 +49,13 @@ package "Backend: API REST Laravel 13 (PHP)" {
 
 database "PostgreSQL" {
   [Tablas] as Tables
-  [Funciones fn_*\n(reportes, dashboard, disponibilidad)] as Fn
+  [Funciones fn_*\n(reportes de ingresos, pacientes y citas,\ndashboard, disponibilidad)] as Fn
   [Procedimiento sp_cerrar_caja] as Sp
   [Triggers trg_*\n(pagos, auditoría, clínicos, bloqueos)] as Trg
   [Restricciones\n(CHECK, únicos, EXCLUDE)] as Cons
 }
 
-Client --> Routes : HTTPS / JSON\nAuthorization: Bearer
+Client --> Routes : HTTP / JSON\nAuthorization: Bearer
 Models --> Tables : SQL (PDO)
 Svc --> Fn
 Svc --> Sp

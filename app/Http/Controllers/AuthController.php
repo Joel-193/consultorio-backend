@@ -6,6 +6,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ class AuthController extends Controller
         $user = User::where('email', $request->validated('email'))->first();
 
         if (! $user || ! Hash::check($request->validated('password'), $user->password) || ! $user->activo) {
+            AuditLog::record('login_fallido', null, $request, ['email' => $request->validated('email')]);
+
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
@@ -31,6 +34,7 @@ class AuthController extends Controller
 
         $expiresAt = now()->addMinutes(config('sanctum.expiration'));
         $token = $user->createToken('spa', ['*'], $expiresAt);
+        AuditLog::record('login', $user, $request);
 
         return response()->json([
             'token' => $token->plainTextToken,
@@ -45,6 +49,7 @@ class AuthController extends Controller
      */
     public function logout(Request $request): Response
     {
+        AuditLog::record('logout', $request->user(), $request);
         $request->user()->currentAccessToken()->delete();
 
         return response()->noContent();

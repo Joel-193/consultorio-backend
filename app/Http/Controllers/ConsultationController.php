@@ -13,6 +13,7 @@ use App\Models\Consultation;
 use App\Models\Patient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -90,9 +91,10 @@ class ConsultationController extends Controller
     /**
      * Display the specified consultation.
      */
-    public function show(Consultation $consultation): ConsultationResource
+    public function show(Request $request, Consultation $consultation): ConsultationResource
     {
         Gate::authorize('view', $consultation);
+        AuditLog::record('ver', $consultation, $request);
 
         return new ConsultationResource($consultation->load(['patient', 'medico', 'prenatalControl', 'payments']));
     }

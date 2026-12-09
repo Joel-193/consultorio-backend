@@ -1,4 +1,4 @@
-@startuml secuencia-pago-y-cierre-de-caja
+@startuml secuencia-pago-y-cierre-de-caja-detalle
 ' RF19–RF21 Registrar pago, recibo PDF y cierre de caja.
 ' Fuente: PaymentController::store/receipt, Payment::register, CashClosingController::store,
 ' ReportFunctions::closeCash, sp_cerrar_caja y trg_pagos_inmutables.
@@ -8,7 +8,7 @@ skinparam backgroundColor white
 autonumber
 skinparam responseMessageBelowArrow true
 
-title Secuencia — Registrar pago, imprimir recibo y cerrar caja (RF19–RF21)
+title Secuencia — Registrar pago, imprimir recibo y cerrar caja (RF19–RF21) (detalle)
 
 actor "Secretaria" as S
 participant "SPA React\n(PaymentSheet / CashClosingPage)" as SPA

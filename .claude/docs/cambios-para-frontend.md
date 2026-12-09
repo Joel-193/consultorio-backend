@@ -366,4 +366,4 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `POST /payments`.
 - Qué debe hacer el frontend: nada obligatorio. La interfaz ya lo valida al guardar (frontend `38923cd`); el 422 del servidor
   debe mostrarse en el campo Monto con `applyApiErrors`. Confirmar que lo hace y marcar la entrada como Aplicado.
-- Commit relacionado: backend (pendiente de commit en esta sesión).
+- Commit relacionado: backend `a474e66`.

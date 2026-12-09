@@ -557,6 +557,11 @@ paciente, vinculado a la consulta y con su fecha, **en la misma transacción** (
 
 No hay DELETE: se corrigen con PUT (cada cambio queda en `audit_logs` con los valores anteriores y nuevos).
 
+**Accesos registrados en `audit_logs`** (sin cambiar la respuesta de la API): `login` (usuario e IP), `login_fallido`
+(sin usuario; guarda el email escrito, nunca la clave; la respuesta es la misma aunque el email no exista), `logout`, y
+`ver` cuando se abre una historia clínica, una consulta o un embarazo (`auditable` = el registro leído). Los listados no se
+registran (volumen). Consultar la bitácora: `GET /audit-logs` (B-06, solo admin).
+
 Embarazo (`POST`; en `PUT` todo es opcional y no se cambia `patient_id`):
 - `patient_id*` (paciente activo), `fum*` (`YYYY-MM-DD`, no futura), `estado` (por defecto `en_curso`),
   `riesgo` (por defecto `bajo`), `observaciones`.

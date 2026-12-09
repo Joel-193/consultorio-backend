@@ -194,6 +194,10 @@ package "Servicios" {
     dashboardSummary(fecha : date) : object
     closeCash(fecha : date, usuario : User) : void
     availability(desde, hasta) : array
+    patientsByPeriod(desde, hasta, agrupacion) : array
+    patientsDistribution(fecha : date) : array
+    appointmentsByPeriod(desde, hasta, agrupacion) : array
+    appointmentsByType(desde, hasta) : array
   }
 
   class ScheduleNotifier {
@@ -265,6 +269,8 @@ AgendaService ..> BusinessHour
 AgendaService ..> ScheduleBlock
 ReportFunctions ..> Payment
 ReportFunctions ..> CashClosing
+ReportFunctions ..> Patient
+ReportFunctions ..> Appointment
 ScheduleNotifier ..> Notification
 PregnancyNotifier ..> Pregnancy
 PregnancyNotifier ..> Notification

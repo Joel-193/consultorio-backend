@@ -7,6 +7,7 @@ use App\Http\Resources\MedicalHistoryResource;
 use App\Models\AuditLog;
 use App\Models\MedicalHistory;
 use App\Models\Patient;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class MedicalHistoryController extends Controller
@@ -16,11 +17,12 @@ class MedicalHistoryController extends Controller
      * a history yet gets an empty one. Deleted patients can still be read,
      * since their clinical records are kept; only active ones can be edited.
      */
-    public function show(Patient $patient): MedicalHistoryResource
+    public function show(Request $request, Patient $patient): MedicalHistoryResource
     {
         $history = $this->historyOf($patient);
 
         Gate::authorize('view', $history);
+        AuditLog::record('ver', $history, $request);
 
         return new MedicalHistoryResource($history);
     }

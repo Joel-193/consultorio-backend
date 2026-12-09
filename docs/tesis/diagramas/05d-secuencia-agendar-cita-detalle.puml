@@ -1,4 +1,4 @@
-@startuml secuencia-agendar-cita
+@startuml secuencia-agendar-cita-detalle
 ' RF14 Agendar cita. Fuente: AvailableSlotController, AppointmentController::store/saveSlot,
 ' AgendaService y la restricción appointments_sin_solape.
 skinparam monochrome true
@@ -7,7 +7,7 @@ skinparam backgroundColor white
 autonumber
 skinparam responseMessageBelowArrow true
 
-title Secuencia — Agendar cita (RF14)
+title Secuencia — Agendar cita (RF14) (detalle)
 
 actor "Secretaria" as S
 participant "SPA React\n(AppointmentForm)" as SPA
