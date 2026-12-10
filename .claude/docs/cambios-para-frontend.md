@@ -396,3 +396,17 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Endpoints o datos afectados: `PATCH /appointments/{id}/status`, `POST /consultations`, `POST /pregnancies`, `PUT /pregnancies/{id}`, `POST|PUT /pregnancies/{id}/controls`.
 - Qué debe hacer el frontend: mostrar el mensaje 422 en el lugar del campo (F-09 si aplica) y no permitir marcar asistencia antes de la hora.
 - Commit relacionado: backend (pendiente de commit en esta sesión).
+
+## 2026-12-09 - Quién ve pagos, cierre de caja e ingresos (B-15 y B-08, provisional: confirmar con el doctor)
+**Estado:** Pendiente
+
+- Qué cambió: (1) Administrador: `GET /payments` y `GET /payments/{id}` y el recibo PDF responden 403; `GET /cash-closing` y su PDF
+  dan totales sin detalle (`data.pagos` es `[]` en JSON; en el PDF no aparece la lista). (2) Médico y administrador ven
+  `GET /reports/payments` (+ PDF) y `GET /dashboard`; la secretaria recibe 403 en ambos. (3) Los reportes de pacientes y citas
+  siguen para los tres roles.
+- Endpoints o datos afectados: `GET /payments`, `GET /payments/{id}/receipt`, `GET /cash-closing`, `GET /cash-closing/pdf`,
+  `GET /reports/payments`, `GET /reports/payments/pdf`, `GET /dashboard`.
+- Qué debe hacer el frontend (F-09): ocultar la lista de pagos y los recibos al administrador; ocultar el reporte de ingresos y el
+  resumen de montos del Inicio a la secretaria (el Inicio de la secretaria no debe llamar a `/dashboard`); tratar `pagos: []`
+  como «sin detalle» en el cierre de caja del administrador.
+- Commit relacionado: `4a02c1d` (backend).
