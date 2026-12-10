@@ -17,6 +17,7 @@ use App\Models\Appointment;
 use App\Models\BusinessHour;
 use App\Models\ScheduleBlock;
 use App\Services\AgendaService;
+use App\Services\AppointmentNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -93,10 +94,11 @@ class AppointmentController extends Controller
     /**
      * Schedule a new appointment (RF14).
      */
-    public function store(StoreAppointmentRequest $request, AgendaService $agenda): AppointmentResource
+    public function store(StoreAppointmentRequest $request, AgendaService $agenda, AppointmentNotifier $notifier): AppointmentResource
     {
         $data = $request->validated();
         $appointment = $this->saveSlot($agenda, $data['fecha'], $data, null, fn () => $request->user()->appointmentsRegistered()->create($data));
+        $notifier->notify($request->user(), $appointment);
 
         return new AppointmentResource($appointment->load(['patient', 'consultationType']));
     }
@@ -114,12 +116,16 @@ class AppointmentController extends Controller
     /**
      * Reschedule the appointment or edit its notes (RF15).
      */
-    public function update(UpdateAppointmentRequest $request, Appointment $appointment, AgendaService $agenda): AppointmentResource
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment, AgendaService $agenda, AppointmentNotifier $notifier): AppointmentResource
     {
         $data = $request->validated();
         $movesRange = isset($data['fecha']) || isset($data['hora_inicio']);
         $fecha = $data['fecha'] ?? $appointment->fecha->toDateString();
         $this->saveSlot($agenda, $fecha, $movesRange ? $data + ['hora_inicio' => $appointment->hora_inicio, 'hora_fin' => $appointment->hora_fin] : null, $appointment, fn () => $appointment->update($data));
+
+        if ($movesRange) {
+            $notifier->notify($request->user(), $appointment, rescheduled: true);
+        }
 
         return new AppointmentResource($appointment->load(['patient', 'consultationType']));
     }

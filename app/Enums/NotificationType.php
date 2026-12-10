@@ -7,7 +7,8 @@ namespace App\Enums;
  * Creating a shift or deleting a block only frees time, so they never notify. Physician
  * absences notify only the secretary: when created (always) and when ended early.
  * The system (no author) notifies the physician once about an ongoing pregnancy past
- * Pregnancy::SEMANAS_SIN_CIERRE weeks without an outcome.
+ * Pregnancy::SEMANAS_SIN_CIERRE weeks without an outcome. The secretary booking or moving an
+ * appointment notifies the physician (AppointmentNotifier).
  */
 enum NotificationType: string
 {
@@ -18,6 +19,7 @@ enum NotificationType: string
     case AusenciaCreada = 'ausencia_creada';
     case AusenciaTerminada = 'ausencia_terminada';
     case EmbarazoSinCierre = 'embarazo_sin_cierre';
+    case CitaCreada = 'cita_creada';
 
     public function titulo(): string
     {
@@ -29,6 +31,7 @@ enum NotificationType: string
             self::AusenciaCreada => 'Ausencia del doctor',
             self::AusenciaTerminada => 'El doctor volvió antes',
             self::EmbarazoSinCierre => 'Embarazo sin cierre',
+            self::CitaCreada => 'Cita nueva',
         };
     }
 }
