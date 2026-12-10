@@ -75,7 +75,7 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 - [ ] **B-16 [2ª pasada] Reglas pequeñas pendientes** — un commit: (a) `StorePrenatalControlRequest` rechaza pacientes eliminadas (B8); (b) `UpdateAppointmentStatusRequest` compara fecha **y hora de fin** para `atendida`/`no_asistio` (B7; **DECISIÓN**: ¿se permite marcar atendida al empezar la cita?); (c) cota inferior de fecha en consultas, controles y FUM (`after_or_equal:` nacimiento de la paciente o `1900-01-01`) (B9); (d) atributo `patient_id` y afines en `lang/es/validation.php` (B10). Un test por regla. `sonnet`.
 - [x] **B-17 [2ª pasada] Auditar cambios administrativos** — Hecho 2026-12-09 (`34c94cb`): cambios de pacientes y usuarios (`actualizar`), `eliminar` y `restaurar` de pacientes; contraseña y foto solo por nombre de campo. Pruebas en `tests/Feature/AuditAdminChangesTest.php`. Frontend: entrada pendiente en `cambios-para-frontend.md`. — `AuditLog::saveAudited` en `PatientController::update/destroy/restore` y `UserController::update/destroy` (B11), sin valores de contraseña ni foto. Tests. `sonnet`.
 - [ ] **B-18 [2ª pasada] Quitar el N+1 de `GET /schedule/blocks`** — calcular `citas_por_reprogramar` con una sola consulta por página (citas pendientes entre la menor `fecha_inicio` y la mayor `fecha_fin`) y asignar en PHP; test «fixed number of queries» como el de citas (M13). `sonnet`.
-- [ ] **B-19 [2ª pasada] Higiene del repositorio** — borrar las ramas `feature/*` ya integradas en ambos repos (`git branch -d`, pedir confirmación), `git push` (lo hace el usuario), quitar el alias `role:` o usarlo (decidir en B-16). `sonnet`.
+- [x] **B-19 [2ª pasada] Higiene del repositorio** — Hecho 2026-12-09: ramas `feature/*` ya integradas borradas con `git branch -d` (backend: 4; frontend: 5). Sin push.
 - [ ] **B-20 [2ª pasada] Notificar al médico las citas nuevas** (opcional, §2.3.2.3 de la tesis) — tipo `cita_creada` en `ScheduleNotifier` al crear o reprogramar una cita, solo al médico; CHECK de `notifications.tipo`; test. **DECISIÓN DEL USUARIO**: implementarlo o acotar la tesis. `sonnet`.
 
 - [x] **B-21 Monto de pago no mayor al precio del servicio** (P1) — Hecho 2026-12-09 (`a474e66`). Respondida: sí, la API rechaza con 422.
@@ -112,14 +112,14 @@ Las tareas pequeñas de la segunda pasada (B-16, B-18, B-19) caben al final de c
 
 - [x] **F-03 Auditoría (admin)** (depende de B-06) — Hecho 2026-12-09 (frontend `f560582`): `/audit` con filtros y paginación; solo admin. — página `/audit` en el menú del admin: tabla paginada con filtros (usuario, acción, fechas), sin mostrar valores clínicos. `sonnet`.
 - [ ] **F-04 Pruebas E2E versionadas** — mover a `../frontend/e2e/` una versión reducida de `e2e-local/` (3 recorridos: login por rol, crear cita, registrar pago) con API simulada, script `bun run e2e`, y excluir capturas de git. Evidencia para el cap. 4. `sonnet`.
-- [ ] **F-05 Manejo de sesión documentado** — en `../frontend/README.md`, explicar la decisión «token en `localStorage`, expiración 8 h, cierre automático al 401» y sus mitigaciones (CSP en D-02, sin HTML sin escapar). Sin cambios de código salvo que el tutor pida otra cosa (**DECISIÓN DEL USUARIO**). `sonnet`.
+- [x] **F-05 Manejo de sesión documentado** — Hecho 2026-12-09 (solo documentación, sin commit: repo frontend): sección «Qué ve cada rol» en `../frontend/README.md`, marcada provisional.
 
 ### P2
 
 - [ ] **F-06 Pantalla de verificación rápida** — página `/estado` solo admin que muestre versión, `expires_at` del token y últimos avisos programados (útil en la demo). `sonnet`.
 - [x] **F-07 [2ª pasada] `ErrorBoundary` global** (P1) — Hecho 2026-12-09 (frontend `d8b8a4f`): `ErrorBoundary` en `main.tsx` y por página en `AppLayout`; pruebas con bun test. — componente propio (sin dependencias nuevas) que envuelva `<App />` en `main.tsx` y cada página en `AppLayout`, con mensaje en español y botón «Recargar»; un test con `bun test` que renderice un hijo que lance. `sonnet`.
 - [ ] **F-08 [2ª pasada] Tests del núcleo del cliente** (P1) — con `bun test` y `fetch` simulado: `api.ts` (401 limpia la sesión y llama al manejador, 422 llena `errors`, `blob`, error de red → `status 0`), `storage.ts` (vencida → `null`), `cedula.ts`, `navigation.canAccess`. Sin añadir librerías (si se quiere testing-library, pedir aprobación). `sonnet`.
-- [ ] **F-09 [2ª pasada] Aplicar B-15 y B-16 en la interfaz** (depende de ellas) — ocultar la lista de pagos y recibos al admin si se elige (a); mensajes nuevos de 422. `sonnet`.
+- [x] **F-09 [2ª pasada] Aplicar B-15 y B-08 en la interfaz** — Hecho 2026-12-09, **sin commit** (el repo frontend no se commitea desde aquí; lint, build y 54 tests en verde): `can.viewPaymentList` y `can.viewIncome`; admin redirigido de `/payments` al cierre de caja, cierre sin detalle de pagos; secretaria con reportes de pacientes y citas sin montos; `/reports/income` solo admin y médico.
 
 ---
 

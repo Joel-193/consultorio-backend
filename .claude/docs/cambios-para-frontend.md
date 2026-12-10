@@ -359,7 +359,7 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
 - Commit relacionado: sin commit.
 
 ## 2026-12-09 - Monto de pago no mayor al precio del servicio (B-21)
-**Estado:** Pendiente
+**Estado:** Aplicado (2026-12-09, frontend: `applyApiErrors` pasa el 422 de `monto` al campo; comprobado leyendo `PaymentSheet.tsx`). Backend `a474e66`.
 
 - Qué cambió: `POST /payments` rechaza con 422 en `errors.monto` un monto mayor al precio del servicio elegido
   (mensaje: «El monto no puede superar el precio del servicio (40,00).»). Un monto igual o menor (descuento) sigue aceptado.
