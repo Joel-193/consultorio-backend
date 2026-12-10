@@ -1,7 +1,7 @@
 meta {
   name: Horarios libres
   type: http
-  seq: 1
+  seq: 3
 }
 
 get {
@@ -17,10 +17,10 @@ params:query {
 script:post-response {
   const horarios = res.getBody().data.horarios;
   if (res.getStatus() === 200 && horarios.length > 0) {
-    bru.setEnvVar("slot", horarios[0]);
+    bru.setVar("slot", horarios[0]);
     const [h, m] = horarios[0].split(":").map(Number);
     const fin = h * 60 + m + 15;
-    bru.setEnvVar("slotFin", `${String(Math.floor(fin / 60)).padStart(2, "0")}:${String(fin % 60).padStart(2, "0")}`);
+    bru.setVar("slotFin", `${String(Math.floor(fin / 60)).padStart(2, "0")}:${String(fin % 60).padStart(2, "0")}`);
   }
 }
 

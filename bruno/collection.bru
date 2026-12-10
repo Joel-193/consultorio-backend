@@ -31,6 +31,8 @@ script:pre-request {
   bru.setVar("blockDate", iso(new Date(hoy.getTime() + 9 * unDia)));
   bru.setVar("blockDateTo", iso(new Date(hoy.getTime() + 10 * unDia)));
   bru.setVar("newBlockDate", iso(new Date(hoy.getTime() + 20 * unDia)));
+  bru.setVar("fumHistoria", iso(new Date(hoy.getTime() - 120 * unDia)));
+  bru.setVar("papHistoria", iso(new Date(hoy.getTime() - 365 * unDia)));
 }
 
 docs {

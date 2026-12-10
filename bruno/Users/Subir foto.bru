@@ -11,7 +11,7 @@ post {
 }
 
 body:multipart-form {
-  foto: @file()
+  foto: @file(fixtures/foto.png)
 }
 
 tests {
@@ -22,7 +22,7 @@ tests {
 }
 
 docs {
-  Elija un PNG o JPG de hasta 1 MB en `foto`. Admin: cualquier usuario; los demás, solo su propia foto.
+  Envía `fixtures/foto.png` (PNG de 32×32) en `foto`. Admin: cualquier usuario; los demás, solo su propia foto.
 }
 
 auth:bearer {

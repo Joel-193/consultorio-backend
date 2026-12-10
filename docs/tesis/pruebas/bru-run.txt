@@ -1,320 +1,312 @@
-Auth\Login admin (200 OK) - 1084 ms
+Auth\Login admin (200 OK) - 681 ms
 Tests
    ✓ devuelve un token Bearer
-Auth\Login medico (200 OK) - 322 ms
+Auth\Login medico (200 OK) - 723 ms
 Tests
    ✓ devuelve un token Bearer
-Auth\Login secretaria (200 OK) - 312 ms
+Auth\Login secretaria (200 OK) - 818 ms
 Tests
    ✓ devuelve un token Bearer
-Auth\Login credenciales invalidas (422 Unprocessable Content) - 377 ms
+Auth\Login credenciales invalidas (422 Unprocessable Content) - 795 ms
 Tests
    ✓ responde 422 con el error en email
-Auth\Me (200 OK) - 197 ms
+Auth\Me (200 OK) - 158 ms
 Tests
    ✓ responde 200 con el usuario autenticado
-Auth\Actualizar perfil (200 OK) - 299 ms
+Auth\Actualizar perfil (200 OK) - 172 ms
 Tests
    ✓ responde 200 con el usuario actualizado
-Auth\Cambiar contrasena (204 No Content) - 550 ms
+Auth\Cambiar contrasena (204 No Content) - 1337 ms
 Tests
    ✓ responde 204
-Auth\Restaurar contrasena de prueba (204 No Content) - 542 ms
+Auth\Restaurar contrasena de prueba (204 No Content) - 1311 ms
 Tests
    ✓ responde 204
-Users\Listar usuarios (200 OK) - 387 ms
+Users\Listar usuarios (200 OK) - 224 ms
 Tests
    ✓ responde 200 con la lista paginada
-Users\Crear usuario (201 Created) - 397 ms
+Users\Crear usuario (201 Created) - 747 ms
 Tests
    ✓ responde 201 y guarda userId
-Users\Ver usuario (200 OK) - 119 ms
+Users\Ver usuario (200 OK) - 235 ms
 Tests
    ✓ responde 200 con el usuario
-Users\Actualizar usuario (200 OK) - 140 ms
+Users\Actualizar usuario (200 OK) - 282 ms
 Tests
    ✓ responde 200 con el usuario actualizado
-Users\Desactivar usuario (204 No Content) - 86 ms
+Users\Desactivar usuario (204 No Content) - 261 ms
 Tests
    ✓ responde 204 y revoca sus tokens
-Users\Subir foto (422 Unprocessable Content) - 127 ms
+Users\Subir foto (200 OK) - 241 ms
 Tests
-   ✕ responde 200 con la foto como data URI
-      expected 422 to equal 200
-Users\Quitar foto (200 OK) - 93 ms
+   ✓ responde 200 con la foto como data URI
+Users\Quitar foto (200 OK) - 248 ms
 Tests
    ✓ responde 200 sin foto
-Users\Listar usuarios (secretaria, 403) (403 Forbidden) - 165 ms
+Users\Listar usuarios (secretaria, 403) (403 Forbidden) - 240 ms
 Tests
    ✓ responde 403 al rol secretaria
-Patients\History\Ver historia clinica (200 OK) - 106 ms
+Patients\History\Ver historia clinica (200 OK) - 1076 ms
 Tests
    ✓ responde 200 con la historia
-Patients\History\Guardar historia clinica (200 OK) - 112 ms
+Patients\History\Guardar historia clinica (200 OK) - 299 ms
 Tests
    ✓ crea (201) o actualiza (200) la historia
-Patients\History\Ver historia clinica (secretaria, 403) (403 Forbidden) - 210 ms
+Patients\History\Ver historia clinica (secretaria, 403) (403 Forbidden) - 201 ms
 Tests
    ✓ responde 403 al rol secretaria
-Patients\Listar pacientes (200 OK) - 98 ms
+Patients\Listar pacientes (200 OK) - 253 ms
 Tests
    ✓ responde 200 con la lista paginada
-Patients\Buscar pacientes (200 OK) - 92 ms
+Patients\Buscar pacientes (200 OK) - 219 ms
 Tests
    ✓ responde 200 con los resultados
-Patients\Crear paciente (201 Created) - 249 ms
+Patients\Crear paciente (201 Created) - 248 ms
 Tests
    ✓ responde 201 y guarda patientId
-Patients\Crear paciente (medico, 403) (403 Forbidden) - 82 ms
+Patients\Crear paciente (medico, 403) (403 Forbidden) - 332 ms
 Tests
    ✓ responde 403 al rol medico
-Patients\Ver paciente (200 OK) - 86 ms
+Patients\Ver paciente (200 OK) - 221 ms
 Tests
    ✓ responde 200 con la ficha del paciente
-Patients\Actualizar paciente (200 OK) - 97 ms
+Patients\Actualizar paciente (200 OK) - 257 ms
 Tests
    ✓ responde 200 con el paciente actualizado
-Patients\Eliminar paciente (204 No Content) - 101 ms
+Patients\Eliminar paciente (204 No Content) - 222 ms
 Tests
    ✓ responde 204 (soft delete)
-Patients\Restaurar paciente (200 OK) - 209 ms
+Patients\Restaurar paciente (200 OK) - 243 ms
 Tests
    ✓ responde 200 con el paciente restaurado
-Patients\Verificar cedula (200 OK) - 94 ms
+Patients\Verificar cedula (200 OK) - 209 ms
 Tests
    ✓ responde 200 con el estado de la cédula
-Appointments\Agenda (200 OK) - 210 ms
+Appointments\Agenda (200 OK) - 278 ms
 Tests
    ✓ responde 200 con citas, bloqueos y horarios
-Appointments\Listar citas (200 OK) - 90 ms
+Appointments\Listar citas (200 OK) - 206 ms
 Tests
    ✓ responde 200 con la lista paginada
-Appointments\Crear cita (422 Unprocessable Content) - 165 ms
-Tests
-   ✕ responde 201 y guarda appointmentId
-      expected 422 to equal 201
-Appointments\Ver cita (200 OK) - 128 ms
-Tests
-   ✓ responde 200 con la cita
-Appointments\Reprogramar cita (422 Unprocessable Content) - 210 ms
-Tests
-   ✕ responde 200 con la cita reprogramada
-      expected 422 to equal 200
-Appointments\Cambiar estado (422 Unprocessable Content) - 90 ms
-Tests
-   ✕ responde 200 con el nuevo estado
-      expected 422 to equal 200
-Appointments\Citas por reprogramar (200 OK) - 118 ms
-Tests
-   ✓ admin: 403; médico y secretaria: 200 con motivo_reprogramar
-Appointments\Agenda (admin, 403) (403 Forbidden) - 85 ms
-Tests
-   ✓ responde 403 al rol admin
-Schedule\Hours\Listar horario (200 OK) - 95 ms
-Tests
-   ✓ responde 200 con los turnos
-Schedule\Hours\Crear turno (201 Created) - 91 ms
-Tests
-   ✓ responde 201 y guarda businessHourId
-Schedule\Hours\Actualizar turno (200 OK) - 116 ms
-Tests
-   ✓ responde 200 con el turno actualizado
-Schedule\Hours\Eliminar turno (200 OK) - 116 ms
-Tests
-   ✓ responde 200 con las citas afectadas
-Schedule\Blocks\Listar bloqueos (200 OK) - 213 ms
-Tests
-   ✓ responde 200 con los bloqueos vigentes
-Schedule\Blocks\Crear bloqueo dia completo (201 Created) - 116 ms
-Tests
-   ✓ crea el bloqueo y lista las citas afectadas
-Schedule\Blocks\Crear bloqueo parcial (201 Created) - 115 ms
-Tests
-   ✓ responde 201 con las citas afectadas
-Schedule\Blocks\Ver bloqueo (200 OK) - 138 ms
-Tests
-   ✓ responde 200 con el bloqueo
-Schedule\Blocks\Actualizar bloqueo (403 Forbidden) - 94 ms
-Tests
-   ✕ responde 200 con las citas afectadas
-      expected 403 to equal 200
-Schedule\Blocks\Ver citas afectadas (200 OK) - 101 ms
-Tests
-   ✓ admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes
-Schedule\Blocks\Eliminar bloqueo (403 Forbidden) - 91 ms
-Tests
-   ✕ responde 204 y reabre esos días
-      expected 403 to equal 204
-Schedule\Blocks\Terminar ahora (409 Conflict) - 87 ms
-Schedule\Horarios libres (200 OK) - 112 ms
+Appointments\Horarios libres (200 OK) - 255 ms
 Tests
    ✓ responde 200 con los horarios libres
-Consultations\Listar consultas (200 OK) - 93 ms
+Appointments\Crear cita (201 Created) - 322 ms
 Tests
-   ✓ responde 200 con la lista paginada
-Consultations\Historial del paciente (200 OK) - 93 ms
+   ✓ responde 201 y guarda appointmentId
+Appointments\Ver cita (200 OK) - 215 ms
 Tests
-   ✓ responde 200 con las consultas del paciente
-Consultations\Crear consulta (201 Created) - 117 ms
+   ✓ responde 200 con la cita
+Appointments\Reprogramar cita (200 OK) - 464 ms
 Tests
-   ✓ responde 201 y guarda consultationId
-Consultations\Ver consulta (200 OK) - 116 ms
+   ✓ responde 200 con la cita reprogramada
+Appointments\Cambiar estado (200 OK) - 402 ms
 Tests
-   ✓ responde 200
-Consultations\Corregir consulta (200 OK) - 111 ms
+   ✓ responde 200 con el nuevo estado
+Appointments\Citas por reprogramar (200 OK) - 239 ms
 Tests
-   ✓ responde 200
-Consultations\Crear consulta con control prenatal (422 Unprocessable Content) - 229 ms
-Tests
-   ✕ responde 201 con el control vinculado
-      expected 422 to equal 201
-Consultations\Listar consultas (secretaria, 403) (403 Forbidden) - 84 ms
-Tests
-   ✓ responde 403 al rol secretaria
-Notifications\Listar notificaciones (200 OK) - 120 ms
-Tests
-   ✓ responde 200 con las notificaciones propias paginadas
-Notifications\Contar no leidas (200 OK) - 86 ms
-Tests
-   ✓ responde 200 con el número de no leídas
-Notifications\Marcar como leida (404 Not Found) - 149 ms
-Tests
-   ✕ responde 204
-      expected 404 to equal 204
-Notifications\Marcar todas como leidas (200 OK) - 85 ms
-Tests
-   ✓ responde 200 con las actualizadas
-ConsultationTypes\Listar tipos de consulta (200 OK) - 145 ms
-Tests
-   ✓ responde 200 con el catálogo sin paginar
-ConsultationTypes\Crear tipo de consulta (201 Created) - 221 ms
-ConsultationTypes\Desactivar tipo de consulta (200 OK) - 200 ms
-Pregnancies\Listar embarazos (200 OK) - 109 ms
-Tests
-   ✓ responde 200 y pagina
-Pregnancies\Crear embarazo (201 Created) - 106 ms
-Tests
-   ✓ responde 201 (o 422 si la paciente ya tiene un embarazo en curso)
-Pregnancies\Ver embarazo (200 OK) - 100 ms
-Tests
-   ✓ responde 200 con sus controles
-Pregnancies\Corregir embarazo (200 OK) - 114 ms
-Tests
-   ✓ responde 200
-Pregnancies\Crear control prenatal (201 Created) - 109 ms
-Tests
-   ✓ responde 201 y calcula las semanas
-Pregnancies\Listar controles (200 OK) - 205 ms
-Tests
-   ✓ responde 200 en orden cronológico
-Pregnancies\Corregir control prenatal (200 OK) - 108 ms
-Tests
-   ✓ responde 200
-Pregnancies\Cerrar embarazo (200 OK) - 114 ms
-Tests
-   ✓ responde 200 o 422 si ya estaba cerrado
-Payments\Listar servicios (200 OK) - 203 ms
-Tests
-   ✓ responde 200 y guarda serviceId
-Payments\Registrar pago en efectivo (201 Created) - 166 ms
-Tests
-   ✓ responde 201, nace pagado y guarda paymentId
-Payments\Registrar transferencia (201 Created) - 107 ms
-Tests
-   ✓ responde 201 y nace pendiente
-Payments\Confirmar transferencia (200 OK) - 258 ms
-Tests
-   ✓ responde 200 o 409 si ya no estaba pendiente
-Payments\Anular pago (200 OK) - 131 ms
-Tests
-   ✓ responde 200 o 409 si ya estaba anulado
-Payments\Listar pagos (200 OK) - 105 ms
-Tests
-   ✓ responde 200
-Payments\Ver pago (200 OK) - 106 ms
-Tests
-   ✓ responde 200
-Payments\Recibo PDF (200 OK) - 4501 ms
-Tests
-   ✓ responde un PDF
-Payments\Cierre de caja (200 OK) - 122 ms
-Tests
-   ✓ responde 200 con los totales
-Payments\Cerrar caja (200 OK) - 113 ms
-Tests
-   ✓ responde 200 con la foto del cierre
-Payments\Cierre de caja PDF (200 OK) - 530 ms
-Tests
-   ✓ responde un PDF
-Payments\Cierre de caja (medico, 403) (403 Forbidden) - 86 ms
-Tests
-   ✓ responde 403 al rol medico
-Payments\Listar pagos (admin, 403) (403 Forbidden) - 203 ms
+   ✓ admin: 403; médico y secretaria: 200 con motivo_reprogramar
+Appointments\Agenda (admin, 403) (403 Forbidden) - 191 ms
 Tests
    ✓ responde 403 al rol admin
-Audit\Listar bitacora (200 OK) - 98 ms
+Schedule\Hours\Listar horario (200 OK) - 219 ms
 Tests
-   ✓ responde 200 con la bitácora paginada
-Audit\Listar bitacora (medico, 403) (403 Forbidden) - 81 ms
+   ✓ responde 200 con los turnos
+Schedule\Hours\Crear turno (201 Created) - 205 ms
+Tests
+   ✓ responde 201 y guarda businessHourId
+Schedule\Hours\Actualizar turno (200 OK) - 223 ms
+Tests
+   ✓ responde 200 con el turno actualizado
+Schedule\Hours\Eliminar turno (200 OK) - 321 ms
+Tests
+   ✓ responde 200 con las citas afectadas
+Schedule\Blocks\Listar bloqueos (200 OK) - 242 ms
+Tests
+   ✓ responde 200 con los bloqueos vigentes
+Schedule\Blocks\Crear bloqueo dia completo (201 Created) - 259 ms
+Tests
+   ✓ crea el bloqueo y lista las citas afectadas
+Schedule\Blocks\Crear bloqueo parcial (201 Created) - 247 ms
+Tests
+   ✓ responde 201 con las citas afectadas
+Schedule\Blocks\Ver bloqueo (200 OK) - 227 ms
+Tests
+   ✓ responde 200 con el bloqueo
+Schedule\Blocks\Actualizar bloqueo (200 OK) - 301 ms
+Tests
+   ✓ responde 200 con las citas afectadas
+Schedule\Blocks\Ver citas afectadas (200 OK) - 250 ms
+Tests
+   ✓ admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes
+Schedule\Blocks\Eliminar bloqueo (204 No Content) - 226 ms
+Tests
+   ✓ responde 204 y reabre esos días
+Schedule\Blocks\Terminar ahora (409 Conflict) - 216 ms
+Consultations\Listar consultas (200 OK) - 200 ms
+Tests
+   ✓ responde 200 con la lista paginada
+Consultations\Historial del paciente (200 OK) - 213 ms
+Tests
+   ✓ responde 200 con las consultas del paciente
+Consultations\Crear consulta (201 Created) - 295 ms
+Tests
+   ✓ responde 201 y guarda consultationId
+Consultations\Ver consulta (200 OK) - 275 ms
+Tests
+   ✓ responde 200
+Consultations\Corregir consulta (200 OK) - 254 ms
+Tests
+   ✓ responde 200
+Consultations\Listar consultas (secretaria, 403) (403 Forbidden) - 224 ms
+Tests
+   ✓ responde 403 al rol secretaria
+Notifications\Listar notificaciones (200 OK) - 213 ms
+Tests
+   ✓ responde 200 con las notificaciones propias paginadas
+Notifications\Contar no leidas (200 OK) - 217 ms
+Tests
+   ✓ responde 200 con el número de no leídas
+Notifications\Marcar como leida (204 No Content) - 198 ms
+Tests
+   ✓ responde 204
+Notifications\Marcar todas como leidas (200 OK) - 198 ms
+Tests
+   ✓ responde 200 con las actualizadas
+ConsultationTypes\Listar tipos de consulta (200 OK) - 205 ms
+Tests
+   ✓ responde 200 con el catálogo sin paginar
+ConsultationTypes\Crear tipo de consulta (201 Created) - 223 ms
+ConsultationTypes\Desactivar tipo de consulta (200 OK) - 206 ms
+Pregnancies\Listar embarazos (200 OK) - 263 ms
+Tests
+   ✓ responde 200 y pagina
+Pregnancies\Crear embarazo (201 Created) - 245 ms
+Tests
+   ✓ responde 201 (o 422 si la paciente ya tiene un embarazo en curso)
+Pregnancies\Ver embarazo (200 OK) - 353 ms
+Tests
+   ✓ responde 200 con sus controles
+Pregnancies\Corregir embarazo (200 OK) - 252 ms
+Tests
+   ✓ responde 200
+Pregnancies\Crear control prenatal (201 Created) - 392 ms
+Tests
+   ✓ responde 201 y calcula las semanas
+Pregnancies\Crear consulta con control prenatal (201 Created) - 265 ms
+Tests
+   ✓ responde 201 con el control vinculado
+Pregnancies\Listar controles (200 OK) - 333 ms
+Tests
+   ✓ responde 200 en orden cronológico
+Pregnancies\Corregir control prenatal (200 OK) - 228 ms
+Tests
+   ✓ responde 200
+Pregnancies\Cerrar embarazo (200 OK) - 254 ms
+Tests
+   ✓ responde 200 o 422 si ya estaba cerrado
+Payments\Listar servicios (200 OK) - 193 ms
+Tests
+   ✓ responde 200 y guarda serviceId
+Payments\Registrar pago en efectivo (201 Created) - 265 ms
+Tests
+   ✓ responde 201, nace pagado y guarda paymentId
+Payments\Registrar transferencia (201 Created) - 249 ms
+Tests
+   ✓ responde 201 y nace pendiente
+Payments\Confirmar transferencia (200 OK) - 235 ms
+Tests
+   ✓ responde 200 o 409 si ya no estaba pendiente
+Payments\Anular pago (200 OK) - 442 ms
+Tests
+   ✓ responde 200 o 409 si ya estaba anulado
+Payments\Listar pagos (200 OK) - 244 ms
+Tests
+   ✓ responde 200
+Payments\Ver pago (200 OK) - 281 ms
+Tests
+   ✓ responde 200
+Payments\Recibo PDF (200 OK) - 866 ms
+Tests
+   ✓ responde un PDF
+Payments\Cierre de caja (200 OK) - 247 ms
+Tests
+   ✓ responde 200 con los totales
+Payments\Cerrar caja (200 OK) - 258 ms
+Tests
+   ✓ responde 200 con la foto del cierre
+Payments\Cierre de caja PDF (200 OK) - 896 ms
+Tests
+   ✓ responde un PDF
+Payments\Cierre de caja (medico, 403) (403 Forbidden) - 200 ms
 Tests
    ✓ responde 403 al rol medico
-Reports\Reporte de ingresos del mes (200 OK) - 114 ms
+Payments\Listar pagos (admin, 403) (403 Forbidden) - 205 ms
+Tests
+   ✓ responde 403 al rol admin
+Audit\Listar bitacora (200 OK) - 261 ms
+Tests
+   ✓ responde 200 con la bitácora paginada
+Audit\Listar bitacora (medico, 403) (403 Forbidden) - 207 ms
+Tests
+   ✓ responde 403 al rol medico
+Reports\Reporte de ingresos del mes (200 OK) - 213 ms
 Tests
    ✓ responde una fila por día y los totales
-Reports\Reporte de ingresos del año (200 OK) - 97 ms
+Reports\Reporte de ingresos del año (200 OK) - 213 ms
 Tests
    ✓ responde una fila por mes
-Reports\Reporte de ingresos PDF (200 OK) - 513 ms
+Reports\Reporte de ingresos PDF (200 OK) - 902 ms
 Tests
    ✓ responde un PDF
 Reports\Dashboard (200 OK) - 232 ms
 Tests
    ✓ responde el resumen de hoy
-Reports\Disponibilidad de la agenda (200 OK) - 125 ms
+Reports\Disponibilidad de la agenda (200 OK) - 286 ms
 Tests
    ✓ responde el resumen y un día por fecha
-Reports\Disponibilidad PDF (200 OK) - 507 ms
+Reports\Disponibilidad PDF (200 OK) - 861 ms
 Tests
    ✓ responde un PDF
-Reports\Reporte de pacientes del mes (200 OK) - 207 ms
+Reports\Reporte de pacientes del mes (200 OK) - 214 ms
 Tests
    ✓ responde las altas por día, el total acumulado y las distribuciones
-Reports\Reporte de pacientes PDF (200 OK) - 411 ms
+Reports\Reporte de pacientes PDF (200 OK) - 790 ms
 Tests
    ✓ responde un PDF
-Reports\Reporte de citas del mes (200 OK) - 200 ms
+Reports\Reporte de citas del mes (200 OK) - 242 ms
 Tests
    ✓ responde las citas por día y estado, la tasa de inasistencia y el desglose por tipo
-Reports\Reporte de citas PDF (200 OK) - 454 ms
+Reports\Reporte de citas PDF (200 OK) - 928 ms
 Tests
    ✓ responde un PDF
-Reports\Dashboard (secretaria, 403) (403 Forbidden) - 83 ms
+Reports\Dashboard (secretaria, 403) (403 Forbidden) - 195 ms
 Tests
    ✓ responde 403 al rol secretaria
-Reports\Reporte de ingresos del mes (secretaria, 403) (403 Forbidden) - 82 ms
+Reports\Reporte de ingresos del mes (secretaria, 403) (403 Forbidden) - 231 ms
 Tests
    ✓ responde 403 al rol secretaria
-Cierre de sesion\Logout admin (204 No Content) - 87 ms
+Cierre de sesion\Logout admin (204 No Content) - 199 ms
 Tests
    ✓ responde 204 y revoca solo el token de admin
-Cierre de sesion\Logout medico (204 No Content) - 91 ms
+Cierre de sesion\Logout medico (204 No Content) - 226 ms
 Tests
    ✓ responde 204 y revoca solo el token de medico
-Cierre de sesion\Logout secretaria (204 No Content) - 89 ms
+Cierre de sesion\Logout secretaria (204 No Content) - 187 ms
 Tests
    ✓ responde 204 y revoca solo el token de secretaria
 
 📊 Execution Summary
-┌───────────────┬───────────────────────────┐
-│ Metric        │          Result           │
-├───────────────┼───────────────────────────┤
-│ Status        │          ✗ FAIL           │
-├───────────────┼───────────────────────────┤
-│ Requests      │ 101 (93 Passed, 8 Failed) │
-├───────────────┼───────────────────────────┤
-│ Tests         │           90/98           │
-├───────────────┼───────────────────────────┤
-│ Assertions    │            0/0            │
-├───────────────┼───────────────────────────┤
-│ Duration (ms) │           44907           │
-└───────────────┴───────────────────────────┘
+┌───────────────┬──────────────────┐
+│ Metric        │      Result      │
+├───────────────┼──────────────────┤
+│ Status        │      ✓ PASS      │
+├───────────────┼──────────────────┤
+│ Requests      │ 101 (101 Passed) │
+├───────────────┼──────────────────┤
+│ Tests         │      98/98       │
+├───────────────┼──────────────────┤
+│ Assertions    │       0/0        │
+├───────────────┼──────────────────┤
+│ Duration (ms) │      90534       │
+└───────────────┴──────────────────┘

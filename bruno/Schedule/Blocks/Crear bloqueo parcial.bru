@@ -22,7 +22,7 @@ body:json {
 
 script:post-response {
   if (res.getStatus() === 201) {
-    bru.setEnvVar("scheduleBlockId", res.getBody().data.id);
+    bru.setVar("ausenciaBlockId", res.getBody().data.id);
   }
 }
 

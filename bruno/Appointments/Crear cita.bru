@@ -1,7 +1,7 @@
 meta {
   name: Crear cita
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
@@ -33,7 +33,7 @@ tests {
 }
 
 docs {
-  Solo secretaria. Ejecute antes **Schedule/Horarios libres**, que guarda el primer horario libre en `slot` y su fin (+15 min) en `slotFin`. `consultation_type_id` es opcional (tipos activos).
+  Solo secretaria. Ejecute antes **Appointments/Horarios libres**, que guarda el primer horario libre en `slot` y su fin (+15 min) en `slotFin`. `consultation_type_id` es opcional (tipos activos).
   Rechaza (422) fechas pasadas, días sin atención o bloqueados, horas fuera de los turnos y horarios ocupados.
 }
 
