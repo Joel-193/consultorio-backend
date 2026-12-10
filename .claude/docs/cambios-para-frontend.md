@@ -410,3 +410,14 @@ Formato y estados: ver "Coordinación con el frontend" en `CLAUDE.md` del backen
   resumen de montos del Inicio a la secretaria (el Inicio de la secretaria no debe llamar a `/dashboard`); tratar `pagos: []`
   como «sin detalle» en el cierre de caja del administrador.
 - Commit relacionado: `4a02c1d` (backend).
+
+## 2026-12-09 - Aviso al médico de citas nuevas y reprogramadas (B-20)
+**Estado:** Pendiente
+
+- Qué cambió: al agendar (`POST /appointments`) o reprogramar (`PUT /appointments/{id}` con fecha u hora) una cita, se crea una notificación
+  de tipo `cita_creada` para los médicos activos (nunca para la secretaria que la registra). Título «Cita nueva» y mensaje
+  «Cita nueva: {paciente} el dd/mm/aaaa a las hh:mm.» (o «Cita reprogramada: …»). Editar solo las notas no avisa.
+- Endpoints o datos afectados: `GET /notifications` (nuevo valor de `tipo`), `GET /notifications/unread-count`.
+- Qué debe hacer el frontend: añadir `cita_creada` al tipo de `src/types/notification.ts` (hoy no lo incluye) y mostrarlo en la campana.
+  El enlace puede llevar a la agenda del día de `datos.fecha`. No requiere acción del usuario.
+- Commit relacionado: `8665136` (backend).

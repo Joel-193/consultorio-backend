@@ -57,7 +57,7 @@ Las fechas **dentro de los mensajes** van como `dd/MM/yyyy` (p. ej. "Ya existe u
 | `estado` (embarazo) | `en_curso`, `finalizado` |
 | `riesgo` (embarazo) | `bajo`, `alto` |
 | `dia_semana` | `1` lunes … `7` domingo (ISO) |
-| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado`, `ausencia_creada`, `ausencia_terminada` |
+| `tipo` (notificación) | `turno_editado`, `turno_eliminado`, `bloqueo_creado`, `bloqueo_editado`, `ausencia_creada`, `ausencia_terminada`, `embarazo_sin_cierre`, `cita_creada` (al médico, cuando la secretaria agenda o reprograma una cita) |
 | `tipo` (bloqueo) | `cierre_consultorio`, `ausencia_medico` |
 | `estado` (bloqueo) | `proximo`, `en_curso`, `pasado` (calculado) |
 
