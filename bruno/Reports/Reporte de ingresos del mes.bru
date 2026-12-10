@@ -5,15 +5,15 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/reports/payments?period=month&year=2026&month=11
+  url: {{baseUrl}}/reports/payments?period=month&year={{year}}&month={{month}}
   body: none
   auth: bearer
 }
 
 params:query {
   period: month
-  year: 2026
-  month: 11
+  year: {{year}}
+  month: {{month}}
 }
 
 tests {

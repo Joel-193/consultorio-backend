@@ -22,14 +22,23 @@ script:pre-request {
 
   bru.setVar("date", date.toISOString().slice(0, 10));
   bru.setVar("dateTo", new Date(date.getTime() + 6 * unDia).toISOString().slice(0, 10));
+  // Fechas de referencia para las pruebas: año y mes en curso, hoy, y bloqueos a 9 y 20 días (nunca fechas fijas).
+  const hoy = new Date(Date.now() - 5 * 60 * 60 * 1000);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  bru.setVar("year", hoy.getUTCFullYear());
+  bru.setVar("month", hoy.getUTCMonth() + 1);
+  bru.setVar("today", iso(hoy));
+  bru.setVar("blockDate", iso(new Date(hoy.getTime() + 9 * unDia)));
+  bru.setVar("blockDateTo", iso(new Date(hoy.getTime() + 10 * unDia)));
+  bru.setVar("newBlockDate", iso(new Date(hoy.getTime() + 20 * unDia)));
 }
 
 docs {
   API REST del sistema del consultorio gineco-obstétrico.
 
   1. Seleccione el environment **local** y ejecute `php artisan serve`.
-  2. Ejecute uno de los requests de **Auth/Login**: el token se guarda en `token`
-     y el resto de requests lo envía como Bearer automáticamente.
+  2. Ejecute los **Auth/Login**: cada rol guarda su token en `token_admin`, `token_medico` o `token_secretaria`,
+     y cada petición usa el token del rol que indica la tabla de permisos de API.md.
   3. Usuarios de prueba (seeder): admin, medico y secretaria `@consultorio.test`, clave `password`.
 
   Permisos: usuarios → admin; pacientes → secretaria (lectura médico);

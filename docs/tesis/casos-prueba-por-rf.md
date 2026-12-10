@@ -23,7 +23,7 @@
 | RF09–RF13 Embarazos y controles | 53 |
 | RF10–RF13 Consultas | 36 |
 | RF10–RF13 Consultas y embarazos (fechas) | 4 |
-| RF14 y RF26–RF27 Horarios libres | 25 |
+| RF14 y RF26–RF27 Horarios libres | 26 |
 | RF14–RF18 Citas | 42 |
 | RF14–RF18 Citas (aviso al médico) | 5 |
 | RF19–RF21 Pagos | 26 |
@@ -38,9 +38,9 @@
 | Soporte: seeders (B-01) | 2 |
 | Tipos de consulta (módulo adicional) | 8 |
 | Transversal (API) | 5 |
-| **Total** | **545** |
+| **Total** | **546** |
 
-Las 545 declaraciones producen 712 ejecuciones: los casos con `->with(...)` (datasets) se ejecutan una vez por cada dato.
+Las 546 declaraciones producen 713 ejecuciones: los casos con `->with(...)` (datasets) se ejecutan una vez por cada dato.
 
 ## Detalle
 
@@ -361,234 +361,235 @@ Las 545 declaraciones producen 712 ejecuciones: los casos con `->with(...)` (dat
 | CP-313 | RF14 y RF26–RF27 Horarios libres | frees the range of the appointment being edited | `tests/Feature/Http/Controllers/AvailableSlotControllerTest.php:32` | Pasa (2026-12-09) |
 | CP-314 | RF14 y RF26–RF27 Horarios libres | returns no slots and the reason when the clinic does not attend | `tests/Feature/Http/Controllers/AvailableSlotControllerTest.php:41` | Pasa (2026-12-09) |
 | CP-315 | RF14 y RF26–RF27 Horarios libres | returns 422 without a valid date | `tests/Feature/Http/Controllers/AvailableSlotControllerTest.php:51` | Pasa (2026-12-09) |
-| CP-316 | RF14 y RF26–RF27 Horarios libres | accepts a free slot inside business hours | `tests/Feature/Services/AgendaServiceTest.php:25` | Pasa (2026-12-09) |
-| CP-317 | RF14 y RF26–RF27 Horarios libres | rejects dates and times in the past | `tests/Feature/Services/AgendaServiceTest.php:35` | Pasa (2026-12-09) |
-| CP-318 | RF14 y RF26–RF27 Horarios libres | rejects days without business hours | `tests/Feature/Services/AgendaServiceTest.php:42` | Pasa (2026-12-09) |
-| CP-319 | RF14 y RF26–RF27 Horarios libres | rejects times outside the shifts or appointments that would end after closing | `tests/Feature/Services/AgendaServiceTest.php:46` | Pasa (2026-12-09) |
-| CP-320 | RF14 y RF26–RF27 Horarios libres | rejects a fully blocked day with its reason | `tests/Feature/Services/AgendaServiceTest.php:53` | Pasa (2026-12-09) |
-| CP-321 | RF14 y RF26–RF27 Horarios libres | rejects any day inside a multi-day block | `tests/Feature/Services/AgendaServiceTest.php:59` | Pasa (2026-12-09) |
-| CP-322 | RF14 y RF26–RF27 Horarios libres | rejects only the blocked hours of a partial block | `tests/Feature/Services/AgendaServiceTest.php:66` | Pasa (2026-12-09) |
-| CP-323 | RF14 y RF26–RF27 Horarios libres | rejects an appointment overlapping another scheduled one | `tests/Feature/Services/AgendaServiceTest.php:73` | Pasa (2026-12-09) |
-| CP-324 | RF14 y RF26–RF27 Horarios libres | ignores cancelled appointments and the appointment being rescheduled | `tests/Feature/Services/AgendaServiceTest.php:79` | Pasa (2026-12-09) |
-| CP-325 | RF14 y RF26–RF27 Horarios libres | accepts any range that fits in a shift, down to the minimum duration | `tests/Feature/Services/AgendaServiceTest.php:89` | Pasa (2026-12-09) |
-| CP-326 | RF14 y RF26–RF27 Horarios libres | rejects an appointment that goes past the end of its shift | `tests/Feature/Services/AgendaServiceTest.php:97` | Pasa (2026-12-09) |
-| CP-327 | RF14 y RF26–RF27 Horarios libres | rejects a range that crosses a partial block | `tests/Feature/Services/AgendaServiceTest.php:104` | Pasa (2026-12-09) |
-| CP-328 | RF14 y RF26–RF27 Horarios libres | rejects a long appointment that runs into another one | `tests/Feature/Services/AgendaServiceTest.php:112` | Pasa (2026-12-09) |
-| CP-329 | RF14 y RF26–RF27 Horarios libres | returns the shifts minus appointments, partial blocks and the past | `tests/Feature/Services/AgendaServiceTest.php:122` | Pasa (2026-12-09) |
-| CP-330 | RF14 y RF26–RF27 Horarios libres | counts the ignored appointment as free | `tests/Feature/Services/AgendaServiceTest.php:135` | Pasa (2026-12-09) |
-| CP-331 | RF14 y RF26–RF27 Horarios libres | lists every 15 minute start that leaves at least 15 free minutes | `tests/Feature/Services/AgendaServiceTest.php:144` | Pasa (2026-12-09) |
-| CP-332 | RF14 y RF26–RF27 Horarios libres | excludes taken ranges, partially blocked hours and past times | `tests/Feature/Services/AgendaServiceTest.php:151` | Pasa (2026-12-09) |
-| CP-333 | RF14 y RF26–RF27 Horarios libres | returns no slots for closed, blocked or past days | `tests/Feature/Services/AgendaServiceTest.php:162` | Pasa (2026-12-09) |
-| CP-334 | RF14 y RF26–RF27 Horarios libres | returns the scheduled appointments inside the block | `tests/Feature/Services/AgendaServiceTest.php:170` | Pasa (2026-12-09) |
-| CP-335 | RF14 y RF26–RF27 Horarios libres | leaves out appointments that already ended, comparing the date and the time in Guayaquil | `tests/Feature/Services/AgendaServiceTest.php:179` | Pasa (2026-12-09) |
-| CP-336 | RF14–RF18 Citas | returns 401 when no token is provided | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:21` | Pasa (2026-12-09) |
-| CP-337 | RF14–RF18 Citas | returns 403 when an admin lists appointments | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:25` | Pasa (2026-12-09) |
-| CP-338 | RF14–RF18 Citas | filters by date, status and patient | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:32` | Pasa (2026-12-09) |
-| CP-339 | RF14–RF18 Citas | orders by date and time | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:47` | Pasa (2026-12-09) |
-| CP-340 | RF14–RF18 Citas | sorts by date descending, most recent first | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:58` | Pasa (2026-12-09) |
-| CP-341 | RF14–RF18 Citas | sorts by status in both directions with date and time as tiebreakers | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:70` | Pasa (2026-12-09) |
-| CP-342 | RF14–RF18 Citas | paginates appointments of the same slot in a stable order | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:85` | Pasa (2026-12-09) |
-| CP-343 | RF14–RF18 Citas | returns 422 when the sort value is not allowed | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:94` | Pasa (2026-12-09) |
-| CP-344 | RF14–RF18 Citas | returns the appointments, blocks and business hours of the range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:102` | Pasa (2026-12-09) |
-| CP-345 | RF14–RF18 Citas | returns 422 when the range is missing or longer than 62 days | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:122` | Pasa (2026-12-09) |
-| CP-346 | RF14–RF18 Citas | schedules an appointment registered by the current user | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:134` | Pasa (2026-12-09) |
-| CP-347 | RF14–RF18 Citas | returns 422 with the reason when the slot is not bookable | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:159` | Pasa (2026-12-09) |
-| CP-348 | RF14–RF18 Citas | returns 422 when required fields are missing or the patient was deleted | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:179` | Pasa (2026-12-09) |
-| CP-349 | RF14–RF18 Citas | returns 422 instead of 500 when another booking takes the slot first | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:193` | Pasa (2026-12-09) |
-| CP-350 | RF14–RF18 Citas | returns 422 when a concurrent booking overlaps only part of the range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:214` | Pasa (2026-12-09) |
-| CP-351 | RF14–RF18 Citas | returns 403 when the physician schedules an appointment | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:235` | Pasa (2026-12-09) |
-| CP-352 | RF14–RF18 Citas | rejects an appointment that runs into a partial block | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:244` | Pasa (2026-12-09) |
-| CP-353 | RF14–RF18 Citas | lets an appointment be lengthened or moved over its own range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:253` | Pasa (2026-12-09) |
-| CP-354 | RF14–RF18 Citas | stores the consultation type and only accepts active ones | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:267` | Pasa (2026-12-09) |
-| CP-355 | RF14–RF18 Citas | keeps a type deactivated after the appointment was booked | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:282` | Pasa (2026-12-09) |
-| CP-356 | RF14–RF18 Citas | returns the appointment with the patient and who scheduled it | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:293` | Pasa (2026-12-09) |
-| CP-357 | RF14–RF18 Citas | reschedules to a free slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:305` | Pasa (2026-12-09) |
-| CP-358 | RF14–RF18 Citas | allows changing only the time of the same day, including its own slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:315` | Pasa (2026-12-09) |
-| CP-359 | RF14–RF18 Citas | returns 422 when rescheduling into a blocked day | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:323` | Pasa (2026-12-09) |
-| CP-360 | RF14–RF18 Citas | returns 422 when the appointment is no longer scheduled | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:333` | Pasa (2026-12-09) |
-| CP-361 | RF14–RF18 Citas | cancels a future appointment and frees its slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:344` | Pasa (2026-12-09) |
-| CP-362 | RF14–RF18 Citas | lets the physician mark today\ | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:356` | Pasa (2026-12-09) |
-| CP-363 | RF14–RF18 Citas | returns 422 for invalid transitions | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:366` | Pasa (2026-12-09) |
-| CP-364 | RF14–RF18 Citas | returns 403 when an admin changes the status | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:381` | Pasa (2026-12-09) |
-| CP-365 | RF14–RF18 Citas | tells the physician which appointments already have a consultation | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:392` | Pasa (2026-12-09) |
-| CP-366 | RF14–RF18 Citas | includes the consultation id in the appointment detail and after a status change for the physician | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:408` | Pasa (2026-12-09) |
-| CP-367 | RF14–RF18 Citas | ignores a consultation that was soft deleted | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:424` | Pasa (2026-12-09) |
-| CP-368 | RF14–RF18 Citas | omits the field for the secretary in every appointment endpoint | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:432` | Pasa (2026-12-09) |
-| CP-369 | RF14–RF18 Citas | loads the consultations with a fixed number of queries | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:444` | Pasa (2026-12-09) |
-| CP-370 | RF14–RF18 Citas | does not expose a delete endpoint: appointments are cancelled | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:470` | Pasa (2026-12-09) |
-| CP-371 | RF14–RF18 Citas | keeps business hours as the only source of the agenda | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:477` | Pasa (2026-12-09) |
-| CP-372 | RF14–RF18 Citas | allows marking as attended an appointment of today that has already started | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:12` | Pasa (2026-12-09) |
-| CP-373 | RF14–RF18 Citas | refuses marking as attended or no-show an appointment of today that has not started | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:18` | Pasa (2026-12-09) |
-| CP-374 | RF14–RF18 Citas | still allows cancelling an appointment of today before it starts | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:28` | Pasa (2026-12-09) |
-| CP-375 | RF14–RF18 Citas | lists the pending appointments the agenda no longer allows, with the reason | `tests/Feature/Http/Controllers/ToRescheduleTest.php:24` | Pasa (2026-12-09) |
-| CP-376 | RF14–RF18 Citas | forbids the admin | `tests/Feature/Http/Controllers/ToRescheduleTest.php:38` | Pasa (2026-12-09) |
-| CP-377 | RF14–RF18 Citas | drops an appointment once it is rescheduled or cancelled | `tests/Feature/Http/Controllers/ToRescheduleTest.php:44` | Pasa (2026-12-09) |
-| CP-378 | RF14–RF18 Citas (aviso al médico) | notifies only the active physician when the secretary books an appointment | `tests/Feature/AppointmentCreatedNotificationTest.php:19` | Pasa (2026-12-09) |
-| CP-379 | RF14–RF18 Citas (aviso al médico) | lets the physician read the appointment notification | `tests/Feature/AppointmentCreatedNotificationTest.php:39` | Pasa (2026-12-09) |
-| CP-380 | RF14–RF18 Citas (aviso al médico) | notifies the physician when the secretary reschedules an appointment | `tests/Feature/AppointmentCreatedNotificationTest.php:58` | Pasa (2026-12-09) |
-| CP-381 | RF14–RF18 Citas (aviso al médico) | does not notify when the secretary only edits the notes | `tests/Feature/AppointmentCreatedNotificationTest.php:68` | Pasa (2026-12-09) |
-| CP-382 | RF14–RF18 Citas (aviso al médico) | does not notify when there is no active physician | `tests/Feature/AppointmentCreatedNotificationTest.php:77` | Pasa (2026-12-09) |
-| CP-383 | RF19–RF21 Pagos | returns 401 when no token is provided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:34` | Pasa (2026-12-09) |
-| CP-384 | RF19–RF21 Pagos | lets the administrator read the cash closing totals, but not the payments, receipts nor change them | `tests/Feature/Http/Controllers/PaymentControllerTest.php:39` | Pasa (2026-12-09) |
-| CP-385 | RF19–RF21 Pagos | returns 403 to the physician on every payment endpoint | `tests/Feature/Http/Controllers/PaymentControllerTest.php:54` | Pasa (2026-12-09) |
-| CP-386 | RF19–RF21 Pagos | does not expose update or delete: payments are voided, never edited | `tests/Feature/Http/Controllers/PaymentControllerTest.php:67` | Pasa (2026-12-09) |
-| CP-387 | RF19–RF21 Pagos | registers a cash payment as paid with the next receipt number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:77` | Pasa (2026-12-09) |
-| CP-388 | RF19–RF21 Pagos | registers a transfer as pending until it is confirmed | `tests/Feature/Http/Controllers/PaymentControllerTest.php:95` | Pasa (2026-12-09) |
-| CP-389 | RF19–RF21 Pagos | rejects an amount above the price of the service but accepts the price and a discount | `tests/Feature/Http/Controllers/PaymentControllerTest.php:107` | Pasa (2026-12-09) |
-| CP-390 | RF19–RF21 Pagos | requires the receipt reference of a transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:120` | Pasa (2026-12-09) |
-| CP-391 | RF19–RF21 Pagos | rejects invalid payments | `tests/Feature/Http/Controllers/PaymentControllerTest.php:128` | Pasa (2026-12-09) |
-| CP-392 | RF19–RF21 Pagos | rejects an inactive service and a deleted patient | `tests/Feature/Http/Controllers/PaymentControllerTest.php:142` | Pasa (2026-12-09) |
-| CP-393 | RF19–RF21 Pagos | links the payment to a consultation of the same patient only | `tests/Feature/Http/Controllers/PaymentControllerTest.php:154` | Pasa (2026-12-09) |
-| CP-394 | RF19–RF21 Pagos | links the payment to the consultation of an attended appointment of the patient | `tests/Feature/Http/Controllers/PaymentControllerTest.php:166` | Pasa (2026-12-09) |
-| CP-395 | RF19–RF21 Pagos | never reuses the number of a voided payment | `tests/Feature/Http/Controllers/PaymentControllerTest.php:190` | Pasa (2026-12-09) |
-| CP-396 | RF19–RF21 Pagos | keeps receipt numbers unique in the database | `tests/Feature/Http/Controllers/PaymentControllerTest.php:200` | Pasa (2026-12-09) |
-| CP-397 | RF19–RF21 Pagos | confirms a pending transfer and records who did it | `tests/Feature/Http/Controllers/PaymentControllerTest.php:209` | Pasa (2026-12-09) |
-| CP-398 | RF19–RF21 Pagos | returns 409 for a payment that is not a pending transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:221` | Pasa (2026-12-09) |
-| CP-399 | RF19–RF21 Pagos | voids a payment with its reason, keeping who and when | `tests/Feature/Http/Controllers/PaymentControllerTest.php:232` | Pasa (2026-12-09) |
-| CP-400 | RF19–RF21 Pagos | requires a reason | `tests/Feature/Http/Controllers/PaymentControllerTest.php:244` | Pasa (2026-12-09) |
-| CP-401 | RF19–RF21 Pagos | returns 409 when the payment is already voided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:254` | Pasa (2026-12-09) |
-| CP-402 | RF19–RF21 Pagos | lists the most recent first and filters by patient, state, method and period | `tests/Feature/Http/Controllers/PaymentControllerTest.php:265` | Pasa (2026-12-09) |
-| CP-403 | RF19–RF21 Pagos | searches by patient name or receipt number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:276` | Pasa (2026-12-09) |
-| CP-404 | RF19–RF21 Pagos | returns the receipt as an inline PDF named after its number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:288` | Pasa (2026-12-09) |
-| CP-405 | RF19–RF21 Pagos | prints a receipt, never an invoice, and marks it when voided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:299` | Pasa (2026-12-09) |
-| CP-406 | RF19–RF21 Pagos | warns on the receipt of a pending transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:313` | Pasa (2026-12-09) |
-| CP-407 | RF19–RF21 Pagos | lists the catalog with prices, optionally only the active ones | `tests/Feature/Http/Controllers/PaymentControllerTest.php:323` | Pasa (2026-12-09) |
-| CP-408 | RF19–RF21 Pagos | stores the database checks: a cash payment is never pending and a transfer needs its reference | `tests/Feature/Http/Controllers/PaymentControllerTest.php:335` | Pasa (2026-12-09) |
-| CP-409 | RF19–RF21 Pagos y cierre de caja | totals the day by method and leaves voided payments apart | `tests/Feature/Http/Controllers/CashClosingTest.php:14` | Pasa (2026-12-09) |
-| CP-410 | RF19–RF21 Pagos y cierre de caja | closes a past day and rejects a future one | `tests/Feature/Http/Controllers/CashClosingTest.php:34` | Pasa (2026-12-09) |
-| CP-411 | RF19–RF21 Pagos y cierre de caja | returns zero totals for a day without payments | `tests/Feature/Http/Controllers/CashClosingTest.php:43` | Pasa (2026-12-09) |
-| CP-412 | RF19–RF21 Pagos y cierre de caja | shows the physician whether each consultation was paid | `tests/Feature/Http/Controllers/CashClosingTest.php:50` | Pasa (2026-12-09) |
-| CP-413 | RF19–RF21 Pagos y cierre de caja | closes the till with a snapshot of the totals and flags later changes | `tests/Feature/Http/Controllers/CashClosingTest.php:65` | Pasa (2026-12-09) |
-| CP-414 | RF19–RF21 Pagos y cierre de caja | closes a past day but not a future one | `tests/Feature/Http/Controllers/CashClosingTest.php:91` | Pasa (2026-12-09) |
-| CP-415 | RF19–RF21 Pagos y cierre de caja | lets only the secretary close the till | `tests/Feature/Http/Controllers/CashClosingTest.php:100` | Pasa (2026-12-09) |
-| CP-416 | RF19–RF21 Pagos y cierre de caja | prints the cash closing of the day as a PDF | `tests/Feature/Http/Controllers/CashClosingTest.php:107` | Pasa (2026-12-09) |
-| CP-417 | RF22 Reporte de pacientes | reports the patients registered in a month day by day up to today | `tests/Feature/Http/Controllers/PatientsReportTest.php:14` | Pasa (2026-12-09) |
-| CP-418 | RF22 Reporte de pacientes | reports the patients of a year month by month | `tests/Feature/Http/Controllers/PatientsReportTest.php:32` | Pasa (2026-12-09) |
-| CP-419 | RF22 Reporte de pacientes | distributes the active patients by marital status and age without leaking personal data | `tests/Feature/Http/Controllers/PatientsReportTest.php:47` | Pasa (2026-12-09) |
-| CP-420 | RF22 Reporte de pacientes | answers a month without registrations with zeros and every category | `tests/Feature/Http/Controllers/PatientsReportTest.php:64` | Pasa (2026-12-09) |
-| CP-421 | RF22 Reporte de pacientes | validates the period of the report | `tests/Feature/Http/Controllers/PatientsReportTest.php:73` | Pasa (2026-12-09) |
-| CP-422 | RF22 Reporte de pacientes | lets every role see the report and print it | `tests/Feature/Http/Controllers/PatientsReportTest.php:84` | Pasa (2026-12-09) |
-| CP-423 | RF22 Reporte de pacientes | leaves out the days without registrations from the PDF when asked | `tests/Feature/Http/Controllers/PatientsReportTest.php:94` | Pasa (2026-12-09) |
-| CP-424 | RF22 Reporte de pacientes | requires a session | `tests/Feature/Http/Controllers/PatientsReportTest.php:114` | Pasa (2026-12-09) |
-| CP-425 | RF23 Reporte de citas | reports the appointments of a month per day and per state up to the end of the month | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:29` | Pasa (2026-12-09) |
-| CP-426 | RF23 Reporte de citas | reports the appointments of a year month by month | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:51` | Pasa (2026-12-09) |
-| CP-427 | RF23 Reporte de citas | computes the no-show rate only over the resolved appointments | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:66` | Pasa (2026-12-09) |
-| CP-428 | RF23 Reporte de citas | leaves the no-show rate empty when nothing was resolved | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:79` | Pasa (2026-12-09) |
-| CP-429 | RF23 Reporte de citas | breaks the appointments down by consultation type | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:92` | Pasa (2026-12-09) |
-| CP-430 | RF23 Reporte de citas | does not list patients nor appointments | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:111` | Pasa (2026-12-09) |
-| CP-431 | RF23 Reporte de citas | validates the period of the report and accepts a month still to come | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:120` | Pasa (2026-12-09) |
-| CP-432 | RF23 Reporte de citas | accepts the months ahead because appointments are scheduled in advance | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:130` | Pasa (2026-12-09) |
-| CP-433 | RF23 Reporte de citas | lets every role see the report and print it | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:139` | Pasa (2026-12-09) |
-| CP-434 | RF23 Reporte de citas | leaves out the days without appointments from the PDF when asked | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:149` | Pasa (2026-12-09) |
-| CP-435 | RF23 Reporte de citas | requires a session | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:169` | Pasa (2026-12-09) |
-| CP-436 | RF24 Reporte de pagos | reports the income of a month day by day up to today | `tests/Feature/Http/Controllers/ReportControllerTest.php:15` | Pasa (2026-12-09) |
-| CP-437 | RF24 Reporte de pagos | reports the income of a year month by month | `tests/Feature/Http/Controllers/ReportControllerTest.php:47` | Pasa (2026-12-09) |
-| CP-438 | RF24 Reporte de pagos | validates the period of the report | `tests/Feature/Http/Controllers/ReportControllerTest.php:63` | Pasa (2026-12-09) |
-| CP-439 | RF24 Reporte de pagos | lets the administrator and the physician see the income report and print it | `tests/Feature/Http/Controllers/ReportControllerTest.php:74` | Pasa (2026-12-09) |
-| CP-440 | RF24 Reporte de pagos | keeps the income report from the secretary, who sees the payments themselves (B-08) | `tests/Feature/Http/Controllers/ReportControllerTest.php:84` | Pasa (2026-12-09) |
-| CP-441 | RF24 Reporte de pagos | leaves out the days without payments from the PDF when asked | `tests/Feature/Http/Controllers/ReportControllerTest.php:91` | Pasa (2026-12-09) |
-| CP-442 | RF24 Reporte de pagos | requires a session | `tests/Feature/Http/Controllers/ReportControllerTest.php:111` | Pasa (2026-12-09) |
-| CP-443 | RF25 Resumen de actividad (dashboard) | summarizes today, the month and the last six months | `tests/Feature/Http/Controllers/DashboardControllerTest.php:13` | Pasa (2026-12-09) |
-| CP-444 | RF25 Resumen de actividad (dashboard) | keeps the secretary out of the income summary (B-08) | `tests/Feature/Http/Controllers/DashboardControllerTest.php:53` | Pasa (2026-12-09) |
-| CP-445 | RF25 Resumen de actividad (dashboard) | shows zeros and empty lists for a day and a month without activity | `tests/Feature/Http/Controllers/DashboardControllerTest.php:59` | Pasa (2026-12-09) |
-| CP-446 | RF26 Horario de atención | returns 401 when no token is provided | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:18` | Pasa (2026-12-09) |
-| CP-447 | RF26 Horario de atención | lists the shifts ordered by weekday to the secretary | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:22` | Pasa (2026-12-09) |
-| CP-448 | RF26 Horario de atención | creates a second shift on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:34` | Pasa (2026-12-09) |
-| CP-449 | RF26 Horario de atención | allows up to the maximum of shifts per day and rejects one more | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:46` | Pasa (2026-12-09) |
-| CP-450 | RF26 Horario de atención | returns 422 for overlapping shifts on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:59` | Pasa (2026-12-09) |
-| CP-451 | RF26 Horario de atención | accepts a shift that starts exactly when another ends | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:74` | Pasa (2026-12-09) |
-| CP-452 | RF26 Horario de atención | returns 422 for an invalid weekday or an end before the start | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:81` | Pasa (2026-12-09) |
-| CP-453 | RF26 Horario de atención | updates a shift without counting it against itself | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:92` | Pasa (2026-12-09) |
-| CP-454 | RF26 Horario de atención | deletes a shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:102` | Pasa (2026-12-09) |
-| CP-455 | RF26 Horario de atención | returns 403 when the secretary changes the business hours | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:113` | Pasa (2026-12-09) |
-| CP-456 | RF26 Horario de atención | returns on delete only the scheduled appointments that the shift covered | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:131` | Pasa (2026-12-09) |
-| CP-457 | RF26 Horario de atención | does not report appointments that had already passed | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:145` | Pasa (2026-12-09) |
-| CP-458 | RF26 Horario de atención | does not repeat appointments that were already outside the business hours | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:158` | Pasa (2026-12-09) |
-| CP-459 | RF26 Horario de atención | returns on update the appointments left out when the hours change on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:167` | Pasa (2026-12-09) |
-| CP-460 | RF26 Horario de atención | returns no appointments when the update keeps them inside the shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:180` | Pasa (2026-12-09) |
-| CP-461 | RF26 Horario de atención | checks the previous weekday when the shift moves to another day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:189` | Pasa (2026-12-09) |
-| CP-462 | RF26 Horario de atención | filters the appointment by role on update and delete | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:202` | Pasa (2026-12-09) |
-| CP-463 | RF26 Horario de atención | sends the physician the complete appointment | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:217` | Pasa (2026-12-09) |
-| CP-464 | RF26 Horario de atención | returns 403 when the secretary updates a shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:228` | Pasa (2026-12-09) |
-| CP-465 | RF27 Días no laborables | returns 401 when no token is provided | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:14` | Pasa (2026-12-09) |
-| CP-466 | RF27 Días no laborables | lists current and future blocks to the secretary | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:19` | Pasa (2026-12-09) |
-| CP-467 | RF27 Días no laborables | filters by date range | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:30` | Pasa (2026-12-09) |
-| CP-468 | RF27 Días no laborables | creates a full-day block registered by the current user | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:43` | Pasa (2026-12-09) |
-| CP-469 | RF27 Días no laborables | creates the block anyway and returns the scheduled appointments to reschedule | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:53` | Pasa (2026-12-09) |
-| CP-470 | RF27 Días no laborables | returns 422 for past dates, inverted ranges or a single hour | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:76` | Pasa (2026-12-09) |
-| CP-471 | RF27 Días no laborables | returns 403 when the secretary creates a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:93` | Pasa (2026-12-09) |
-| CP-472 | RF27 Días no laborables | turns a partial block into a full-day one and reports the newly affected appointments | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:104` | Pasa (2026-12-09) |
-| CP-473 | RF27 Días no laborables | returns 403 when the secretary updates a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:115` | Pasa (2026-12-09) |
-| CP-474 | RF27 Días no laborables | sends the administrator only the id, date and time | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:145` | Pasa (2026-12-09) |
-| CP-475 | RF27 Días no laborables | sends the physician the reason and the patient | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:162` | Pasa (2026-12-09) |
-| CP-476 | RF27 Días no laborables | returns the pending appointments in order to the secretary, with no limit on how far ahead | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:179` | Pasa (2026-12-09) |
-| CP-477 | RF27 Días no laborables | leaves out past appointments of a block already in progress | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:195` | Pasa (2026-12-09) |
-| CP-478 | RF27 Días no laborables | applies the hours of a partial block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:207` | Pasa (2026-12-09) |
-| CP-479 | RF27 Días no laborables | includes appointments of a deleted patient so they are not lost | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:219` | Pasa (2026-12-09) |
-| CP-480 | RF27 Días no laborables | returns 403 to the administrator without revealing the appointments | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:231` | Pasa (2026-12-09) |
-| CP-481 | RF27 Días no laborables | returns 401 without a token and 404 for an unknown block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:242` | Pasa (2026-12-09) |
-| CP-482 | RF27 Días no laborables | removes the block and reopens the day | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:254` | Pasa (2026-12-09) |
-| CP-483 | RF27 Días no laborables | returns 403 when the secretary deletes a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:263` | Pasa (2026-12-09) |
-| CP-484 | RF27 Días no laborables | accepts an absence of exactly one month and rejects a longer one | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:20` | Pasa (2026-12-09) |
-| CP-485 | RF27 Días no laborables | also applies when editing an absence, but never to the admin closures | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:30` | Pasa (2026-12-09) |
-| CP-486 | RF27 Días no laborables | exposes the limit to the frontend | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:41` | Pasa (2026-12-09) |
-| CP-487 | RF27 Días no laborables | gives the secretary the physician absences of today, the next 7 days or the current month | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:52` | Pasa (2026-12-09) |
-| CP-488 | RF27 Días no laborables | returns only the current month by default and the requested period forwards | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:67` | Pasa (2026-12-09) |
-| CP-489 | RF27 Días no laborables | returns every closure with estado=todos: current and upcoming first, then the history | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:81` | Pasa (2026-12-09) |
-| CP-490 | RF27 Días no laborables | paginates on the server | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:92` | Pasa (2026-12-09) |
-| CP-491 | RF27 Días no laborables | picks the first period with closures, or the first one when there are none | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:105` | Pasa (2026-12-09) |
-| CP-492 | RF27 Días no laborables | moves the secretary absences from day to week to month | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:118` | Pasa (2026-12-09) |
-| CP-493 | RF27 Días no laborables | requires the candidate periods | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:128` | Pasa (2026-12-09) |
-| CP-494 | RF27 Días no laborables | lists only their own current absences, and their history backwards by period | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:136` | Pasa (2026-12-09) |
-| CP-495 | RF27 Días no laborables | lets the admin search all physician absences only when asked | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:152` | Pasa (2026-12-09) |
-| CP-496 | RF27 Días no laborables | reads the appointments of the page in one query, whatever the number of blocks | `tests/Feature/Http/Controllers/ScheduleBlockQueryCountTest.php:38` | Pasa (2026-12-09) |
-| CP-497 | RF27 Días no laborables | makes the admin create clinic closures and the physician create absences | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:20` | Pasa (2026-12-09) |
-| CP-498 | RF27 Días no laborables | rejects a type that does not belong to the role | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:34` | Pasa (2026-12-09) |
-| CP-499 | RF27 Días no laborables | does not let the secretary create anything | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:46` | Pasa (2026-12-09) |
-| CP-500 | RF27 Días no laborables | does not accept hours in a clinic closure | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:53` | Pasa (2026-12-09) |
-| CP-501 | RF27 Días no laborables | does not let the admin edit, delete or end the physician absences | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:64` | Pasa (2026-12-09) |
-| CP-502 | RF27 Días no laborables | does not let the physician change the clinic closures | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:74` | Pasa (2026-12-09) |
-| CP-503 | RF27 Días no laborables | deletes an upcoming block | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:83` | Pasa (2026-12-09) |
-| CP-504 | RF27 Días no laborables | does not delete a block in progress | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:91` | Pasa (2026-12-09) |
-| CP-505 | RF27 Días no laborables | keeps a past block as history | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:101` | Pasa (2026-12-09) |
-| CP-506 | RF27 Días no laborables | does not let a block in progress change its start | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:113` | Pasa (2026-12-09) |
-| CP-507 | RF27 Días no laborables | ends an absence by hours at the current time rounded to 15 minutes and tells the secretary | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:128` | Pasa (2026-12-09) |
-| CP-508 | RF27 Días no laborables | ends a multi-day absence that started earlier on the previous day | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:143` | Pasa (2026-12-09) |
-| CP-509 | RF27 Días no laborables | turns a whole day that started today into hours ending now | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:150` | Pasa (2026-12-09) |
-| CP-510 | RF27 Días no laborables | only ends blocks in progress | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:163` | Pasa (2026-12-09) |
-| CP-511 | RF27 Días no laborables | tells the secretary about a new absence with its date, hours, reason and affected appointments | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:174` | Pasa (2026-12-09) |
-| CP-512 | RF27 Días no laborables | also tells the secretary when the absence leaves no appointments, but not when it is edited | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:194` | Pasa (2026-12-09) |
-| CP-513 | RF27 Días no laborables | counts the appointments left to reschedule in each block for the physician and the secretary only | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:202` | Pasa (2026-12-09) |
-| CP-514 | RF27 Días no laborables | warns how many appointments a block would cover before saving it | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:216` | Pasa (2026-12-09) |
-| CP-515 | RF27 Días no laborables | filters by type, status and reason, with past blocks only when asked | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:234` | Pasa (2026-12-09) |
-| CP-516 | RF27 Días no laborables | turns every existing block into a clinic closure when migrating | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:252` | Pasa (2026-12-09) |
-| CP-517 | Soporte: seeders | creates the staff accounts, and only the active ones can log in | `tests/Feature/DatabaseSeederTest.php:31` | Pasa (2026-12-09) |
-| CP-518 | Soporte: seeders | creates 30 patients with a clinical history and one deleted patient | `tests/Feature/DatabaseSeederTest.php:39` | Pasa (2026-12-09) |
-| CP-519 | Soporte: seeders | seeds fundal heights consistent with the gestational age | `tests/Feature/DatabaseSeederTest.php:45` | Pasa (2026-12-09) |
-| CP-520 | Soporte: seeders | seeds the pregnancy scenarios with their notifications for the physician | `tests/Feature/DatabaseSeederTest.php:55` | Pasa (2026-12-09) |
-| CP-521 | Soporte: seeders | never seeds a prenatal control after the closing date or overlapping pregnancies | `tests/Feature/DatabaseSeederTest.php:73` | Pasa (2026-12-09) |
-| CP-522 | Soporte: seeders | books every scheduled appointment in a free range, except those an absence left to reschedule | `tests/Feature/DatabaseSeederTest.php:86` | Pasa (2026-12-09) |
-| CP-523 | Soporte: seeders | leaves today\ | `tests/Feature/DatabaseSeederTest.php:103` | Pasa (2026-12-09) |
-| CP-524 | Soporte: seeders | leaves an appointment out of hours after deleting the Saturday afternoon shift | `tests/Feature/DatabaseSeederTest.php:113` | Pasa (2026-12-09) |
-| CP-525 | Soporte: seeders | closes the till of every past day with charges except yesterday and today | `tests/Feature/DatabaseSeederTest.php:122` | Pasa (2026-12-09) |
-| CP-526 | Soporte: seeders | gives every attended appointment a consultation by the physician and a payment that counts | `tests/Feature/DatabaseSeederTest.php:133` | Pasa (2026-12-09) |
-| CP-527 | Soporte: seeders | charges payments in order, voids mistakes with a reason and leaves data for today\ | `tests/Feature/DatabaseSeederTest.php:144` | Pasa (2026-12-09) |
-| CP-528 | Soporte: seeders | runs the payment seeder again without duplicating charges | `tests/Feature/DatabaseSeederTest.php:163` | Pasa (2026-12-09) |
-| CP-529 | Soporte: seeders | registers closures as the admin, absences as the physician, and notifies the secretary | `tests/Feature/DatabaseSeederTest.php:171` | Pasa (2026-12-09) |
-| CP-530 | Soporte: seeders | serves the seeded data to each role through the API | `tests/Feature/DatabaseSeederTest.php:184` | Pasa (2026-12-09) |
-| CP-531 | Soporte: seeders (B-01) | seeds only the administrator, the catalog and the hours in production | `tests/Feature/ProductionSeederTest.php:13` | Pasa (2026-12-09) |
-| CP-532 | Soporte: seeders (B-01) | refuses to seed production without an administrator in the environment | `tests/Feature/ProductionSeederTest.php:29` | Pasa (2026-12-09) |
-| CP-533 | Tipos de consulta (módulo adicional) | returns 401 when no token is provided | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:9` | Pasa (2026-12-09) |
-| CP-534 | Tipos de consulta (módulo adicional) | loads the initial types with the migration | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:13` | Pasa (2026-12-09) |
-| CP-535 | Tipos de consulta (módulo adicional) | lets every role read the catalog, optionally only the active types | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:24` | Pasa (2026-12-09) |
-| CP-536 | Tipos de consulta (módulo adicional) | lets the admin create, edit and deactivate a type | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:34` | Pasa (2026-12-09) |
-| CP-537 | Tipos de consulta (módulo adicional) | forbids the secretary and the physician from changing the catalog | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:53` | Pasa (2026-12-09) |
-| CP-538 | Tipos de consulta (módulo adicional) | validates a unique name and a duration in steps of 15 minutes | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:62` | Pasa (2026-12-09) |
-| CP-539 | Tipos de consulta (módulo adicional) | keeps its own name when editing | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:73` | Pasa (2026-12-09) |
-| CP-540 | Tipos de consulta (módulo adicional) | rejects a duration that breaks the database check | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:80` | Pasa (2026-12-09) |
-| CP-541 | Transversal (API) | answers 429 after 120 requests per minute from the same user | `tests/Feature/Http/Middleware/ApiRateLimitTest.php:11` | Pasa (2026-12-09) |
-| CP-542 | Transversal (API) | counts the limit per user, so another user is not blocked | `tests/Feature/Http/Middleware/ApiRateLimitTest.php:21` | Pasa (2026-12-09) |
-| CP-543 | Transversal (API) | answers a missing model in spanish without exposing the class name | `tests/Feature/Http/NotFoundResponseTest.php:10` | Pasa (2026-12-09) |
-| CP-544 | Transversal (API) | answers an unknown api route in spanish | `tests/Feature/Http/NotFoundResponseTest.php:16` | Pasa (2026-12-09) |
-| CP-545 | Transversal (API) | keeps the custom message of an explicit 404 | `tests/Feature/Http/NotFoundResponseTest.php:22` | Pasa (2026-12-09) |
+| CP-316 | RF14 y RF26–RF27 Horarios libres | answers the free slots of a day with a partial block and no appointments (B-22) | `tests/Feature/Http/Controllers/AvailableSlotControllerTest.php:59` | Pasa (2026-12-09) |
+| CP-317 | RF14 y RF26–RF27 Horarios libres | accepts a free slot inside business hours | `tests/Feature/Services/AgendaServiceTest.php:25` | Pasa (2026-12-09) |
+| CP-318 | RF14 y RF26–RF27 Horarios libres | rejects dates and times in the past | `tests/Feature/Services/AgendaServiceTest.php:35` | Pasa (2026-12-09) |
+| CP-319 | RF14 y RF26–RF27 Horarios libres | rejects days without business hours | `tests/Feature/Services/AgendaServiceTest.php:42` | Pasa (2026-12-09) |
+| CP-320 | RF14 y RF26–RF27 Horarios libres | rejects times outside the shifts or appointments that would end after closing | `tests/Feature/Services/AgendaServiceTest.php:46` | Pasa (2026-12-09) |
+| CP-321 | RF14 y RF26–RF27 Horarios libres | rejects a fully blocked day with its reason | `tests/Feature/Services/AgendaServiceTest.php:53` | Pasa (2026-12-09) |
+| CP-322 | RF14 y RF26–RF27 Horarios libres | rejects any day inside a multi-day block | `tests/Feature/Services/AgendaServiceTest.php:59` | Pasa (2026-12-09) |
+| CP-323 | RF14 y RF26–RF27 Horarios libres | rejects only the blocked hours of a partial block | `tests/Feature/Services/AgendaServiceTest.php:66` | Pasa (2026-12-09) |
+| CP-324 | RF14 y RF26–RF27 Horarios libres | rejects an appointment overlapping another scheduled one | `tests/Feature/Services/AgendaServiceTest.php:73` | Pasa (2026-12-09) |
+| CP-325 | RF14 y RF26–RF27 Horarios libres | ignores cancelled appointments and the appointment being rescheduled | `tests/Feature/Services/AgendaServiceTest.php:79` | Pasa (2026-12-09) |
+| CP-326 | RF14 y RF26–RF27 Horarios libres | accepts any range that fits in a shift, down to the minimum duration | `tests/Feature/Services/AgendaServiceTest.php:89` | Pasa (2026-12-09) |
+| CP-327 | RF14 y RF26–RF27 Horarios libres | rejects an appointment that goes past the end of its shift | `tests/Feature/Services/AgendaServiceTest.php:97` | Pasa (2026-12-09) |
+| CP-328 | RF14 y RF26–RF27 Horarios libres | rejects a range that crosses a partial block | `tests/Feature/Services/AgendaServiceTest.php:104` | Pasa (2026-12-09) |
+| CP-329 | RF14 y RF26–RF27 Horarios libres | rejects a long appointment that runs into another one | `tests/Feature/Services/AgendaServiceTest.php:112` | Pasa (2026-12-09) |
+| CP-330 | RF14 y RF26–RF27 Horarios libres | returns the shifts minus appointments, partial blocks and the past | `tests/Feature/Services/AgendaServiceTest.php:122` | Pasa (2026-12-09) |
+| CP-331 | RF14 y RF26–RF27 Horarios libres | counts the ignored appointment as free | `tests/Feature/Services/AgendaServiceTest.php:135` | Pasa (2026-12-09) |
+| CP-332 | RF14 y RF26–RF27 Horarios libres | lists every 15 minute start that leaves at least 15 free minutes | `tests/Feature/Services/AgendaServiceTest.php:144` | Pasa (2026-12-09) |
+| CP-333 | RF14 y RF26–RF27 Horarios libres | excludes taken ranges, partially blocked hours and past times | `tests/Feature/Services/AgendaServiceTest.php:151` | Pasa (2026-12-09) |
+| CP-334 | RF14 y RF26–RF27 Horarios libres | returns no slots for closed, blocked or past days | `tests/Feature/Services/AgendaServiceTest.php:162` | Pasa (2026-12-09) |
+| CP-335 | RF14 y RF26–RF27 Horarios libres | returns the scheduled appointments inside the block | `tests/Feature/Services/AgendaServiceTest.php:170` | Pasa (2026-12-09) |
+| CP-336 | RF14 y RF26–RF27 Horarios libres | leaves out appointments that already ended, comparing the date and the time in Guayaquil | `tests/Feature/Services/AgendaServiceTest.php:179` | Pasa (2026-12-09) |
+| CP-337 | RF14–RF18 Citas | returns 401 when no token is provided | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:21` | Pasa (2026-12-09) |
+| CP-338 | RF14–RF18 Citas | returns 403 when an admin lists appointments | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:25` | Pasa (2026-12-09) |
+| CP-339 | RF14–RF18 Citas | filters by date, status and patient | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:32` | Pasa (2026-12-09) |
+| CP-340 | RF14–RF18 Citas | orders by date and time | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:47` | Pasa (2026-12-09) |
+| CP-341 | RF14–RF18 Citas | sorts by date descending, most recent first | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:58` | Pasa (2026-12-09) |
+| CP-342 | RF14–RF18 Citas | sorts by status in both directions with date and time as tiebreakers | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:70` | Pasa (2026-12-09) |
+| CP-343 | RF14–RF18 Citas | paginates appointments of the same slot in a stable order | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:85` | Pasa (2026-12-09) |
+| CP-344 | RF14–RF18 Citas | returns 422 when the sort value is not allowed | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:94` | Pasa (2026-12-09) |
+| CP-345 | RF14–RF18 Citas | returns the appointments, blocks and business hours of the range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:102` | Pasa (2026-12-09) |
+| CP-346 | RF14–RF18 Citas | returns 422 when the range is missing or longer than 62 days | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:122` | Pasa (2026-12-09) |
+| CP-347 | RF14–RF18 Citas | schedules an appointment registered by the current user | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:134` | Pasa (2026-12-09) |
+| CP-348 | RF14–RF18 Citas | returns 422 with the reason when the slot is not bookable | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:159` | Pasa (2026-12-09) |
+| CP-349 | RF14–RF18 Citas | returns 422 when required fields are missing or the patient was deleted | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:179` | Pasa (2026-12-09) |
+| CP-350 | RF14–RF18 Citas | returns 422 instead of 500 when another booking takes the slot first | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:193` | Pasa (2026-12-09) |
+| CP-351 | RF14–RF18 Citas | returns 422 when a concurrent booking overlaps only part of the range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:214` | Pasa (2026-12-09) |
+| CP-352 | RF14–RF18 Citas | returns 403 when the physician schedules an appointment | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:235` | Pasa (2026-12-09) |
+| CP-353 | RF14–RF18 Citas | rejects an appointment that runs into a partial block | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:244` | Pasa (2026-12-09) |
+| CP-354 | RF14–RF18 Citas | lets an appointment be lengthened or moved over its own range | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:253` | Pasa (2026-12-09) |
+| CP-355 | RF14–RF18 Citas | stores the consultation type and only accepts active ones | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:267` | Pasa (2026-12-09) |
+| CP-356 | RF14–RF18 Citas | keeps a type deactivated after the appointment was booked | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:282` | Pasa (2026-12-09) |
+| CP-357 | RF14–RF18 Citas | returns the appointment with the patient and who scheduled it | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:293` | Pasa (2026-12-09) |
+| CP-358 | RF14–RF18 Citas | reschedules to a free slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:305` | Pasa (2026-12-09) |
+| CP-359 | RF14–RF18 Citas | allows changing only the time of the same day, including its own slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:315` | Pasa (2026-12-09) |
+| CP-360 | RF14–RF18 Citas | returns 422 when rescheduling into a blocked day | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:323` | Pasa (2026-12-09) |
+| CP-361 | RF14–RF18 Citas | returns 422 when the appointment is no longer scheduled | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:333` | Pasa (2026-12-09) |
+| CP-362 | RF14–RF18 Citas | cancels a future appointment and frees its slot | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:344` | Pasa (2026-12-09) |
+| CP-363 | RF14–RF18 Citas | lets the physician mark today\ | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:356` | Pasa (2026-12-09) |
+| CP-364 | RF14–RF18 Citas | returns 422 for invalid transitions | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:366` | Pasa (2026-12-09) |
+| CP-365 | RF14–RF18 Citas | returns 403 when an admin changes the status | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:381` | Pasa (2026-12-09) |
+| CP-366 | RF14–RF18 Citas | tells the physician which appointments already have a consultation | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:392` | Pasa (2026-12-09) |
+| CP-367 | RF14–RF18 Citas | includes the consultation id in the appointment detail and after a status change for the physician | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:408` | Pasa (2026-12-09) |
+| CP-368 | RF14–RF18 Citas | ignores a consultation that was soft deleted | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:424` | Pasa (2026-12-09) |
+| CP-369 | RF14–RF18 Citas | omits the field for the secretary in every appointment endpoint | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:432` | Pasa (2026-12-09) |
+| CP-370 | RF14–RF18 Citas | loads the consultations with a fixed number of queries | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:444` | Pasa (2026-12-09) |
+| CP-371 | RF14–RF18 Citas | does not expose a delete endpoint: appointments are cancelled | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:470` | Pasa (2026-12-09) |
+| CP-372 | RF14–RF18 Citas | keeps business hours as the only source of the agenda | `tests/Feature/Http/Controllers/AppointmentControllerTest.php:477` | Pasa (2026-12-09) |
+| CP-373 | RF14–RF18 Citas | allows marking as attended an appointment of today that has already started | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:12` | Pasa (2026-12-09) |
+| CP-374 | RF14–RF18 Citas | refuses marking as attended or no-show an appointment of today that has not started | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:18` | Pasa (2026-12-09) |
+| CP-375 | RF14–RF18 Citas | still allows cancelling an appointment of today before it starts | `tests/Feature/Http/Controllers/AppointmentStatusTimeTest.php:28` | Pasa (2026-12-09) |
+| CP-376 | RF14–RF18 Citas | lists the pending appointments the agenda no longer allows, with the reason | `tests/Feature/Http/Controllers/ToRescheduleTest.php:24` | Pasa (2026-12-09) |
+| CP-377 | RF14–RF18 Citas | forbids the admin | `tests/Feature/Http/Controllers/ToRescheduleTest.php:38` | Pasa (2026-12-09) |
+| CP-378 | RF14–RF18 Citas | drops an appointment once it is rescheduled or cancelled | `tests/Feature/Http/Controllers/ToRescheduleTest.php:44` | Pasa (2026-12-09) |
+| CP-379 | RF14–RF18 Citas (aviso al médico) | notifies only the active physician when the secretary books an appointment | `tests/Feature/AppointmentCreatedNotificationTest.php:19` | Pasa (2026-12-09) |
+| CP-380 | RF14–RF18 Citas (aviso al médico) | lets the physician read the appointment notification | `tests/Feature/AppointmentCreatedNotificationTest.php:39` | Pasa (2026-12-09) |
+| CP-381 | RF14–RF18 Citas (aviso al médico) | notifies the physician when the secretary reschedules an appointment | `tests/Feature/AppointmentCreatedNotificationTest.php:58` | Pasa (2026-12-09) |
+| CP-382 | RF14–RF18 Citas (aviso al médico) | does not notify when the secretary only edits the notes | `tests/Feature/AppointmentCreatedNotificationTest.php:68` | Pasa (2026-12-09) |
+| CP-383 | RF14–RF18 Citas (aviso al médico) | does not notify when there is no active physician | `tests/Feature/AppointmentCreatedNotificationTest.php:77` | Pasa (2026-12-09) |
+| CP-384 | RF19–RF21 Pagos | returns 401 when no token is provided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:34` | Pasa (2026-12-09) |
+| CP-385 | RF19–RF21 Pagos | lets the administrator read the cash closing totals, but not the payments, receipts nor change them | `tests/Feature/Http/Controllers/PaymentControllerTest.php:39` | Pasa (2026-12-09) |
+| CP-386 | RF19–RF21 Pagos | returns 403 to the physician on every payment endpoint | `tests/Feature/Http/Controllers/PaymentControllerTest.php:54` | Pasa (2026-12-09) |
+| CP-387 | RF19–RF21 Pagos | does not expose update or delete: payments are voided, never edited | `tests/Feature/Http/Controllers/PaymentControllerTest.php:67` | Pasa (2026-12-09) |
+| CP-388 | RF19–RF21 Pagos | registers a cash payment as paid with the next receipt number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:77` | Pasa (2026-12-09) |
+| CP-389 | RF19–RF21 Pagos | registers a transfer as pending until it is confirmed | `tests/Feature/Http/Controllers/PaymentControllerTest.php:95` | Pasa (2026-12-09) |
+| CP-390 | RF19–RF21 Pagos | rejects an amount above the price of the service but accepts the price and a discount | `tests/Feature/Http/Controllers/PaymentControllerTest.php:107` | Pasa (2026-12-09) |
+| CP-391 | RF19–RF21 Pagos | requires the receipt reference of a transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:120` | Pasa (2026-12-09) |
+| CP-392 | RF19–RF21 Pagos | rejects invalid payments | `tests/Feature/Http/Controllers/PaymentControllerTest.php:128` | Pasa (2026-12-09) |
+| CP-393 | RF19–RF21 Pagos | rejects an inactive service and a deleted patient | `tests/Feature/Http/Controllers/PaymentControllerTest.php:142` | Pasa (2026-12-09) |
+| CP-394 | RF19–RF21 Pagos | links the payment to a consultation of the same patient only | `tests/Feature/Http/Controllers/PaymentControllerTest.php:154` | Pasa (2026-12-09) |
+| CP-395 | RF19–RF21 Pagos | links the payment to the consultation of an attended appointment of the patient | `tests/Feature/Http/Controllers/PaymentControllerTest.php:166` | Pasa (2026-12-09) |
+| CP-396 | RF19–RF21 Pagos | never reuses the number of a voided payment | `tests/Feature/Http/Controllers/PaymentControllerTest.php:190` | Pasa (2026-12-09) |
+| CP-397 | RF19–RF21 Pagos | keeps receipt numbers unique in the database | `tests/Feature/Http/Controllers/PaymentControllerTest.php:200` | Pasa (2026-12-09) |
+| CP-398 | RF19–RF21 Pagos | confirms a pending transfer and records who did it | `tests/Feature/Http/Controllers/PaymentControllerTest.php:209` | Pasa (2026-12-09) |
+| CP-399 | RF19–RF21 Pagos | returns 409 for a payment that is not a pending transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:221` | Pasa (2026-12-09) |
+| CP-400 | RF19–RF21 Pagos | voids a payment with its reason, keeping who and when | `tests/Feature/Http/Controllers/PaymentControllerTest.php:232` | Pasa (2026-12-09) |
+| CP-401 | RF19–RF21 Pagos | requires a reason | `tests/Feature/Http/Controllers/PaymentControllerTest.php:244` | Pasa (2026-12-09) |
+| CP-402 | RF19–RF21 Pagos | returns 409 when the payment is already voided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:254` | Pasa (2026-12-09) |
+| CP-403 | RF19–RF21 Pagos | lists the most recent first and filters by patient, state, method and period | `tests/Feature/Http/Controllers/PaymentControllerTest.php:265` | Pasa (2026-12-09) |
+| CP-404 | RF19–RF21 Pagos | searches by patient name or receipt number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:276` | Pasa (2026-12-09) |
+| CP-405 | RF19–RF21 Pagos | returns the receipt as an inline PDF named after its number | `tests/Feature/Http/Controllers/PaymentControllerTest.php:288` | Pasa (2026-12-09) |
+| CP-406 | RF19–RF21 Pagos | prints a receipt, never an invoice, and marks it when voided | `tests/Feature/Http/Controllers/PaymentControllerTest.php:299` | Pasa (2026-12-09) |
+| CP-407 | RF19–RF21 Pagos | warns on the receipt of a pending transfer | `tests/Feature/Http/Controllers/PaymentControllerTest.php:313` | Pasa (2026-12-09) |
+| CP-408 | RF19–RF21 Pagos | lists the catalog with prices, optionally only the active ones | `tests/Feature/Http/Controllers/PaymentControllerTest.php:323` | Pasa (2026-12-09) |
+| CP-409 | RF19–RF21 Pagos | stores the database checks: a cash payment is never pending and a transfer needs its reference | `tests/Feature/Http/Controllers/PaymentControllerTest.php:335` | Pasa (2026-12-09) |
+| CP-410 | RF19–RF21 Pagos y cierre de caja | totals the day by method and leaves voided payments apart | `tests/Feature/Http/Controllers/CashClosingTest.php:14` | Pasa (2026-12-09) |
+| CP-411 | RF19–RF21 Pagos y cierre de caja | closes a past day and rejects a future one | `tests/Feature/Http/Controllers/CashClosingTest.php:34` | Pasa (2026-12-09) |
+| CP-412 | RF19–RF21 Pagos y cierre de caja | returns zero totals for a day without payments | `tests/Feature/Http/Controllers/CashClosingTest.php:43` | Pasa (2026-12-09) |
+| CP-413 | RF19–RF21 Pagos y cierre de caja | shows the physician whether each consultation was paid | `tests/Feature/Http/Controllers/CashClosingTest.php:50` | Pasa (2026-12-09) |
+| CP-414 | RF19–RF21 Pagos y cierre de caja | closes the till with a snapshot of the totals and flags later changes | `tests/Feature/Http/Controllers/CashClosingTest.php:65` | Pasa (2026-12-09) |
+| CP-415 | RF19–RF21 Pagos y cierre de caja | closes a past day but not a future one | `tests/Feature/Http/Controllers/CashClosingTest.php:91` | Pasa (2026-12-09) |
+| CP-416 | RF19–RF21 Pagos y cierre de caja | lets only the secretary close the till | `tests/Feature/Http/Controllers/CashClosingTest.php:100` | Pasa (2026-12-09) |
+| CP-417 | RF19–RF21 Pagos y cierre de caja | prints the cash closing of the day as a PDF | `tests/Feature/Http/Controllers/CashClosingTest.php:107` | Pasa (2026-12-09) |
+| CP-418 | RF22 Reporte de pacientes | reports the patients registered in a month day by day up to today | `tests/Feature/Http/Controllers/PatientsReportTest.php:14` | Pasa (2026-12-09) |
+| CP-419 | RF22 Reporte de pacientes | reports the patients of a year month by month | `tests/Feature/Http/Controllers/PatientsReportTest.php:32` | Pasa (2026-12-09) |
+| CP-420 | RF22 Reporte de pacientes | distributes the active patients by marital status and age without leaking personal data | `tests/Feature/Http/Controllers/PatientsReportTest.php:47` | Pasa (2026-12-09) |
+| CP-421 | RF22 Reporte de pacientes | answers a month without registrations with zeros and every category | `tests/Feature/Http/Controllers/PatientsReportTest.php:64` | Pasa (2026-12-09) |
+| CP-422 | RF22 Reporte de pacientes | validates the period of the report | `tests/Feature/Http/Controllers/PatientsReportTest.php:73` | Pasa (2026-12-09) |
+| CP-423 | RF22 Reporte de pacientes | lets every role see the report and print it | `tests/Feature/Http/Controllers/PatientsReportTest.php:84` | Pasa (2026-12-09) |
+| CP-424 | RF22 Reporte de pacientes | leaves out the days without registrations from the PDF when asked | `tests/Feature/Http/Controllers/PatientsReportTest.php:94` | Pasa (2026-12-09) |
+| CP-425 | RF22 Reporte de pacientes | requires a session | `tests/Feature/Http/Controllers/PatientsReportTest.php:114` | Pasa (2026-12-09) |
+| CP-426 | RF23 Reporte de citas | reports the appointments of a month per day and per state up to the end of the month | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:29` | Pasa (2026-12-09) |
+| CP-427 | RF23 Reporte de citas | reports the appointments of a year month by month | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:51` | Pasa (2026-12-09) |
+| CP-428 | RF23 Reporte de citas | computes the no-show rate only over the resolved appointments | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:66` | Pasa (2026-12-09) |
+| CP-429 | RF23 Reporte de citas | leaves the no-show rate empty when nothing was resolved | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:79` | Pasa (2026-12-09) |
+| CP-430 | RF23 Reporte de citas | breaks the appointments down by consultation type | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:92` | Pasa (2026-12-09) |
+| CP-431 | RF23 Reporte de citas | does not list patients nor appointments | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:111` | Pasa (2026-12-09) |
+| CP-432 | RF23 Reporte de citas | validates the period of the report and accepts a month still to come | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:120` | Pasa (2026-12-09) |
+| CP-433 | RF23 Reporte de citas | accepts the months ahead because appointments are scheduled in advance | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:130` | Pasa (2026-12-09) |
+| CP-434 | RF23 Reporte de citas | lets every role see the report and print it | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:139` | Pasa (2026-12-09) |
+| CP-435 | RF23 Reporte de citas | leaves out the days without appointments from the PDF when asked | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:149` | Pasa (2026-12-09) |
+| CP-436 | RF23 Reporte de citas | requires a session | `tests/Feature/Http/Controllers/AppointmentsReportTest.php:169` | Pasa (2026-12-09) |
+| CP-437 | RF24 Reporte de pagos | reports the income of a month day by day up to today | `tests/Feature/Http/Controllers/ReportControllerTest.php:15` | Pasa (2026-12-09) |
+| CP-438 | RF24 Reporte de pagos | reports the income of a year month by month | `tests/Feature/Http/Controllers/ReportControllerTest.php:47` | Pasa (2026-12-09) |
+| CP-439 | RF24 Reporte de pagos | validates the period of the report | `tests/Feature/Http/Controllers/ReportControllerTest.php:63` | Pasa (2026-12-09) |
+| CP-440 | RF24 Reporte de pagos | lets the administrator and the physician see the income report and print it | `tests/Feature/Http/Controllers/ReportControllerTest.php:74` | Pasa (2026-12-09) |
+| CP-441 | RF24 Reporte de pagos | keeps the income report from the secretary, who sees the payments themselves (B-08) | `tests/Feature/Http/Controllers/ReportControllerTest.php:84` | Pasa (2026-12-09) |
+| CP-442 | RF24 Reporte de pagos | leaves out the days without payments from the PDF when asked | `tests/Feature/Http/Controllers/ReportControllerTest.php:91` | Pasa (2026-12-09) |
+| CP-443 | RF24 Reporte de pagos | requires a session | `tests/Feature/Http/Controllers/ReportControllerTest.php:111` | Pasa (2026-12-09) |
+| CP-444 | RF25 Resumen de actividad (dashboard) | summarizes today, the month and the last six months | `tests/Feature/Http/Controllers/DashboardControllerTest.php:13` | Pasa (2026-12-09) |
+| CP-445 | RF25 Resumen de actividad (dashboard) | keeps the secretary out of the income summary (B-08) | `tests/Feature/Http/Controllers/DashboardControllerTest.php:53` | Pasa (2026-12-09) |
+| CP-446 | RF25 Resumen de actividad (dashboard) | shows zeros and empty lists for a day and a month without activity | `tests/Feature/Http/Controllers/DashboardControllerTest.php:59` | Pasa (2026-12-09) |
+| CP-447 | RF26 Horario de atención | returns 401 when no token is provided | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:18` | Pasa (2026-12-09) |
+| CP-448 | RF26 Horario de atención | lists the shifts ordered by weekday to the secretary | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:22` | Pasa (2026-12-09) |
+| CP-449 | RF26 Horario de atención | creates a second shift on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:34` | Pasa (2026-12-09) |
+| CP-450 | RF26 Horario de atención | allows up to the maximum of shifts per day and rejects one more | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:46` | Pasa (2026-12-09) |
+| CP-451 | RF26 Horario de atención | returns 422 for overlapping shifts on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:59` | Pasa (2026-12-09) |
+| CP-452 | RF26 Horario de atención | accepts a shift that starts exactly when another ends | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:74` | Pasa (2026-12-09) |
+| CP-453 | RF26 Horario de atención | returns 422 for an invalid weekday or an end before the start | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:81` | Pasa (2026-12-09) |
+| CP-454 | RF26 Horario de atención | updates a shift without counting it against itself | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:92` | Pasa (2026-12-09) |
+| CP-455 | RF26 Horario de atención | deletes a shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:102` | Pasa (2026-12-09) |
+| CP-456 | RF26 Horario de atención | returns 403 when the secretary changes the business hours | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:113` | Pasa (2026-12-09) |
+| CP-457 | RF26 Horario de atención | returns on delete only the scheduled appointments that the shift covered | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:131` | Pasa (2026-12-09) |
+| CP-458 | RF26 Horario de atención | does not report appointments that had already passed | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:145` | Pasa (2026-12-09) |
+| CP-459 | RF26 Horario de atención | does not repeat appointments that were already outside the business hours | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:158` | Pasa (2026-12-09) |
+| CP-460 | RF26 Horario de atención | returns on update the appointments left out when the hours change on the same day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:167` | Pasa (2026-12-09) |
+| CP-461 | RF26 Horario de atención | returns no appointments when the update keeps them inside the shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:180` | Pasa (2026-12-09) |
+| CP-462 | RF26 Horario de atención | checks the previous weekday when the shift moves to another day | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:189` | Pasa (2026-12-09) |
+| CP-463 | RF26 Horario de atención | filters the appointment by role on update and delete | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:202` | Pasa (2026-12-09) |
+| CP-464 | RF26 Horario de atención | sends the physician the complete appointment | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:217` | Pasa (2026-12-09) |
+| CP-465 | RF26 Horario de atención | returns 403 when the secretary updates a shift | `tests/Feature/Http/Controllers/BusinessHourControllerTest.php:228` | Pasa (2026-12-09) |
+| CP-466 | RF27 Días no laborables | returns 401 when no token is provided | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:14` | Pasa (2026-12-09) |
+| CP-467 | RF27 Días no laborables | lists current and future blocks to the secretary | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:19` | Pasa (2026-12-09) |
+| CP-468 | RF27 Días no laborables | filters by date range | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:30` | Pasa (2026-12-09) |
+| CP-469 | RF27 Días no laborables | creates a full-day block registered by the current user | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:43` | Pasa (2026-12-09) |
+| CP-470 | RF27 Días no laborables | creates the block anyway and returns the scheduled appointments to reschedule | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:53` | Pasa (2026-12-09) |
+| CP-471 | RF27 Días no laborables | returns 422 for past dates, inverted ranges or a single hour | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:76` | Pasa (2026-12-09) |
+| CP-472 | RF27 Días no laborables | returns 403 when the secretary creates a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:93` | Pasa (2026-12-09) |
+| CP-473 | RF27 Días no laborables | turns a partial block into a full-day one and reports the newly affected appointments | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:104` | Pasa (2026-12-09) |
+| CP-474 | RF27 Días no laborables | returns 403 when the secretary updates a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:115` | Pasa (2026-12-09) |
+| CP-475 | RF27 Días no laborables | sends the administrator only the id, date and time | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:145` | Pasa (2026-12-09) |
+| CP-476 | RF27 Días no laborables | sends the physician the reason and the patient | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:162` | Pasa (2026-12-09) |
+| CP-477 | RF27 Días no laborables | returns the pending appointments in order to the secretary, with no limit on how far ahead | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:179` | Pasa (2026-12-09) |
+| CP-478 | RF27 Días no laborables | leaves out past appointments of a block already in progress | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:195` | Pasa (2026-12-09) |
+| CP-479 | RF27 Días no laborables | applies the hours of a partial block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:207` | Pasa (2026-12-09) |
+| CP-480 | RF27 Días no laborables | includes appointments of a deleted patient so they are not lost | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:219` | Pasa (2026-12-09) |
+| CP-481 | RF27 Días no laborables | returns 403 to the administrator without revealing the appointments | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:231` | Pasa (2026-12-09) |
+| CP-482 | RF27 Días no laborables | returns 401 without a token and 404 for an unknown block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:242` | Pasa (2026-12-09) |
+| CP-483 | RF27 Días no laborables | removes the block and reopens the day | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:254` | Pasa (2026-12-09) |
+| CP-484 | RF27 Días no laborables | returns 403 when the secretary deletes a block | `tests/Feature/Http/Controllers/ScheduleBlockControllerTest.php:263` | Pasa (2026-12-09) |
+| CP-485 | RF27 Días no laborables | accepts an absence of exactly one month and rejects a longer one | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:20` | Pasa (2026-12-09) |
+| CP-486 | RF27 Días no laborables | also applies when editing an absence, but never to the admin closures | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:30` | Pasa (2026-12-09) |
+| CP-487 | RF27 Días no laborables | exposes the limit to the frontend | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:41` | Pasa (2026-12-09) |
+| CP-488 | RF27 Días no laborables | gives the secretary the physician absences of today, the next 7 days or the current month | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:52` | Pasa (2026-12-09) |
+| CP-489 | RF27 Días no laborables | returns only the current month by default and the requested period forwards | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:67` | Pasa (2026-12-09) |
+| CP-490 | RF27 Días no laborables | returns every closure with estado=todos: current and upcoming first, then the history | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:81` | Pasa (2026-12-09) |
+| CP-491 | RF27 Días no laborables | paginates on the server | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:92` | Pasa (2026-12-09) |
+| CP-492 | RF27 Días no laborables | picks the first period with closures, or the first one when there are none | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:105` | Pasa (2026-12-09) |
+| CP-493 | RF27 Días no laborables | moves the secretary absences from day to week to month | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:118` | Pasa (2026-12-09) |
+| CP-494 | RF27 Días no laborables | requires the candidate periods | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:128` | Pasa (2026-12-09) |
+| CP-495 | RF27 Días no laborables | lists only their own current absences, and their history backwards by period | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:136` | Pasa (2026-12-09) |
+| CP-496 | RF27 Días no laborables | lets the admin search all physician absences only when asked | `tests/Feature/Http/Controllers/ScheduleBlockPanelsTest.php:152` | Pasa (2026-12-09) |
+| CP-497 | RF27 Días no laborables | reads the appointments of the page in one query, whatever the number of blocks | `tests/Feature/Http/Controllers/ScheduleBlockQueryCountTest.php:38` | Pasa (2026-12-09) |
+| CP-498 | RF27 Días no laborables | makes the admin create clinic closures and the physician create absences | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:20` | Pasa (2026-12-09) |
+| CP-499 | RF27 Días no laborables | rejects a type that does not belong to the role | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:34` | Pasa (2026-12-09) |
+| CP-500 | RF27 Días no laborables | does not let the secretary create anything | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:46` | Pasa (2026-12-09) |
+| CP-501 | RF27 Días no laborables | does not accept hours in a clinic closure | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:53` | Pasa (2026-12-09) |
+| CP-502 | RF27 Días no laborables | does not let the admin edit, delete or end the physician absences | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:64` | Pasa (2026-12-09) |
+| CP-503 | RF27 Días no laborables | does not let the physician change the clinic closures | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:74` | Pasa (2026-12-09) |
+| CP-504 | RF27 Días no laborables | deletes an upcoming block | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:83` | Pasa (2026-12-09) |
+| CP-505 | RF27 Días no laborables | does not delete a block in progress | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:91` | Pasa (2026-12-09) |
+| CP-506 | RF27 Días no laborables | keeps a past block as history | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:101` | Pasa (2026-12-09) |
+| CP-507 | RF27 Días no laborables | does not let a block in progress change its start | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:113` | Pasa (2026-12-09) |
+| CP-508 | RF27 Días no laborables | ends an absence by hours at the current time rounded to 15 minutes and tells the secretary | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:128` | Pasa (2026-12-09) |
+| CP-509 | RF27 Días no laborables | ends a multi-day absence that started earlier on the previous day | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:143` | Pasa (2026-12-09) |
+| CP-510 | RF27 Días no laborables | turns a whole day that started today into hours ending now | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:150` | Pasa (2026-12-09) |
+| CP-511 | RF27 Días no laborables | only ends blocks in progress | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:163` | Pasa (2026-12-09) |
+| CP-512 | RF27 Días no laborables | tells the secretary about a new absence with its date, hours, reason and affected appointments | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:174` | Pasa (2026-12-09) |
+| CP-513 | RF27 Días no laborables | also tells the secretary when the absence leaves no appointments, but not when it is edited | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:194` | Pasa (2026-12-09) |
+| CP-514 | RF27 Días no laborables | counts the appointments left to reschedule in each block for the physician and the secretary only | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:202` | Pasa (2026-12-09) |
+| CP-515 | RF27 Días no laborables | warns how many appointments a block would cover before saving it | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:216` | Pasa (2026-12-09) |
+| CP-516 | RF27 Días no laborables | filters by type, status and reason, with past blocks only when asked | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:234` | Pasa (2026-12-09) |
+| CP-517 | RF27 Días no laborables | turns every existing block into a clinic closure when migrating | `tests/Feature/Http/Controllers/ScheduleBlockRulesTest.php:252` | Pasa (2026-12-09) |
+| CP-518 | Soporte: seeders | creates the staff accounts, and only the active ones can log in | `tests/Feature/DatabaseSeederTest.php:31` | Pasa (2026-12-09) |
+| CP-519 | Soporte: seeders | creates 30 patients with a clinical history and one deleted patient | `tests/Feature/DatabaseSeederTest.php:39` | Pasa (2026-12-09) |
+| CP-520 | Soporte: seeders | seeds fundal heights consistent with the gestational age | `tests/Feature/DatabaseSeederTest.php:45` | Pasa (2026-12-09) |
+| CP-521 | Soporte: seeders | seeds the pregnancy scenarios with their notifications for the physician | `tests/Feature/DatabaseSeederTest.php:55` | Pasa (2026-12-09) |
+| CP-522 | Soporte: seeders | never seeds a prenatal control after the closing date or overlapping pregnancies | `tests/Feature/DatabaseSeederTest.php:73` | Pasa (2026-12-09) |
+| CP-523 | Soporte: seeders | books every scheduled appointment in a free range, except those an absence left to reschedule | `tests/Feature/DatabaseSeederTest.php:86` | Pasa (2026-12-09) |
+| CP-524 | Soporte: seeders | leaves today\ | `tests/Feature/DatabaseSeederTest.php:103` | Pasa (2026-12-09) |
+| CP-525 | Soporte: seeders | leaves an appointment out of hours after deleting the Saturday afternoon shift | `tests/Feature/DatabaseSeederTest.php:113` | Pasa (2026-12-09) |
+| CP-526 | Soporte: seeders | closes the till of every past day with charges except yesterday and today | `tests/Feature/DatabaseSeederTest.php:122` | Pasa (2026-12-09) |
+| CP-527 | Soporte: seeders | gives every attended appointment a consultation by the physician and a payment that counts | `tests/Feature/DatabaseSeederTest.php:133` | Pasa (2026-12-09) |
+| CP-528 | Soporte: seeders | charges payments in order, voids mistakes with a reason and leaves data for today\ | `tests/Feature/DatabaseSeederTest.php:144` | Pasa (2026-12-09) |
+| CP-529 | Soporte: seeders | runs the payment seeder again without duplicating charges | `tests/Feature/DatabaseSeederTest.php:163` | Pasa (2026-12-09) |
+| CP-530 | Soporte: seeders | registers closures as the admin, absences as the physician, and notifies the secretary | `tests/Feature/DatabaseSeederTest.php:171` | Pasa (2026-12-09) |
+| CP-531 | Soporte: seeders | serves the seeded data to each role through the API | `tests/Feature/DatabaseSeederTest.php:184` | Pasa (2026-12-09) |
+| CP-532 | Soporte: seeders (B-01) | seeds only the administrator, the catalog and the hours in production | `tests/Feature/ProductionSeederTest.php:13` | Pasa (2026-12-09) |
+| CP-533 | Soporte: seeders (B-01) | refuses to seed production without an administrator in the environment | `tests/Feature/ProductionSeederTest.php:29` | Pasa (2026-12-09) |
+| CP-534 | Tipos de consulta (módulo adicional) | returns 401 when no token is provided | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:9` | Pasa (2026-12-09) |
+| CP-535 | Tipos de consulta (módulo adicional) | loads the initial types with the migration | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:13` | Pasa (2026-12-09) |
+| CP-536 | Tipos de consulta (módulo adicional) | lets every role read the catalog, optionally only the active types | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:24` | Pasa (2026-12-09) |
+| CP-537 | Tipos de consulta (módulo adicional) | lets the admin create, edit and deactivate a type | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:34` | Pasa (2026-12-09) |
+| CP-538 | Tipos de consulta (módulo adicional) | forbids the secretary and the physician from changing the catalog | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:53` | Pasa (2026-12-09) |
+| CP-539 | Tipos de consulta (módulo adicional) | validates a unique name and a duration in steps of 15 minutes | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:62` | Pasa (2026-12-09) |
+| CP-540 | Tipos de consulta (módulo adicional) | keeps its own name when editing | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:73` | Pasa (2026-12-09) |
+| CP-541 | Tipos de consulta (módulo adicional) | rejects a duration that breaks the database check | `tests/Feature/Http/Controllers/ConsultationTypeControllerTest.php:80` | Pasa (2026-12-09) |
+| CP-542 | Transversal (API) | answers 429 after 120 requests per minute from the same user | `tests/Feature/Http/Middleware/ApiRateLimitTest.php:11` | Pasa (2026-12-09) |
+| CP-543 | Transversal (API) | counts the limit per user, so another user is not blocked | `tests/Feature/Http/Middleware/ApiRateLimitTest.php:21` | Pasa (2026-12-09) |
+| CP-544 | Transversal (API) | answers a missing model in spanish without exposing the class name | `tests/Feature/Http/NotFoundResponseTest.php:10` | Pasa (2026-12-09) |
+| CP-545 | Transversal (API) | answers an unknown api route in spanish | `tests/Feature/Http/NotFoundResponseTest.php:16` | Pasa (2026-12-09) |
+| CP-546 | Transversal (API) | keeps the custom message of an explicit 404 | `tests/Feature/Http/NotFoundResponseTest.php:22` | Pasa (2026-12-09) |
 

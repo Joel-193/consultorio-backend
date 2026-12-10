@@ -360,8 +360,9 @@ Tokens de acceso de Sanctum (vencen a las 8 horas).
 | `fn_pacientes_por_periodo` | función | p_desde date, p_hasta date, p_agrupacion text DEFAULT 'dia'::text | Altas de pacientes por día o mes, nuevas y acumuladas. |
 | `fn_resumen_dashboard` | función | p_fecha date | Contadores del resumen de hoy y del mes. |
 | `sp_cerrar_caja` | procedimiento | IN p_fecha date, IN p_usuario bigint, IN p_cerrado_en timestamp without time zone DEFAULT LOCALTIMESTAMP(0) | Guarda o reemplaza el cierre de caja de un día (tabla `cash_closings`). |
-| `trg_auditoria_inmutable` | trigger | — | Impide UPDATE y DELETE en `audit_logs`. (BEFORE DELETE en `audit_logs`; BEFORE UPDATE en `audit_logs`) |
+| `trg_auditoria_inmutable` | trigger | — | Impide UPDATE y DELETE en `audit_logs`. (BEFORE DELETE, UPDATE en `audit_logs`) |
+| `trg_auditoria_sin_vaciar` | trigger | — | Impide vaciar (TRUNCATE) `audit_logs`. (BEFORE TRUNCATE en `audit_logs`) |
+| `trg_bloqueo_citas_afectadas` | trigger | — | Registra las citas afectadas al crear o editar un bloqueo. (BEFORE INSERT, UPDATE en `schedule_blocks`) |
 | `trg_clinico_sin_borrado` | trigger | — | Impide borrar registros clínicos. (BEFORE DELETE en `consultations`; BEFORE DELETE en `medical_histories`; BEFORE DELETE en `pregnancies`; BEFORE DELETE en `prenatal_controls`) |
-| `trg_pagos_inmutables` | trigger | — | Impide cambiar un pago salvo confirmación o anulación. (BEFORE UPDATE en `payments`; BEFORE DELETE en `payments`) |
-| `trg_bloqueo_citas_afectadas` | trigger | — | Registra las citas afectadas al crear o editar un bloqueo. (BEFORE INSERT en `schedule_blocks`; BEFORE UPDATE en `schedule_blocks`) |
+| `trg_pagos_inmutables` | trigger | — | Impide cambiar un pago salvo confirmación o anulación. (BEFORE DELETE, UPDATE en `payments`) |
 

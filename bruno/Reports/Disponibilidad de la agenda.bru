@@ -5,14 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/reports/availability?period=year&year=2026
+  url: {{baseUrl}}/reports/availability?period=year&year={{year}}
   body: none
   auth: bearer
 }
 
 params:query {
   period: year
-  year: 2026
+  year: {{year}}
 }
 
 tests {

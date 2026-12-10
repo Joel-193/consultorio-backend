@@ -24,7 +24,7 @@ class ScheduleSeeder extends Seeder
         $navidad = $navidad->lt($today) ? $navidad->addYear() : $navidad;
 
         foreach ([
-            ['Feriado local', $today->subDays(24), $today->subDays(24)],
+            ['Feriado local', $today->addDays(9), $today->addDays(9)],
             ['Navidad', $navidad, $navidad],
             ['Año Nuevo', $navidad->addDays(7), $navidad->addDays(7)],
             ['Vacaciones del consultorio', $today->addWeeks(6)->startOfWeek(), $today->addWeeks(6)->startOfWeek()->addDays(4)],

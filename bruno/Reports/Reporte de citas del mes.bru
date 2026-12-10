@@ -5,15 +5,15 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/reports/appointments?period=month&year=2026&month=11
+  url: {{baseUrl}}/reports/appointments?period=month&year={{year}}&month={{month}}
   body: none
   auth: bearer
 }
 
 params:query {
   period: month
-  year: 2026
-  month: 11
+  year: {{year}}
+  month: {{month}}
 }
 
 tests {
@@ -29,7 +29,7 @@ tests {
 
 docs {
   RF23. Cualquier rol, solo totales. `fn_citas_por_periodo` y `fn_citas_por_tipo`. Llega hasta el final del período
-  (cuenta lo agendado). `period=year&year=2026` agrupa por mes.
+  (cuenta lo agendado). `period=year&year={{year}}` agrupa por mes.
 }
 
 auth:bearer {
