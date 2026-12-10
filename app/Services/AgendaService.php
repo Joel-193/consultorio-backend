@@ -156,9 +156,10 @@ class AgendaService
             return [];
         }
 
-        $taken = $this->activeAppointmentsOn($fecha, $ignoring)
+        // toBase(): an empty Eloquent collection keeps its model type after map() and merge() would call getKey() on the ranges.
+        $taken = $this->activeAppointmentsOn($fecha, $ignoring)->toBase()
             ->map(fn (Appointment $appointment) => [$appointment->startMinutes(), $appointment->endMinutes()])
-            ->merge($this->blocksOn($fecha)->map(fn (ScheduleBlock $block) => [self::toMinutes($block->hora_inicio), self::toMinutes($block->hora_fin)]));
+            ->merge($this->blocksOn($fecha)->toBase()->map(fn (ScheduleBlock $block) => [self::toMinutes($block->hora_inicio), self::toMinutes($block->hora_fin)]));
 
         if ($fecha->isToday()) {
             $now = now();

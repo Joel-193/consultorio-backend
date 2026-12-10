@@ -55,3 +55,15 @@ it('returns 422 without a valid date', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('date');
 });
+
+it('answers the free slots of a day with a partial block and no appointments (B-22)', function () {
+    ScheduleBlock::factory()->ausencia(User::factory()->medico()->create())->parcial('10:00', '11:00')->create([
+        'fecha_inicio' => '2026-11-07',
+        'fecha_fin' => '2026-11-07',
+    ]);
+    Sanctum::actingAs(User::factory()->secretaria()->create());
+
+    $this->getJson('/api/schedule/available-slots?date=2026-11-07')
+        ->assertOk()
+        ->assertJsonPath('data.intervalos', [['inicio' => '09:00', 'fin' => '10:00'], ['inicio' => '11:00', 'fin' => '13:00']]);
+});
