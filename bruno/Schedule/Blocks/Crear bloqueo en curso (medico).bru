@@ -1,0 +1,42 @@
+meta {
+  name: Crear bloqueo en curso (médico)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/schedule/blocks
+  body: json
+  auth: bearer
+}
+
+body:json {
+  {
+    "fecha_inicio": "{{today}}",
+    "fecha_fin": "{{today}}",
+    "hora_inicio": "{{enCursoInicio}}",
+    "hora_fin": "{{enCursoFin}}",
+    "motivo": "Atención fuera del consultorio"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setVar("enCursoBlockId", res.getBody().data.id);
+  }
+}
+
+tests {
+  test("responde 201 con un bloqueo en curso", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.estado).to.equal("en_curso");
+  });
+}
+
+docs {
+  Solo médico. Crea una ausencia de una hora alrededor de la hora actual, para que «Terminar ahora» se pruebe sobre un bloqueo en curso.
+}
+
+auth:bearer {
+  token: {{token_medico}}
+}

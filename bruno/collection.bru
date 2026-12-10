@@ -33,6 +33,11 @@ script:pre-request {
   bru.setVar("newBlockDate", iso(new Date(hoy.getTime() + 20 * unDia)));
   bru.setVar("fumHistoria", iso(new Date(hoy.getTime() - 120 * unDia)));
   bru.setVar("papHistoria", iso(new Date(hoy.getTime() - 365 * unDia)));
+  // Bloqueo en curso: una hora alrededor de la hora actual de Guayaquil, en cuartos de hora y dentro del día.
+  const minutosAhora = hoy.getUTCHours() * 60 + hoy.getUTCMinutes();
+  const aHora = (minutos) => String(Math.floor(minutos / 60)).padStart(2, "0") + ":" + String(minutos % 60).padStart(2, "0");
+  bru.setVar("enCursoInicio", aHora(Math.max(0, Math.floor(minutosAhora / 15) * 15 - 60)));
+  bru.setVar("enCursoFin", aHora(Math.min(23 * 60 + 59, Math.ceil(minutosAhora / 15) * 15 + 60)));
 }
 
 docs {

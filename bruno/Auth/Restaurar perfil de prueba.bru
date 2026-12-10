@@ -1,0 +1,33 @@
+meta {
+  name: Restaurar perfil de prueba
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/me
+  body: json
+  auth: bearer
+}
+
+body:json {
+  {
+    "nombre": "Administrador",
+    "telefono": "0991234567"
+  }
+}
+
+tests {
+  test("responde 200 con el nombre original del admin", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.nombre).to.equal("Administrador");
+  });
+}
+
+docs {
+  Devuelve al admin el nombre y el teléfono del seeder, que «Actualizar perfil» cambia. Así la base queda como se encontró.
+}
+
+auth:bearer {
+  token: {{token_admin}}
+}
