@@ -1,0 +1,382 @@
+Auth\Login admin (200 OK) - 478 ms
+Tests
+   ✓ devuelve un token Bearer
+Auth\Login medico (200 OK) - 424 ms
+Tests
+   ✓ devuelve un token Bearer
+Auth\Login secretaria (200 OK) - 321 ms
+Tests
+   ✓ devuelve un token Bearer
+Auth\Login credenciales invalidas (422 Unprocessable Content) - 432 ms
+Tests
+   ✓ responde 422 con el error en email
+Auth\Me (200 OK) - 106 ms
+Tests
+   ✓ responde 200 con el usuario autenticado
+Auth\Logout (204 No Content) - 122 ms
+Tests
+   ✓ responde 204 y revoca el token
+Auth\Actualizar perfil (401 Unauthorized) - 24 ms
+Tests
+   ✕ responde 200 con el usuario actualizado
+      expected 401 to equal 200
+Auth\Cambiar contrasena (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 204
+      expected 401 to equal 204
+Users\Listar usuarios (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con la lista paginada
+      expected 401 to equal 200
+Users\Crear usuario (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 y guarda userId
+      expected 401 to equal 201
+Users\Ver usuario (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el usuario
+      expected 401 to equal 200
+Users\Actualizar usuario (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con el usuario actualizado
+      expected 401 to equal 200
+Users\Desactivar usuario (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 204 y revoca sus tokens
+      expected 401 to equal 204
+Users\Subir foto (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con la foto como data URI
+      expected 401 to equal 200
+Users\Quitar foto (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 sin foto
+      expected 401 to equal 200
+Patients\History\Ver historia clinica (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con la historia
+      expected 401 to equal 200
+Patients\History\Guardar historia clinica (401 Unauthorized) - 23 ms
+Tests
+   ✕ crea (201) o actualiza (200) la historia
+      expected [ 200, 201 ] to include 401
+Patients\Listar pacientes (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con la lista paginada
+      expected 401 to equal 200
+Patients\Buscar pacientes (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 con los resultados
+      expected 401 to equal 200
+Patients\Crear paciente (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 y guarda patientId
+      expected 401 to equal 201
+Patients\Ver paciente (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 con la ficha del paciente
+      expected 401 to equal 200
+Patients\Actualizar paciente (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el paciente actualizado
+      expected 401 to equal 200
+Patients\Eliminar paciente (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 204 (soft delete)
+      expected 401 to equal 204
+Patients\Restaurar paciente (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el paciente restaurado
+      expected 401 to equal 200
+Patients\Verificar cedula (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el estado de la cédula
+      expected 401 to equal 200
+Appointments\Agenda (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con citas, bloqueos y horarios
+      expected 401 to equal 200
+Appointments\Listar citas (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con la lista paginada
+      expected 401 to equal 200
+Appointments\Crear cita (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 201 y guarda appointmentId
+      expected 401 to equal 201
+Appointments\Ver cita (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 con la cita
+      expected 401 to equal 200
+Appointments\Reprogramar cita (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con la cita reprogramada
+      expected 401 to equal 200
+Appointments\Cambiar estado (401 Unauthorized) - 24 ms
+Tests
+   ✕ responde 200 con el nuevo estado
+      expected 401 to equal 200
+Appointments\Citas por reprogramar (401 Unauthorized) - 18 ms
+Tests
+   ✕ admin: 403; médico y secretaria: 200 con motivo_reprogramar
+      expected 401 to equal 200
+Schedule\Hours\Listar horario (401 Unauthorized) - 20 ms
+Tests
+   ✕ responde 200 con los turnos
+      expected 401 to equal 200
+Schedule\Hours\Crear turno (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 y guarda businessHourId
+      expected 401 to equal 201
+Schedule\Hours\Actualizar turno (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el turno actualizado
+      expected 401 to equal 200
+Schedule\Hours\Eliminar turno (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con las citas afectadas
+      expected 401 to equal 200
+Schedule\Blocks\Listar bloqueos (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con los bloqueos vigentes
+      expected 401 to equal 200
+Schedule\Blocks\Crear bloqueo dia completo (401 Unauthorized) - 18 ms
+Tests
+   ✕ crea el bloqueo y lista las citas afectadas
+      expected 401 to equal 201
+Schedule\Blocks\Crear bloqueo parcial (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 con las citas afectadas
+      expected 401 to equal 201
+Schedule\Blocks\Ver bloqueo (401 Unauthorized) - 29 ms
+Tests
+   ✕ responde 200 con el bloqueo
+      expected 401 to equal 200
+Schedule\Blocks\Actualizar bloqueo (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con las citas afectadas
+      expected 401 to equal 200
+Schedule\Blocks\Ver citas afectadas (401 Unauthorized) - 18 ms
+Tests
+   ✕ admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes
+      expected 401 to equal 200
+Schedule\Blocks\Eliminar bloqueo (401 Unauthorized) - 24 ms
+Tests
+   ✕ responde 204 y reabre esos días
+      expected 401 to equal 204
+Schedule\Blocks\Terminar ahora (401 Unauthorized) - 18 ms
+Schedule\Horarios libres (401 Unauthorized) - 17 ms
+[Schedule\Horarios libres.bru] Post-response script error:
+
+File: Schedule\Horarios libres.bru
+
+  13 |  params:query {
+  14 |    date: {{date}}
+  15 |  }
+  16 |  
+  17 |  script:post-response {
+> 18 |    const horarios = res.getBody().data.horarios;
+  19 |    if (res.getStatus() === 200 && horarios.length > 0) {
+  20 |      bru.setEnvVar("slot", horarios[0]);
+  21 |      const [h, m] = horarios[0].split(":").map(Number);
+  22 |      const fin = h * 60 + m + 15;
+  23 |      bru.setEnvVar("slotFin", `${String(Math.floor(fin / 60)).padStart(2, "0")}:${String(fin % 60).padStart(2, "0")}`);
+
+TypeError: cannot read property 'horarios' of undefined
+    at <anonymous> (D:\tesis\backend\bruno\Schedule\Horarios libres.bru:18:36)
+    at <anonymous> (D:\tesis\backend\bruno\Schedule\Horarios libres.bru:25:3)
+    Host: TypeError: cannot read property 'horarios' of undefined
+    at QuickJSContext.unwrapResult (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\quickjs-emscripten-core\dist\index.js:4:28081)
+    at executeQuickJsVmAsync (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\@usebruno\js\src\sandbox\quickjs\index.js:205:31)
+    at async ScriptRuntime.runResponseScript (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\@usebruno\js\src\runtime\script-runtime.js:324:7)
+    at async runSingleRequest (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\@usebruno\cli\src\runner\run-single-request.js:880:24)
+    at async runIteration (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\@usebruno\cli\src\commands\run.js:1337:24)
+    at async Object.handler (C:\Users\HP\AppData\Local\npm-cache\_npx\8766113c7feba9a9\node_modules\@usebruno\cli\src\commands\run.js:1534:33)
+
+Post-Response Tests
+   ✕ Post-Response Script Error
+      cannot read property 'horarios' of undefined
+Tests
+   ✕ responde 200 con los horarios libres
+      expected 401 to equal 200
+Consultations\Listar consultas (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con la lista paginada
+      expected 401 to equal 200
+Consultations\Historial del paciente (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 con las consultas del paciente
+      expected 401 to equal 200
+Consultations\Crear consulta (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 201 y guarda consultationId
+      expected 401 to equal 201
+Consultations\Ver consulta (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Consultations\Corregir consulta (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Consultations\Crear consulta con control prenatal (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 con el control vinculado
+      expected 401 to equal 201
+Notifications\Listar notificaciones (401 Unauthorized) - 20 ms
+Tests
+   ✕ responde 200 con las notificaciones propias paginadas
+      expected 401 to equal 200
+Notifications\Contar no leidas (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con el número de no leídas
+      expected 401 to equal 200
+Notifications\Marcar como leida (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 204
+      expected 401 to equal 204
+Notifications\Marcar todas como leidas (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con las actualizadas
+      expected 401 to equal 200
+ConsultationTypes\Listar tipos de consulta (401 Unauthorized) - 50 ms
+Tests
+   ✕ responde 200 con el catálogo sin paginar
+      expected 401 to equal 200
+ConsultationTypes\Crear tipo de consulta (401 Unauthorized) - 17 ms
+ConsultationTypes\Desactivar tipo de consulta (401 Unauthorized) - 19 ms
+Pregnancies\Listar embarazos (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 y pagina
+      expected 401 to equal 200
+Pregnancies\Crear embarazo (401 Unauthorized) - 25 ms
+Tests
+   ✕ responde 201 (o 422 si la paciente ya tiene un embarazo en curso)
+      expected [ 201, 422 ] to include 401
+Pregnancies\Ver embarazo (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 con sus controles
+      expected 401 to equal 200
+Pregnancies\Corregir embarazo (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Pregnancies\Crear control prenatal (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 201 y calcula las semanas
+      expected 401 to equal 201
+Pregnancies\Listar controles (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 en orden cronológico
+      expected 401 to equal 200
+Pregnancies\Corregir control prenatal (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Pregnancies\Cerrar embarazo (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 o 422 si ya estaba cerrado
+      expected [ 200, 422 ] to include 401
+Payments\Listar servicios (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 y guarda serviceId
+      expected 401 to equal 200
+Payments\Registrar pago en efectivo (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 201, nace pagado y guarda paymentId
+      expected 401 to equal 201
+Payments\Registrar transferencia (401 Unauthorized) - 24 ms
+Tests
+   ✕ responde 201 y nace pendiente
+      expected 401 to equal 201
+Payments\Confirmar transferencia (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 o 409 si ya no estaba pendiente
+      expected [ 200, 409 ] to include 401
+Payments\Anular pago (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde 200 o 409 si ya estaba anulado
+      expected [ 200, 409 ] to include 401
+Payments\Listar pagos (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Payments\Ver pago (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200
+      expected 401 to equal 200
+Payments\Recibo PDF (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+Payments\Cierre de caja (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con los totales
+      expected 401 to equal 200
+Payments\Cerrar caja (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde 200 con la foto del cierre
+      expected 401 to equal 200
+Payments\Cierre de caja PDF (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+Audit\Listar bitacora (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde 200 con la bitácora paginada
+      expected 401 to equal 200
+Reports\Reporte de ingresos del mes (401 Unauthorized) - 21 ms
+Tests
+   ✕ responde una fila por día y los totales
+      expected 401 to equal 200
+Reports\Reporte de ingresos del año (401 Unauthorized) - 21 ms
+Tests
+   ✕ responde una fila por mes
+      expected 401 to equal 200
+Reports\Reporte de ingresos PDF (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+Reports\Dashboard (401 Unauthorized) - 19 ms
+Tests
+   ✕ responde el resumen de hoy
+      expected 401 to equal 200
+Reports\Disponibilidad de la agenda (401 Unauthorized) - 23 ms
+Tests
+   ✕ responde el resumen y un día por fecha
+      expected 401 to equal 200
+Reports\Disponibilidad PDF (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+Reports\Reporte de pacientes del mes (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde las altas por día, el total acumulado y las distribuciones
+      expected 401 to equal 200
+Reports\Reporte de pacientes PDF (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+Reports\Reporte de citas del mes (401 Unauthorized) - 18 ms
+Tests
+   ✕ responde las citas por día y estado, la tasa de inasistencia y el desglose por tipo
+      expected 401 to equal 200
+Reports\Reporte de citas PDF (401 Unauthorized) - 17 ms
+Tests
+   ✕ responde un PDF
+      expected 401 to equal 200
+
+📊 Execution Summary
+┌───────────────┬──────────────────────────┐
+│ Metric        │          Result          │
+├───────────────┼──────────────────────────┤
+│ Status        │          ✗ FAIL          │
+├───────────────┼──────────────────────────┤
+│ Requests      │ 88 (9 Passed, 79 Failed) │
+├───────────────┼──────────────────────────┤
+│ Tests         │           6/85           │
+├───────────────┼──────────────────────────┤
+│ Assertions    │           0/0            │
+├───────────────┼──────────────────────────┤
+│ Duration (ms) │          22371           │
+└───────────────┴──────────────────────────┘
