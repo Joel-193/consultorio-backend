@@ -1,0 +1,29 @@
+meta {
+  name: Restaurar contraseña de prueba
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/me/password
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_admin}}
+}
+
+body:json {
+  {
+    "current_password": "password-nueva",
+    "password": "password",
+    "password_confirmation": "password"
+  }
+}
+
+tests {
+  test("responde 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

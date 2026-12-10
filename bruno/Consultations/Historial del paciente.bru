@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/patients/{{patientId}}/consultations
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -18,4 +18,8 @@ tests {
 
 docs {
   Solo médico (RF12). Paginado, más recientes primero. Funciona también si el paciente fue eliminado.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

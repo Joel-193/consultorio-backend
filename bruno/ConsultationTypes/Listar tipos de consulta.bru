@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/consultation-types?activo=1
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Todos los roles. `activo=1` devuelve solo los tipos que se pueden elegir al agendar. Guarda el primer id en `consultationTypeId`.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

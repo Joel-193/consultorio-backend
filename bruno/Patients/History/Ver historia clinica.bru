@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/patients/{{patientId}}/history
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 docs {
   Solo médico; la secretaria recibe 403. Si no existe, devuelve una vacía (`id: null`).
   También funciona si el paciente fue eliminado (solo lectura).
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

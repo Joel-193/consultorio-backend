@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/users
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -34,4 +34,8 @@ tests {
 
 docs {
   Roles: `admin`, `medico`, `secretaria`. Guarda el id creado en `userId`.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

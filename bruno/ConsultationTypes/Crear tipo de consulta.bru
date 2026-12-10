@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/consultation-types
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -19,4 +19,8 @@ body:json {
 
 docs {
   Solo admin (secretaria y médico → 403). `duracion_minutos` múltiplo de 15 u omitido. Nombre único (422 si se repite).
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

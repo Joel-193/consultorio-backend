@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/consultations?patient_id={{patientId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Solo médico. Paginado, más recientes primero (fecha e id descendentes). Filtros opcionales: `patient_id`, `from`/`to`.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/payments/{{paymentId}}/receipt
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 
 docs {
   Secretaria y admin. Recibo A5 («Este documento no constituye factura.»). Encabezado desde `.env` (`CONSULTORIO_*`).
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

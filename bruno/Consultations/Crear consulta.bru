@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/consultations
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -38,4 +38,8 @@ docs {
   Solo médico. `fecha` opcional (hoy por defecto, no futura). Para vincular una cita agregue `"appointment_id": "{{appointmentId}}"`:
   debe ser del paciente, programada o atendida, de hoy o antes y sin consulta; si estaba programada pasa a atendida.
   Con cita, `fecha` se toma de la cita (si se envía y no coincide → 422).
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

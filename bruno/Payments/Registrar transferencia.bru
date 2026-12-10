@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/payments
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -36,4 +36,8 @@ tests {
 
 docs {
   Solo secretaria. `referencia*` (n.º de comprobante) obligatoria; `banco` opcional. Queda `pendiente` hasta confirmarla.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

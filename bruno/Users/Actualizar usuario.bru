@@ -7,7 +7,7 @@ meta {
 patch {
   url: {{baseUrl}}/users/{{userId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -24,4 +24,8 @@ tests {
 
 docs {
   Un admin no puede cambiar su propio rol ni desactivarse (422).
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

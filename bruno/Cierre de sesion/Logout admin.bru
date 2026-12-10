@@ -1,0 +1,21 @@
+meta {
+  name: Logout admin
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_admin}}
+}
+
+tests {
+  test("responde 204 y revoca solo el token de admin", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

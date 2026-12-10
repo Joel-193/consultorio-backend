@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls/{{prenatalControlId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Control de otro embarazo → 404. La fecha de un control vinculado a una consulta no se cambia.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

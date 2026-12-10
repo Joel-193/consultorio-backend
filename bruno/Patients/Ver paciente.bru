@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/patients/{{patientId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 docs {
   Secretaria y médico. Si el paciente está eliminado, solo el médico recibe 200 (con `deleted_at` ≠ null);
   secretaria y admin reciben 404.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

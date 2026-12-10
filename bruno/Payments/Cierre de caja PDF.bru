@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/cash-closing/pdf
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 
 docs {
   Secretaria y admin. `?date=YYYY-MM-DD` (hoy por defecto). PDF A4 con totales, pagos del día, quién cerró la caja y firmas.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

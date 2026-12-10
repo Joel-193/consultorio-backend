@@ -1,0 +1,25 @@
+meta {
+  name: Crear paciente (médico, 403)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/patients
+  body: json
+  auth: bearer
+}
+
+body:json {
+  {}
+}
+
+auth:bearer {
+  token: {{token_medico}}
+}
+
+tests {
+  test("responde 403 al rol medico", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

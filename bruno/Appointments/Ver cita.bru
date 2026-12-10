@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/appointments/{{appointmentId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 docs {
   Con sesión de médico incluye `consultation_id` (id de la consulta o null). Para secretaria el campo se omite.
   También aparece para el médico en Listar citas, Agenda y Cambiar estado.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/pregnancies
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -46,4 +46,8 @@ tests {
 docs {
   `fpp` = FUM + 280 días. Una sola gestación `en_curso` por paciente; los embarazos anteriores se registran con
   `"estado": "finalizado"`. Un embarazo en curso no puede pasar de 45 semanas.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

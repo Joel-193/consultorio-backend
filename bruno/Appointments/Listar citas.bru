@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/appointments?date={{date}}&status=programada
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -28,4 +28,8 @@ tests {
 docs {
   Filtros opcionales: `date`, `from`/`to`, `status` (programada, atendida, cancelada, no_asistio), `patient_id`, `per_page`.
   Orden `sort`: `fecha`, `-fecha`, `estado`, `-estado` (sin `sort`: fecha y hora ascendentes).
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

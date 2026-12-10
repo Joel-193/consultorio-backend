@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/pregnancies?estado=en_curso&per_page=15
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -33,4 +33,8 @@ tests {
 
 docs {
   Primero los `en_curso`, luego por FUM más reciente. Incluye `controles_count`, no los controles.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

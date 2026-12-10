@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/patients/check-cedula?cedula=1312345679
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -24,4 +24,8 @@ tests {
 docs {
   Solo secretaria (médico/admin → 403). Indica si la cédula está disponible, activa o eliminada,
   sin datos personales; `patient_id` solo si está eliminada. Cédula inválida → 422. Límite: 30/min → 429.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

@@ -1,0 +1,21 @@
+meta {
+  name: Logout medico
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_medico}}
+}
+
+tests {
+  test("responde 204 y revoca solo el token de medico", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

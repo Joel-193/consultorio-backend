@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/audit-logs?accion=ver&per_page=20
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -20,4 +20,8 @@ tests {
 docs {
   Solo admin (medico y secretaria: 403). Filtros: `user_id`, `accion` (login, login_fallido, logout, ver, crear, actualizar),
   `auditable_type` (clase del registro, p. ej. `App\Models\MedicalHistory`), `from`, `to`. Muestra qué campos cambiaron, nunca sus valores.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

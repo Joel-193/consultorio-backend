@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/consultations
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -39,4 +39,8 @@ docs {
   Solo médico. La paciente debe tener un embarazo en curso (si no → 422 en `control_prenatal`). Consulta y control se
   guardan juntos: si el control no es válido, tampoco se guarda la consulta. Errores de las medidas en
   `control_prenatal.<campo>`.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

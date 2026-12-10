@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/dashboard
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -21,4 +21,8 @@ tests {
 
 docs {
   Cualquier rol. Usa `fn_resumen_dashboard`, `fn_citas_por_estado` y `fn_ingresos_por_periodo`. Solo totales.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

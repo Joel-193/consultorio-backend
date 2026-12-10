@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/reports/patients?period=month&year=2026&month=11
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -31,4 +31,8 @@ tests {
 docs {
   RF22. Cualquier rol, solo totales. `fn_pacientes_por_periodo` y `fn_pacientes_distribucion`. Va hasta hoy.
   `period=year&year=2026` agrupa por mes.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

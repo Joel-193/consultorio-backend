@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/payments/{{paymentId}}/void
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -24,4 +24,8 @@ tests {
 
 docs {
   Solo secretaria. `motivo_anulacion*` (5–500). El pago conserva su n.º de recibo y su recibo muestra «ANULADO».
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

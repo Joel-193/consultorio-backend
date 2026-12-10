@@ -7,11 +7,15 @@ meta {
 get {
   url: {{baseUrl}}/payments/{{paymentId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
   test("responde 200", function () {
     expect(res.getStatus()).to.equal(200);
   });
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

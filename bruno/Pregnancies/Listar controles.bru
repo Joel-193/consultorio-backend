@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -16,4 +16,8 @@ tests {
     const fechas = res.getBody().data.map((control) => control.fecha);
     expect(fechas).to.deep.equal([...fechas].sort());
   });
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

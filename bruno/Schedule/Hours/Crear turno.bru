@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/schedule/hours
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -32,4 +32,8 @@ tests {
 
 docs {
   Admin y médico. `dia_semana`: 1 = lunes … 7 = domingo. Máximo 2 turnos por día, sin cruces.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

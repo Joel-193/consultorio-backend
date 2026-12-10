@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/consultations/{{consultationId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -26,4 +26,8 @@ tests {
 docs {
   Solo el médico autor (otro usuario → 403). Campos clínicos opcionales; paciente, cita y fecha no se cambian.
   Cada corrección queda en la auditoría con quién, cuándo y los valores anteriores y nuevos. No hay DELETE.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

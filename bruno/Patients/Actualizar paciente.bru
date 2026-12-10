@@ -7,7 +7,7 @@ meta {
 patch {
   url: {{baseUrl}}/patients/{{patientId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -20,4 +20,8 @@ tests {
   test("responde 200 con el paciente actualizado", function () {
     expect(res.getStatus()).to.equal(200);
   });
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

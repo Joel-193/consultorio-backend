@@ -1,0 +1,21 @@
+meta {
+  name: Agenda (admin, 403)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/appointments/agenda?from={{date}}&to={{dateTo}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_admin}}
+}
+
+tests {
+  test("responde 403 al rol admin", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/patients?search=pin&per_page=15
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -23,4 +23,8 @@ tests {
 
 docs {
   Busca sin distinguir mayúsculas (ilike) cada palabra en nombres, apellidos, cédula o n.º de historia.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

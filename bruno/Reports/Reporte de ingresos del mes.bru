@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/reports/payments?period=month&year=2026&month=11
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Cualquier rol. `fn_ingresos_por_periodo` agrupado por día, hasta hoy. Totales por forma de pago y por servicio.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

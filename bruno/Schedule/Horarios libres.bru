@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/schedule/available-slots?date={{date}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -32,4 +32,8 @@ tests {
 
 docs {
   Todos los roles. Si el consultorio no atiende ese día, `horarios` viene vacío y `mensaje` explica el motivo. Guarda el primer inicio libre en `slot` y ese inicio + 15 min en `slotFin`. `intervalos` trae los rangos libres; `ignore_appointment_id` libera el rango de una cita que se edita.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

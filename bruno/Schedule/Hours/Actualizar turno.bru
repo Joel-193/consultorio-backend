@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/schedule/hours/{{businessHourId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -27,4 +27,8 @@ tests {
 
 docs {
   Admin y médico. Devuelve las citas programadas que quedan fuera del horario, también si el turno cambia de día; el admin solo recibe `id`, `fecha` y `hora`.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

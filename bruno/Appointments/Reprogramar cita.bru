@@ -7,7 +7,7 @@ meta {
 patch {
   url: {{baseUrl}}/appointments/{{appointmentId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -27,4 +27,8 @@ tests {
 
 docs {
   Solo citas programadas. Valida el nuevo horario igual que al crear.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

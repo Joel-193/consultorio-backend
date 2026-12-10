@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/me/password
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Cierra las otras sesiones del usuario. Vuelva a poner `password` después de probarlo.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

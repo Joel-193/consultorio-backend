@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/appointments/to-reschedule
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -24,4 +24,8 @@ tests {
 
 docs {
   Citas programadas y no terminadas que caen en un bloqueo o fuera de todos los turnos de su día. Sin paginar.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/payments?patient_id={{patientId}}&per_page=15
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 docs {
   Secretaria y admin. Filtros: `search` (paciente o n.º de recibo), `patient_id`, `consultation_id`, `estado`,
   `metodo_pago`, `from`, `to`; `sort`: `numero_recibo`, `fecha_pago`, `monto` (con `-` descendente).
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

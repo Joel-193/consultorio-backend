@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/cash-closing
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -25,4 +25,8 @@ tests {
 docs {
   Solo secretaria. Body opcional `{ "date": "YYYY-MM-DD" }` (hoy por defecto, no futuro). Llama al procedimiento
   `sp_cerrar_caja`, que guarda quién cerró, cuándo y los totales. Cerrar de nuevo el mismo día reemplaza la foto.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

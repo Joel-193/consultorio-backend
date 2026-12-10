@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/reports/availability/pdf?period=month&year=2026&month=12
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Admin y médico. Resumen, días con horas perdidas y la lista de ausencias y cierres con su motivo.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

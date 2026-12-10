@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/reports/payments/pdf?period=month&year=2026&month=11&sin_vacios=1
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Cualquier rol. Mismos parámetros que el reporte en JSON, más `sin_vacios=1` para omitir los días sin movimientos.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

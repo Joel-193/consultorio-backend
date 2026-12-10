@@ -7,11 +7,15 @@ meta {
 delete {
   url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
   test("responde 204 y reabre esos días", function () {
     expect(res.getStatus()).to.equal(204);
   });
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

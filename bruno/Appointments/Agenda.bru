@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/appointments/agenda?from={{date}}&to={{dateTo}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -23,4 +23,8 @@ tests {
 
 docs {
   Secretaria y médico. Rango máximo de 62 días. Devuelve `citas` (sin las canceladas), `bloqueos` del rango y `horarios` de atención.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

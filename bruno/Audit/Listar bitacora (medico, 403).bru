@@ -1,0 +1,21 @@
+meta {
+  name: Listar bitácora (médico, 403)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/audit-logs?per_page=5
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_medico}}
+}
+
+tests {
+  test("responde 403 al rol medico", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

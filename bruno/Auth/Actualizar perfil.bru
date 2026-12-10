@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/me
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Solo `nombre` y `telefono` (obligatorios). El correo, el rol y el estado los cambia el admin.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

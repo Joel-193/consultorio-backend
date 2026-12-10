@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/pregnancies/{{pregnancyId}}/close
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -29,4 +29,8 @@ docs {
   `aborto_inducido`, `ectopico`, `mola`, `abandono`, `traslado`, `otro` (con `otro`, `observaciones_cierre` es obligatoria).
   `fecha_cierre*`: no futura, no antes de la FUM ni del último control; para abandono o traslado, la última fecha con
   noticias. Embarazo ya cerrado → 422 en `estado`. Para reabrir: `PUT /pregnancies/{id}` con `estado: en_curso`.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

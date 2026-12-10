@@ -7,7 +7,7 @@ meta {
 delete {
   url: {{baseUrl}}/users/{{userId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -18,4 +18,8 @@ tests {
 
 docs {
   No borra al usuario: lo marca como inactivo y revoca sus tokens.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

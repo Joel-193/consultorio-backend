@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/schedule/blocks
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -23,4 +23,8 @@ tests {
 
 docs {
   Sin filtros devuelve los bloqueos que terminan hoy o después.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

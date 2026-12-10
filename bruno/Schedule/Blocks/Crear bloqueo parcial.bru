@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/schedule/blocks
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -34,4 +34,8 @@ tests {
 
 docs {
   Solo médico (ausencia por horas; el admin no puede enviar horas: los cierres son de día completo). Bloquea esas horas en cada día del rango y notifica a la secretaria.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

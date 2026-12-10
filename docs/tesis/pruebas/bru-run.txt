@@ -1,171 +1,156 @@
-Auth\Login admin (200 OK) - 478 ms
+Auth\Login admin (200 OK) - 342 ms
 Tests
    ✓ devuelve un token Bearer
-Auth\Login medico (200 OK) - 424 ms
+Auth\Login medico (200 OK) - 318 ms
 Tests
    ✓ devuelve un token Bearer
 Auth\Login secretaria (200 OK) - 321 ms
 Tests
    ✓ devuelve un token Bearer
-Auth\Login credenciales invalidas (422 Unprocessable Content) - 432 ms
+Auth\Login credenciales invalidas (422 Unprocessable Content) - 310 ms
 Tests
    ✓ responde 422 con el error en email
-Auth\Me (200 OK) - 106 ms
+Auth\Me (200 OK) - 95 ms
 Tests
    ✓ responde 200 con el usuario autenticado
-Auth\Logout (204 No Content) - 122 ms
+Auth\Actualizar perfil (200 OK) - 88 ms
 Tests
-   ✓ responde 204 y revoca el token
-Auth\Actualizar perfil (401 Unauthorized) - 24 ms
+   ✓ responde 200 con el usuario actualizado
+Auth\Cambiar contrasena (204 No Content) - 572 ms
 Tests
-   ✕ responde 200 con el usuario actualizado
-      expected 401 to equal 200
-Auth\Cambiar contrasena (401 Unauthorized) - 17 ms
+   ✓ responde 204
+Auth\Restaurar contrasena de prueba (204 No Content) - 677 ms
 Tests
-   ✕ responde 204
-      expected 401 to equal 204
-Users\Listar usuarios (401 Unauthorized) - 19 ms
+   ✓ responde 204
+Users\Listar usuarios (200 OK) - 88 ms
 Tests
-   ✕ responde 200 con la lista paginada
-      expected 401 to equal 200
-Users\Crear usuario (401 Unauthorized) - 18 ms
+   ✓ responde 200 con la lista paginada
+Users\Crear usuario (422 Unprocessable Content) - 91 ms
 Tests
    ✕ responde 201 y guarda userId
-      expected 401 to equal 201
-Users\Ver usuario (401 Unauthorized) - 18 ms
+      expected 422 to equal 201
+Users\Ver usuario (200 OK) - 92 ms
 Tests
-   ✕ responde 200 con el usuario
-      expected 401 to equal 200
-Users\Actualizar usuario (401 Unauthorized) - 19 ms
+   ✓ responde 200 con el usuario
+Users\Actualizar usuario (200 OK) - 88 ms
 Tests
-   ✕ responde 200 con el usuario actualizado
-      expected 401 to equal 200
-Users\Desactivar usuario (401 Unauthorized) - 17 ms
+   ✓ responde 200 con el usuario actualizado
+Users\Desactivar usuario (204 No Content) - 86 ms
 Tests
-   ✕ responde 204 y revoca sus tokens
-      expected 401 to equal 204
-Users\Subir foto (401 Unauthorized) - 18 ms
+   ✓ responde 204 y revoca sus tokens
+Users\Subir foto (422 Unprocessable Content) - 89 ms
 Tests
    ✕ responde 200 con la foto como data URI
-      expected 401 to equal 200
-Users\Quitar foto (401 Unauthorized) - 17 ms
+      expected 422 to equal 200
+Users\Quitar foto (200 OK) - 215 ms
 Tests
-   ✕ responde 200 sin foto
-      expected 401 to equal 200
-Patients\History\Ver historia clinica (401 Unauthorized) - 19 ms
+   ✓ responde 200 sin foto
+Users\Listar usuarios (secretaria, 403) (403 Forbidden) - 212 ms
 Tests
-   ✕ responde 200 con la historia
-      expected 401 to equal 200
-Patients\History\Guardar historia clinica (401 Unauthorized) - 23 ms
+   ✓ responde 403 al rol secretaria
+Patients\History\Ver historia clinica (200 OK) - 100 ms
 Tests
-   ✕ crea (201) o actualiza (200) la historia
-      expected [ 200, 201 ] to include 401
-Patients\Listar pacientes (401 Unauthorized) - 18 ms
+   ✓ responde 200 con la historia
+Patients\History\Guardar historia clinica (200 OK) - 215 ms
 Tests
-   ✕ responde 200 con la lista paginada
-      expected 401 to equal 200
-Patients\Buscar pacientes (401 Unauthorized) - 17 ms
+   ✓ crea (201) o actualiza (200) la historia
+Patients\History\Ver historia clinica (secretaria, 403) (403 Forbidden) - 90 ms
 Tests
-   ✕ responde 200 con los resultados
-      expected 401 to equal 200
-Patients\Crear paciente (401 Unauthorized) - 18 ms
+   ✓ responde 403 al rol secretaria
+Patients\Listar pacientes (200 OK) - 220 ms
+Tests
+   ✓ responde 200 con la lista paginada
+Patients\Buscar pacientes (200 OK) - 96 ms
+Tests
+   ✓ responde 200 con los resultados
+Patients\Crear paciente (422 Unprocessable Content) - 91 ms
 Tests
    ✕ responde 201 y guarda patientId
-      expected 401 to equal 201
-Patients\Ver paciente (401 Unauthorized) - 17 ms
+      expected 422 to equal 201
+Patients\Crear paciente (medico, 403) (403 Forbidden) - 84 ms
 Tests
-   ✕ responde 200 con la ficha del paciente
-      expected 401 to equal 200
-Patients\Actualizar paciente (401 Unauthorized) - 18 ms
+   ✓ responde 403 al rol medico
+Patients\Ver paciente (200 OK) - 89 ms
 Tests
-   ✕ responde 200 con el paciente actualizado
-      expected 401 to equal 200
-Patients\Eliminar paciente (401 Unauthorized) - 18 ms
+   ✓ responde 200 con la ficha del paciente
+Patients\Actualizar paciente (200 OK) - 224 ms
+Tests
+   ✓ responde 200 con el paciente actualizado
+Patients\Eliminar paciente (409 Conflict) - 220 ms
 Tests
    ✕ responde 204 (soft delete)
-      expected 401 to equal 204
-Patients\Restaurar paciente (401 Unauthorized) - 18 ms
+      expected 409 to equal 204
+Patients\Restaurar paciente (409 Conflict) - 92 ms
 Tests
    ✕ responde 200 con el paciente restaurado
-      expected 401 to equal 200
-Patients\Verificar cedula (401 Unauthorized) - 18 ms
+      expected 409 to equal 200
+Patients\Verificar cedula (200 OK) - 213 ms
 Tests
-   ✕ responde 200 con el estado de la cédula
-      expected 401 to equal 200
-Appointments\Agenda (401 Unauthorized) - 19 ms
+   ✓ responde 200 con el estado de la cédula
+Appointments\Agenda (200 OK) - 119 ms
 Tests
-   ✕ responde 200 con citas, bloqueos y horarios
-      expected 401 to equal 200
-Appointments\Listar citas (401 Unauthorized) - 18 ms
+   ✓ responde 200 con citas, bloqueos y horarios
+Appointments\Listar citas (200 OK) - 91 ms
 Tests
-   ✕ responde 200 con la lista paginada
-      expected 401 to equal 200
-Appointments\Crear cita (401 Unauthorized) - 17 ms
+   ✓ responde 200 con la lista paginada
+Appointments\Crear cita (422 Unprocessable Content) - 92 ms
 Tests
    ✕ responde 201 y guarda appointmentId
-      expected 401 to equal 201
-Appointments\Ver cita (401 Unauthorized) - 17 ms
+      expected 422 to equal 201
+Appointments\Ver cita (200 OK) - 102 ms
 Tests
-   ✕ responde 200 con la cita
-      expected 401 to equal 200
-Appointments\Reprogramar cita (401 Unauthorized) - 18 ms
+   ✓ responde 200 con la cita
+Appointments\Reprogramar cita (422 Unprocessable Content) - 93 ms
 Tests
    ✕ responde 200 con la cita reprogramada
-      expected 401 to equal 200
-Appointments\Cambiar estado (401 Unauthorized) - 24 ms
+      expected 422 to equal 200
+Appointments\Cambiar estado (422 Unprocessable Content) - 90 ms
 Tests
    ✕ responde 200 con el nuevo estado
-      expected 401 to equal 200
-Appointments\Citas por reprogramar (401 Unauthorized) - 18 ms
+      expected 422 to equal 200
+Appointments\Citas por reprogramar (200 OK) - 111 ms
 Tests
-   ✕ admin: 403; médico y secretaria: 200 con motivo_reprogramar
-      expected 401 to equal 200
-Schedule\Hours\Listar horario (401 Unauthorized) - 20 ms
+   ✓ admin: 403; médico y secretaria: 200 con motivo_reprogramar
+Appointments\Agenda (admin, 403) (403 Forbidden) - 83 ms
 Tests
-   ✕ responde 200 con los turnos
-      expected 401 to equal 200
-Schedule\Hours\Crear turno (401 Unauthorized) - 18 ms
+   ✓ responde 403 al rol admin
+Schedule\Hours\Listar horario (200 OK) - 215 ms
 Tests
-   ✕ responde 201 y guarda businessHourId
-      expected 401 to equal 201
-Schedule\Hours\Actualizar turno (401 Unauthorized) - 18 ms
+   ✓ responde 200 con los turnos
+Schedule\Hours\Crear turno (201 Created) - 99 ms
 Tests
-   ✕ responde 200 con el turno actualizado
-      expected 401 to equal 200
-Schedule\Hours\Eliminar turno (401 Unauthorized) - 19 ms
+   ✓ responde 201 y guarda businessHourId
+Schedule\Hours\Actualizar turno (200 OK) - 113 ms
 Tests
-   ✕ responde 200 con las citas afectadas
-      expected 401 to equal 200
-Schedule\Blocks\Listar bloqueos (401 Unauthorized) - 19 ms
+   ✓ responde 200 con el turno actualizado
+Schedule\Hours\Eliminar turno (200 OK) - 123 ms
 Tests
-   ✕ responde 200 con los bloqueos vigentes
-      expected 401 to equal 200
-Schedule\Blocks\Crear bloqueo dia completo (401 Unauthorized) - 18 ms
+   ✓ responde 200 con las citas afectadas
+Schedule\Blocks\Listar bloqueos (200 OK) - 94 ms
 Tests
-   ✕ crea el bloqueo y lista las citas afectadas
-      expected 401 to equal 201
-Schedule\Blocks\Crear bloqueo parcial (401 Unauthorized) - 18 ms
+   ✓ responde 200 con los bloqueos vigentes
+Schedule\Blocks\Crear bloqueo dia completo (201 Created) - 181 ms
 Tests
-   ✕ responde 201 con las citas afectadas
-      expected 401 to equal 201
-Schedule\Blocks\Ver bloqueo (401 Unauthorized) - 29 ms
+   ✓ crea el bloqueo y lista las citas afectadas
+Schedule\Blocks\Crear bloqueo parcial (201 Created) - 116 ms
 Tests
-   ✕ responde 200 con el bloqueo
-      expected 401 to equal 200
-Schedule\Blocks\Actualizar bloqueo (401 Unauthorized) - 19 ms
+   ✓ responde 201 con las citas afectadas
+Schedule\Blocks\Ver bloqueo (200 OK) - 91 ms
+Tests
+   ✓ responde 200 con el bloqueo
+Schedule\Blocks\Actualizar bloqueo (403 Forbidden) - 95 ms
 Tests
    ✕ responde 200 con las citas afectadas
-      expected 401 to equal 200
-Schedule\Blocks\Ver citas afectadas (401 Unauthorized) - 18 ms
+      expected 403 to equal 200
+Schedule\Blocks\Ver citas afectadas (200 OK) - 95 ms
 Tests
-   ✕ admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes
-      expected 401 to equal 200
-Schedule\Blocks\Eliminar bloqueo (401 Unauthorized) - 24 ms
+   ✓ admin: 403 sin datos; médico y secretaria: 200 con las citas pendientes
+Schedule\Blocks\Eliminar bloqueo (403 Forbidden) - 89 ms
 Tests
    ✕ responde 204 y reabre esos días
-      expected 401 to equal 204
-Schedule\Blocks\Terminar ahora (401 Unauthorized) - 18 ms
-Schedule\Horarios libres (401 Unauthorized) - 17 ms
+      expected 403 to equal 204
+Schedule\Blocks\Terminar ahora (409 Conflict) - 93 ms
+Schedule\Horarios libres (500 Internal Server Error) - 1118 ms
 [Schedule\Horarios libres.bru] Post-response script error:
 
 File: Schedule\Horarios libres.bru
@@ -198,185 +183,172 @@ Post-Response Tests
       cannot read property 'horarios' of undefined
 Tests
    ✕ responde 200 con los horarios libres
-      expected 401 to equal 200
-Consultations\Listar consultas (401 Unauthorized) - 19 ms
+      expected 500 to equal 200
+Consultations\Listar consultas (200 OK) - 106 ms
 Tests
-   ✕ responde 200 con la lista paginada
-      expected 401 to equal 200
-Consultations\Historial del paciente (401 Unauthorized) - 17 ms
+   ✓ responde 200 con la lista paginada
+Consultations\Historial del paciente (200 OK) - 100 ms
 Tests
-   ✕ responde 200 con las consultas del paciente
-      expected 401 to equal 200
-Consultations\Crear consulta (401 Unauthorized) - 19 ms
+   ✓ responde 200 con las consultas del paciente
+Consultations\Crear consulta (201 Created) - 116 ms
 Tests
-   ✕ responde 201 y guarda consultationId
-      expected 401 to equal 201
-Consultations\Ver consulta (401 Unauthorized) - 17 ms
+   ✓ responde 201 y guarda consultationId
+Consultations\Ver consulta (200 OK) - 109 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Consultations\Corregir consulta (401 Unauthorized) - 18 ms
+   ✓ responde 200
+Consultations\Corregir consulta (200 OK) - 137 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Consultations\Crear consulta con control prenatal (401 Unauthorized) - 18 ms
+   ✓ responde 200
+Consultations\Crear consulta con control prenatal (201 Created) - 126 ms
 Tests
-   ✕ responde 201 con el control vinculado
-      expected 401 to equal 201
-Notifications\Listar notificaciones (401 Unauthorized) - 20 ms
+   ✓ responde 201 con el control vinculado
+Consultations\Listar consultas (secretaria, 403) (403 Forbidden) - 86 ms
 Tests
-   ✕ responde 200 con las notificaciones propias paginadas
-      expected 401 to equal 200
-Notifications\Contar no leidas (401 Unauthorized) - 18 ms
+   ✓ responde 403 al rol secretaria
+Notifications\Listar notificaciones (200 OK) - 93 ms
 Tests
-   ✕ responde 200 con el número de no leídas
-      expected 401 to equal 200
-Notifications\Marcar como leida (401 Unauthorized) - 18 ms
+   ✓ responde 200 con las notificaciones propias paginadas
+Notifications\Contar no leidas (200 OK) - 87 ms
+Tests
+   ✓ responde 200 con el número de no leídas
+Notifications\Marcar como leida (404 Not Found) - 89 ms
 Tests
    ✕ responde 204
-      expected 401 to equal 204
-Notifications\Marcar todas como leidas (401 Unauthorized) - 18 ms
+      expected 404 to equal 204
+Notifications\Marcar todas como leidas (200 OK) - 213 ms
 Tests
-   ✕ responde 200 con las actualizadas
-      expected 401 to equal 200
-ConsultationTypes\Listar tipos de consulta (401 Unauthorized) - 50 ms
+   ✓ responde 200 con las actualizadas
+ConsultationTypes\Listar tipos de consulta (200 OK) - 94 ms
 Tests
-   ✕ responde 200 con el catálogo sin paginar
-      expected 401 to equal 200
-ConsultationTypes\Crear tipo de consulta (401 Unauthorized) - 17 ms
-ConsultationTypes\Desactivar tipo de consulta (401 Unauthorized) - 19 ms
-Pregnancies\Listar embarazos (401 Unauthorized) - 19 ms
+   ✓ responde 200 con el catálogo sin paginar
+ConsultationTypes\Crear tipo de consulta (422 Unprocessable Content) - 205 ms
+ConsultationTypes\Desactivar tipo de consulta (200 OK) - 87 ms
+Pregnancies\Listar embarazos (200 OK) - 234 ms
 Tests
-   ✕ responde 200 y pagina
-      expected 401 to equal 200
-Pregnancies\Crear embarazo (401 Unauthorized) - 25 ms
+   ✓ responde 200 y pagina
+Pregnancies\Crear embarazo (422 Unprocessable Content) - 96 ms
 Tests
-   ✕ responde 201 (o 422 si la paciente ya tiene un embarazo en curso)
-      expected [ 201, 422 ] to include 401
-Pregnancies\Ver embarazo (401 Unauthorized) - 17 ms
+   ✓ responde 201 (o 422 si la paciente ya tiene un embarazo en curso)
+Pregnancies\Ver embarazo (200 OK) - 228 ms
 Tests
-   ✕ responde 200 con sus controles
-      expected 401 to equal 200
-Pregnancies\Corregir embarazo (401 Unauthorized) - 18 ms
+   ✓ responde 200 con sus controles
+Pregnancies\Corregir embarazo (200 OK) - 229 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Pregnancies\Crear control prenatal (401 Unauthorized) - 18 ms
+   ✓ responde 200
+Pregnancies\Crear control prenatal (201 Created) - 98 ms
 Tests
-   ✕ responde 201 y calcula las semanas
-      expected 401 to equal 201
-Pregnancies\Listar controles (401 Unauthorized) - 18 ms
+   ✓ responde 201 y calcula las semanas
+Pregnancies\Listar controles (200 OK) - 205 ms
 Tests
-   ✕ responde 200 en orden cronológico
-      expected 401 to equal 200
-Pregnancies\Corregir control prenatal (401 Unauthorized) - 17 ms
+   ✓ responde 200 en orden cronológico
+Pregnancies\Corregir control prenatal (200 OK) - 100 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Pregnancies\Cerrar embarazo (401 Unauthorized) - 18 ms
+   ✓ responde 200
+Pregnancies\Cerrar embarazo (422 Unprocessable Content) - 94 ms
 Tests
-   ✕ responde 200 o 422 si ya estaba cerrado
-      expected [ 200, 422 ] to include 401
-Payments\Listar servicios (401 Unauthorized) - 18 ms
+   ✓ responde 200 o 422 si ya estaba cerrado
+Payments\Listar servicios (200 OK) - 212 ms
 Tests
-   ✕ responde 200 y guarda serviceId
-      expected 401 to equal 200
-Payments\Registrar pago en efectivo (401 Unauthorized) - 19 ms
+   ✓ responde 200 y guarda serviceId
+Payments\Registrar pago en efectivo (201 Created) - 107 ms
 Tests
-   ✕ responde 201, nace pagado y guarda paymentId
-      expected 401 to equal 201
-Payments\Registrar transferencia (401 Unauthorized) - 24 ms
+   ✓ responde 201, nace pagado y guarda paymentId
+Payments\Registrar transferencia (201 Created) - 106 ms
 Tests
-   ✕ responde 201 y nace pendiente
-      expected 401 to equal 201
-Payments\Confirmar transferencia (401 Unauthorized) - 17 ms
+   ✓ responde 201 y nace pendiente
+Payments\Confirmar transferencia (200 OK) - 103 ms
 Tests
-   ✕ responde 200 o 409 si ya no estaba pendiente
-      expected [ 200, 409 ] to include 401
-Payments\Anular pago (401 Unauthorized) - 17 ms
+   ✓ responde 200 o 409 si ya no estaba pendiente
+Payments\Anular pago (200 OK) - 114 ms
 Tests
-   ✕ responde 200 o 409 si ya estaba anulado
-      expected [ 200, 409 ] to include 401
-Payments\Listar pagos (401 Unauthorized) - 18 ms
+   ✓ responde 200 o 409 si ya estaba anulado
+Payments\Listar pagos (200 OK) - 102 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Payments\Ver pago (401 Unauthorized) - 19 ms
+   ✓ responde 200
+Payments\Ver pago (200 OK) - 105 ms
 Tests
-   ✕ responde 200
-      expected 401 to equal 200
-Payments\Recibo PDF (401 Unauthorized) - 18 ms
+   ✓ responde 200
+Payments\Recibo PDF (200 OK) - 351 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
-Payments\Cierre de caja (401 Unauthorized) - 19 ms
+   ✓ responde un PDF
+Payments\Cierre de caja (200 OK) - 233 ms
 Tests
-   ✕ responde 200 con los totales
-      expected 401 to equal 200
-Payments\Cerrar caja (401 Unauthorized) - 18 ms
+   ✓ responde 200 con los totales
+Payments\Cerrar caja (200 OK) - 118 ms
 Tests
-   ✕ responde 200 con la foto del cierre
-      expected 401 to equal 200
-Payments\Cierre de caja PDF (401 Unauthorized) - 18 ms
+   ✓ responde 200 con la foto del cierre
+Payments\Cierre de caja PDF (200 OK) - 424 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
-Audit\Listar bitacora (401 Unauthorized) - 19 ms
+   ✓ responde un PDF
+Payments\Cierre de caja (medico, 403) (403 Forbidden) - 90 ms
 Tests
-   ✕ responde 200 con la bitácora paginada
-      expected 401 to equal 200
-Reports\Reporte de ingresos del mes (401 Unauthorized) - 21 ms
+   ✓ responde 403 al rol medico
+Payments\Listar pagos (admin, 403) (403 Forbidden) - 85 ms
 Tests
-   ✕ responde una fila por día y los totales
-      expected 401 to equal 200
-Reports\Reporte de ingresos del año (401 Unauthorized) - 21 ms
+   ✓ responde 403 al rol admin
+Audit\Listar bitacora (200 OK) - 91 ms
 Tests
-   ✕ responde una fila por mes
-      expected 401 to equal 200
-Reports\Reporte de ingresos PDF (401 Unauthorized) - 19 ms
+   ✓ responde 200 con la bitácora paginada
+Audit\Listar bitacora (medico, 403) (403 Forbidden) - 86 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
-Reports\Dashboard (401 Unauthorized) - 19 ms
+   ✓ responde 403 al rol medico
+Reports\Reporte de ingresos del mes (200 OK) - 99 ms
 Tests
-   ✕ responde el resumen de hoy
-      expected 401 to equal 200
-Reports\Disponibilidad de la agenda (401 Unauthorized) - 23 ms
+   ✓ responde una fila por día y los totales
+Reports\Reporte de ingresos del año (200 OK) - 94 ms
 Tests
-   ✕ responde el resumen y un día por fecha
-      expected 401 to equal 200
-Reports\Disponibilidad PDF (401 Unauthorized) - 18 ms
+   ✓ responde una fila por mes
+Reports\Reporte de ingresos PDF (200 OK) - 351 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
-Reports\Reporte de pacientes del mes (401 Unauthorized) - 18 ms
+   ✓ responde un PDF
+Reports\Dashboard (200 OK) - 103 ms
 Tests
-   ✕ responde las altas por día, el total acumulado y las distribuciones
-      expected 401 to equal 200
-Reports\Reporte de pacientes PDF (401 Unauthorized) - 17 ms
+   ✓ responde el resumen de hoy
+Reports\Disponibilidad de la agenda (200 OK) - 129 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
-Reports\Reporte de citas del mes (401 Unauthorized) - 18 ms
+   ✓ responde el resumen y un día por fecha
+Reports\Disponibilidad PDF (200 OK) - 522 ms
 Tests
-   ✕ responde las citas por día y estado, la tasa de inasistencia y el desglose por tipo
-      expected 401 to equal 200
-Reports\Reporte de citas PDF (401 Unauthorized) - 17 ms
+   ✓ responde un PDF
+Reports\Reporte de pacientes del mes (200 OK) - 104 ms
 Tests
-   ✕ responde un PDF
-      expected 401 to equal 200
+   ✓ responde las altas por día, el total acumulado y las distribuciones
+Reports\Reporte de pacientes PDF (200 OK) - 312 ms
+Tests
+   ✓ responde un PDF
+Reports\Reporte de citas del mes (200 OK) - 96 ms
+Tests
+   ✓ responde las citas por día y estado, la tasa de inasistencia y el desglose por tipo
+Reports\Reporte de citas PDF (200 OK) - 359 ms
+Tests
+   ✓ responde un PDF
+Reports\Dashboard (secretaria, 403) (403 Forbidden) - 84 ms
+Tests
+   ✓ responde 403 al rol secretaria
+Reports\Reporte de ingresos del mes (secretaria, 403) (403 Forbidden) - 93 ms
+Tests
+   ✓ responde 403 al rol secretaria
+Cierre de sesion\Logout admin (204 No Content) - 89 ms
+Tests
+   ✓ responde 204 y revoca solo el token de admin
+Cierre de sesion\Logout medico (204 No Content) - 208 ms
+Tests
+   ✓ responde 204 y revoca solo el token de medico
+Cierre de sesion\Logout secretaria (204 No Content) - 89 ms
+Tests
+   ✓ responde 204 y revoca solo el token de secretaria
 
 📊 Execution Summary
-┌───────────────┬──────────────────────────┐
-│ Metric        │          Result          │
-├───────────────┼──────────────────────────┤
-│ Status        │          ✗ FAIL          │
-├───────────────┼──────────────────────────┤
-│ Requests      │ 88 (9 Passed, 79 Failed) │
-├───────────────┼──────────────────────────┤
-│ Tests         │           6/85           │
-├───────────────┼──────────────────────────┤
-│ Assertions    │           0/0            │
-├───────────────┼──────────────────────────┤
-│ Duration (ms) │          22371           │
-└───────────────┴──────────────────────────┘
+┌───────────────┬────────────────────────────┐
+│ Metric        │           Result           │
+├───────────────┼────────────────────────────┤
+│ Status        │           ✗ FAIL           │
+├───────────────┼────────────────────────────┤
+│ Requests      │ 101 (89 Passed, 12 Failed) │
+├───────────────┼────────────────────────────┤
+│ Tests         │           86/98            │
+├───────────────┼────────────────────────────┤
+│ Assertions    │            0/0             │
+├───────────────┼────────────────────────────┤
+│ Duration (ms) │           39945            │
+└───────────────┴────────────────────────────┘

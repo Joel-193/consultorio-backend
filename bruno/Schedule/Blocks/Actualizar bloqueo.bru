@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Reemplaza el bloqueo; sin horas pasa a ser de día completo.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

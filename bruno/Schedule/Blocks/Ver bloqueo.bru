@@ -7,11 +7,15 @@ meta {
 get {
   url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
   test("responde 200 con el bloqueo", function () {
     expect(res.getStatus()).to.equal(200);
   });
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

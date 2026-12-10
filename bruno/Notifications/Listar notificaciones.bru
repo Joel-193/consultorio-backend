@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/notifications?no_leidas=0
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 params:query {
@@ -26,4 +26,8 @@ tests {
 
 docs {
   Todos los roles; cada usuario solo ve las suyas. `no_leidas=1` filtra las no leídas. El admin recibe `citas` sin `paciente`. Guarda el id de la primera en `notificationId`.
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

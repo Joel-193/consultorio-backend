@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/patients/{{patientId}}/history
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -36,4 +36,8 @@ tests {
 docs {
   Solo médico. Crea la historia la primera vez (201) y luego la actualiza (200). gestas ≥ partos + abortos + cesáreas.
   Cada cambio queda en la auditoría. 404 si el paciente fue eliminado.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

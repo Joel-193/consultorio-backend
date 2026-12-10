@@ -7,7 +7,7 @@ meta {
 delete {
   url: {{baseUrl}}/users/{{userId}}/photo
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -15,4 +15,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().data.foto).to.equal(null);
   });
+}
+
+auth:bearer {
+  token: {{token_admin}}
 }

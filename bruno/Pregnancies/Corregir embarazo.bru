@@ -7,7 +7,7 @@ meta {
 put {
   url: {{baseUrl}}/pregnancies/{{pregnancyId}}
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -28,4 +28,8 @@ docs {
   Con otra `fum` se recalculan la FPP y las semanas de todos los controles (422 si la FUM queda después de algún control).
   Pasar a `finalizado` exige `motivo_cierre` y `fecha_cierre`. Reabrir (`en_curso`) borra el cierre; con otro embarazo
   en curso o fechas cruzadas → 422.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

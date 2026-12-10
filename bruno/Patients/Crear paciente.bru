@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/patients
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -39,4 +39,8 @@ tests {
 docs {
   Solo secretaria. `numero_historia` es opcional: si se omite se asigna HC-000001, HC-000002...
   `estado_civil`: soltera, casada, union_libre, divorciada, viuda. La cédula debe ser ecuatoriana válida.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

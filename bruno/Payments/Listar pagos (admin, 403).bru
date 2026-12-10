@@ -1,0 +1,21 @@
+meta {
+  name: Listar pagos (admin, 403)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/payments?per_page=5
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_admin}}
+}
+
+tests {
+  test("responde 403 al rol admin", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/schedule/blocks/{{scheduleBlockId}}/affected-appointments
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Médico y secretaria reciben 200; el admin debe recibir 403. El test usa el `rol` que guarda el login. Sin límite de fechas; no incluye citas que ya terminaron.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/patients/{{patientId}}/restore
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 tests {
@@ -19,4 +19,8 @@ tests {
 docs {
   Solo secretaria. Restaura un paciente eliminado (conserva n.º de historia e historia clínica).
   Si el paciente no está eliminado responde 409. Ejecutar después de "Eliminar paciente".
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }

@@ -1,0 +1,21 @@
+meta {
+  name: Cierre de caja (médico, 403)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/cash-closing?date={{date}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_medico}}
+}
+
+tests {
+  test("responde 403 al rol medico", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

@@ -7,7 +7,7 @@ meta {
 patch {
   url: {{baseUrl}}/appointments/{{appointmentId}}/status
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -25,4 +25,8 @@ tests {
 
 docs {
   Secretaria y médico. `estado`: atendida, no_asistio (solo hoy o fechas pasadas) o cancelada. Solo desde `programada`.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

@@ -7,7 +7,7 @@ meta {
 post {
   url: {{baseUrl}}/pregnancies/{{pregnancyId}}/controls
   body: json
-  auth: inherit
+  auth: bearer
 }
 
 body:json {
@@ -39,4 +39,8 @@ docs {
   `fecha` opcional (hoy por defecto; no futura, desde la FUM y hasta la semana 45). Para vincular la consulta del día
   agregue `"consultation_id": "{{consultationId}}"` (misma paciente, sin otro control; la fecha se toma de la consulta).
   Todas las mediciones son opcionales; la presión se envía completa y la diastólica debe ser menor que la sistólica.
+}
+
+auth:bearer {
+  token: {{token_medico}}
 }

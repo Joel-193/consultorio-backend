@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/services?activo=1
   body: none
-  auth: inherit
+  auth: bearer
 }
 
 script:post-response {
@@ -24,4 +24,8 @@ tests {
 
 docs {
   Cualquier rol. Catálogo sin paginar con `precio`; `?activo=1` solo los que se pueden cobrar.
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
 }
