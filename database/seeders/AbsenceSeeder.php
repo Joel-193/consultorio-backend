@@ -63,7 +63,8 @@ class AbsenceSeeder extends Seeder
     {
         $admin = User::where('email', UserSeeder::ADMIN)->firstOrFail();
         $saturday = CarbonImmutable::today()->addDays(2)->next(CarbonInterface::SATURDAY);
-        $patient = Patient::whereDoesntHave('appointments', fn ($query) => $query->whereDate('fecha', $saturday))->inRandomOrder()->firstOrFail();
+        $candidatos = Patient::whereDoesntHave('appointments', fn ($query) => $query->whereDate('fecha', $saturday))->orderBy('id')->get();
+        $patient = fake()->randomElement($candidatos->all());
         $shift = BusinessHour::create(['dia_semana' => 6, 'hora_inicio' => '15:00', 'hora_fin' => '17:00']);
 
         Appointment::create([

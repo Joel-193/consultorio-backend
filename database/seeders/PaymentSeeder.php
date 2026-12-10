@@ -119,7 +119,7 @@ class PaymentSeeder extends Seeder
         $mistake = fake()->boolean(12) ? fake()->randomElement(array_keys(self::MOTIVOS)) : null;
 
         if ($mistake !== null) {
-            $wrongService = $mistake === 'servicio' ? $this->services->except($service->nombre)->random() : $service;
+            $wrongService = $mistake === 'servicio' ? fake()->randomElement($this->services->except($service->nombre)->all()) : $service;
             $this->voided($base + [
                 'service_id' => $wrongService->id,
                 'monto' => $mistake === 'monto' ? $service->precio + 10 : $wrongService->precio,
@@ -165,8 +165,8 @@ class PaymentSeeder extends Seeder
                 continue;
             }
 
-            $times = $minutes->random(min(fake()->numberBetween(2, 4), $minutes->count()))->sort()->values();
-            $patients = Patient::inRandomOrder()->limit($times->count())->get();
+            $times = collect(fake()->randomElements($minutes->all(), min(fake()->numberBetween(2, 4), $minutes->count())))->sort()->values();
+            $patients = collect(fake()->randomElements(Patient::orderBy('id')->get()->all(), min($times->count(), Patient::count())));
 
             foreach ($times as $i => $minute) {
                 $service = $this->services[fake()->randomElement(['Papanicolaou', 'Ecografía obstétrica', 'Ecografía transvaginal'])];
@@ -175,7 +175,7 @@ class PaymentSeeder extends Seeder
 
                 // Some days the first charge had the wrong service: voided and charged again.
                 if ($i === 0 && fake()->boolean(30)) {
-                    $wrong = $this->services->except($service->nombre)->random();
+                    $wrong = fake()->randomElement($this->services->except($service->nombre)->all());
                     $this->voided([...$attributes, 'service_id' => $wrong->id, 'monto' => $wrong->precio], $paidAt, self::MOTIVOS['servicio']);
                     $paidAt = $paidAt->addMinutes(2)->min($now);
                 }
@@ -208,7 +208,7 @@ class PaymentSeeder extends Seeder
             return;
         }
 
-        $service = $this->services->except($latest->service->nombre)->random();
+        $service = fake()->randomElement($this->services->except($latest->service->nombre)->all());
         $paidAt = CarbonImmutable::parse($latest->fecha_pago)->addMinutes(5)->min(CarbonImmutable::now());
         $this->charge(['patient_id' => $latest->patient_id, 'service_id' => $service->id, 'monto' => $service->precio], $paidAt, 'pendiente');
     }

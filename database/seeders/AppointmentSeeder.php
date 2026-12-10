@@ -56,12 +56,12 @@ class AppointmentSeeder extends Seeder
 
         // Today's appointments that already started and still wait for the physician to mark them
         // attended (with a consultation) or no-show.
-        foreach ($patients->random(min(2, $patients->count())) as $patient) {
+        foreach (fake()->randomElements($patients->all(), min(2, $patients->count())) as $patient) {
             $this->startedTodayAppointment($patient, $secretaria);
         }
 
         // Today, only in the time still ahead (if the clinic attends today).
-        foreach ($patients->random(min(4, $patients->count())) as $patient) {
+        foreach (fake()->randomElements($patients->all(), min(4, $patients->count())) as $patient) {
             $this->upcomingAppointment($patient, $secretaria, CarbonImmutable::today(), CarbonImmutable::today());
         }
 
@@ -71,14 +71,15 @@ class AppointmentSeeder extends Seeder
         }
 
         // A couple of future appointments were cancelled: they free their range again.
-        Appointment::where('estado', AppointmentStatus::Programada)->whereDate('fecha', '>', today())
-            ->inRandomOrder()->limit(2)->get()
+        $futuras = Appointment::where('estado', AppointmentStatus::Programada)->whereDate('fecha', '>', today())
+            ->orderBy('fecha')->orderBy('hora_inicio')->get();
+        collect(fake()->randomElements($futuras->all(), min(2, $futuras->count())))
             ->each(fn (Appointment $appointment) => $appointment->update(['estado' => AppointmentStatus::Cancelada, 'observaciones' => 'Cancelada por la paciente.']));
     }
 
     private function pastAppointment(Patient $patient, int $visit, User $medico, User $secretaria): void
     {
-        $type = $visit === 1 ? $this->types['Primera consulta'] : $this->types->except('Primera consulta')->random();
+        $type = $visit === 1 ? $this->types['Primera consulta'] : fake()->randomElement($this->types->except('Primera consulta')->all());
         $slot = $this->pastSlot($type->duracion_minutos);
 
         if ($slot === null) {
@@ -140,7 +141,7 @@ class AppointmentSeeder extends Seeder
                 continue;
             }
 
-            $shift = $shifts->random();
+            $shift = fake()->randomElement($shifts->all());
             $starts = range(AgendaService::toMinutes($shift->hora_inicio), AgendaService::toMinutes($shift->hora_fin) - $duration, AgendaService::PASO_MINUTOS);
             $start = fake()->randomElement($starts);
             $end = $start + $duration;
@@ -190,7 +191,7 @@ class AppointmentSeeder extends Seeder
             return;
         }
 
-        $start = $starts->random();
+        $start = fake()->randomElement($starts->all());
 
         Appointment::create([
             'patient_id' => $patient->id,
@@ -210,7 +211,7 @@ class AppointmentSeeder extends Seeder
      */
     private function upcomingAppointment(Patient $patient, User $secretaria, CarbonImmutable $from, CarbonImmutable $to): void
     {
-        $type = fake()->boolean(85) ? $this->types->random() : null;
+        $type = fake()->boolean(85) ? fake()->randomElement($this->types->all()) : null;
         $duration = $type?->duracion_minutos ?? $this->agenda->appointmentDuration();
 
         for ($try = 0; $try < 30; $try++) {

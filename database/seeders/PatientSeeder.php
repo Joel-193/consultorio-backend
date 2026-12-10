@@ -26,7 +26,7 @@ class PatientSeeder extends Seeder
             'antecedentes_familiares' => fake()->optional(0.5)->randomElement(['Madre con diabetes tipo 2', 'Padre hipertenso', 'Abuela con cáncer de mama', 'Sin antecedentes de importancia']),
         ]));
 
-        Patient::inRandomOrder()->limit(8)->get()->each(function (Patient $patient, int $i): void {
+        collect(fake()->randomElements(Patient::orderBy('id')->get()->all(), min(8, Patient::count())))->each(function (Patient $patient, int $i): void {
             $pregnancy = $i === 0
                 ? Pregnancy::factory()->for($patient)->finalizado()->create()
                 : Pregnancy::factory()->for($patient)->create(['riesgo' => $i === 1 ? PregnancyRisk::Alto : PregnancyRisk::Bajo]);

@@ -35,7 +35,8 @@ class PregnancyScenarioSeeder extends Seeder
             return;
         }
 
-        $patients = Patient::doesntHave('pregnancies')->inRandomOrder()->limit(5)->get();
+        $candidatas = Patient::doesntHave('pregnancies')->orderBy('id')->get();
+        $patients = collect(fake()->randomElements($candidatas->all(), min(5, $candidatas->count())));
 
         if ($patients->count() < 5) {
             $patients = $patients->concat(Patient::factory(5 - $patients->count())->create());
