@@ -1,74 +1,242 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# Consultorio Dr. Freddy Pin P. — Backend
 
-## About Laravel
+**API REST para la gestión administrativa y clínica de un consultorio gineco-obstétrico.**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Sanctum](https://img.shields.io/badge/Auth-Sanctum-FF2D20)
+![Pest](https://img.shields.io/badge/Tests-Pest-4A2FBD)
+![Bruno](https://img.shields.io/badge/API-Bruno-F4AA41)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+</div>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Descripción
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Backend del sistema web desarrollado como tesis de Ingeniería en Tecnologías de la Información (ULEAM) para el consultorio gineco-obstétrico del **Dr. Freddy Pin P.**.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Expone una API REST en Laravel consumida por la SPA en React ubicada en `../frontend`. Gestiona autenticación con tokens Bearer, usuarios y roles (`admin`, `medico`, `secretaria`), pacientes, historia clínica gineco-obstétrica, agenda de citas, horarios y bloqueos, pagos con recibos en PDF, cierre de caja, reportes, notificaciones internas y auditoría de accesos y cambios a datos clínicos.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Características principales
 
-## Agentic Development
+| Módulo | Incluye |
+|---|---|
+| **Autenticación y seguridad** | Login con tokens Bearer de Sanctum, expiración configurable, limitación de intentos, cambio de contraseña, roles y políticas, bitácora de auditoría (LOPDP), validación estricta opcional de contraseñas |
+| **Usuarios** | Alta, edición, desactivación y foto de perfil; control de acceso por rol |
+| **Pacientes** | CRUD con búsqueda por nombre, cédula o historia clínica; verificación de cédula; eliminación lógica y restauración |
+| **Historia clínica** | Antecedentes, consultas médicas, embarazos, controles prenatales, cierre de embarazo y avisos de embarazos sin cierre |
+| **Agenda y citas** | Creación y reprogramación de citas, estados de cita, agenda por día, horarios disponibles, horarios de atención y bloqueos por días no laborables |
+| **Pagos y caja** | Pagos en efectivo o transferencia, confirmación, anulación, recibo en PDF y cierre de caja diario en PDF |
+| **Reportes** | Ingresos, pacientes, citas y disponibilidad por período, con exportación en PDF; tablero resumen |
+| **Notificaciones** | Notificaciones internas dirigidas por rol, con marcado de leídas |
+| **Auditoría** | Registro de accesos, intentos fallidos y cambios en datos sensibles |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Stack tecnológico
 
-```bash
-composer require laravel/boost --dev
+| Capa | Tecnología |
+|---|---|
+| Lenguaje | PHP 8.3+ |
+| Framework | Laravel 13 |
+| Base de datos | PostgreSQL |
+| Autenticación | Laravel Sanctum (tokens Bearer) |
+| PDF | barryvdh/laravel-dompdf |
+| Pruebas | Pest |
+| Formato de código | Laravel Pint |
+| Pruebas de API | Bruno |
+| Documentación de apoyo | Laravel Boost / MCP |
 
-php artisan boost:install
+## Estructura del proyecto
+
+```text
+backend/
+├── app/
+│   ├── Console/Commands/     # Comando pregnancies:notify-without-closure
+│   ├── Enums/                # Roles, estados de cita, pago, embarazo, bloqueo
+│   ├── Http/
+│   │   ├── Controllers/      # Endpoints REST
+│   │   ├── Requests/         # Validación de entrada
+│   │   └── Resources/        # Respuestas JSON
+│   ├── Models/               # Modelos Eloquent
+│   ├── Policies/             # Autorización por rol
+│   ├── Rules/                # Reglas de validación propias
+│   └── Services/             # Lógica de agenda, pagos, reportes, etc.
+├── bruno/                    # Colección de peticiones para probar la API
+├── config/                   # Configuración (consultorio.php, auth.php, etc.)
+├── database/
+│   ├── factories/            # Datos ficticios para tests
+│   ├── migrations/           # Esquema y procedimientos almacenados
+│   └── seeders/              # Datos locales de demostración y de producción
+├── docs/tesis/               # Diagramas, casos de prueba y documentación de tesis
+├── routes/
+│   ├── api.php               # Contrato REST
+│   └── console.php           # Tareas programadas
+├── scripts/                  # Scripts de medición de endpoints
+├── tests/
+│   ├── Feature/              # Pruebas de integración HTTP
+│   └── Unit/                 # Pruebas unitarias
+└── phpunit.xml               # Configuración de pruebas (PostgreSQL tesis_test)
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Requisitos previos
 
-## Contributing
+- **PHP 8.3 o superior** con extensiones `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `fileinfo`, `curl` y `zip`.
+- **Composer 2**.
+- **PostgreSQL** (probado con PostgreSQL 18) con dos bases de datos:
+  - `tesis` para desarrollo local.
+  - `tesis_test` para la suite de pruebas.
+- Opcional: **Bruno** para ejecutar la colección de la API.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Instalación y configuración
 
-## Code of Conduct
+```powershell
+# 1. Clonar e ingresar al proyecto
+git clone <url-del-repositorio> backend
+cd backend
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 2. Instalar dependencias PHP
+composer install
 
-## Security Vulnerabilities
+# 3. Crear el archivo de entorno y generar la clave de la aplicación
+Copy-Item .env.example .env
+php artisan key:generate
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 4. Configurar la conexión a PostgreSQL en .env (DB_*)
 
-## License
+# 5. Crear las bases de datos tesis y tesis_test en PostgreSQL
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# 6. Migrar y cargar datos de demostración (entorno local/testing)
+php artisan migrate:fresh --seed
 
-## Producción: cron y comandos
+# 7. Iniciar el servidor de desarrollo
+php artisan serve
+```
 
-Tareas programadas (`php artisan schedule:list`): purga de tokens vencidos (`sanctum:prune-expired`), purga de notificaciones de más de 90 días (`model:prune`) y aviso de embarazos sin cierre (`pregnancies:notify-without-closure`, 07:00).
+La API queda disponible en `http://localhost:8000/api`. El chequeo de salud está en `GET /up`.
 
-1. Cron del usuario del servicio (una sola línea):
-   `* * * * * cd /ruta/al/backend && php artisan schedule:run >> /dev/null 2>&1`
-2. Migrar y cargar los datos de producción: `php artisan migrate --force` y `php artisan db:seed --force`. Fuera de `local` y `testing` el seeder solo crea el catálogo, el horario y el admin (no pacientes ni cuentas de prueba).
-3. Cachés al desplegar: `php artisan optimize` (y `php artisan config:cache` tras cambiar el `.env`).
+> **Nota:** después de modificar `.env`, ejecute `php artisan config:clear` o `php artisan config:cache` según corresponda.
 
-Variables obligatorias en `.env`: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL`, `DB_*`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (para crear el admin inicial) y `CONSULTORIO_NOMBRE`.
-Pendientes de confirmar con el doctor (B-09): `CONSULTORIO_DIRECCION`, `CONSULTORIO_TELEFONO` y `CONSULTORIO_RUC`; el recibo los imprime vacíos hasta entonces.
+## Credenciales de desarrollo
 
-## Permisos del archivo `.env`
+La semilla `DatabaseSeeder` (solo en entornos `local` y `testing`) crea datos ficticios de demostración, incluidos los siguientes usuarios:
 
-En el servidor Linux, el archivo `.env` debe ser legible solo por el usuario del servicio: `chmod 600 .env`. En Windows (desarrollo) no aplica y no se cambia.
+| Rol | Nombre | Correo | Contraseña | Estado |
+|---|---|---|---|---|
+| Admin | Administrador | `admin@consultorio.com` | `$admin-193` | Activo |
+| Médico | Dr. Freddy Pin | `medico@consultorio.com` | `$medico-193` | Activo |
+| Secretaria | María Secretaria | `secretaria@consultorio.com` | `$secretaria-193` | Activo |
+| Secretaria | Secretaria Anterior | `anterior@consultorio.com` | `$secretaria-193` | Inactiva |
+
+- Las contraseñas del seed se asignan directamente con `Hash::make(...)`, por lo que no pasan por la validación estricta y sirven para iniciar sesión.
+- La cuenta inactiva no puede autenticarse aunque sus credenciales coincidan.
+- `PASSWORD_STRICT=true` exige, al **crear o cambiar** contraseñas, mínimo 8 caracteres con mayúscula, minúscula, número y símbolo. Mantener en sincronía con `VITE_PASSWORD_STRICT` del frontend.
+- En producción (`ProductionSeeder`) no se crean cuentas de prueba: solo se crea el administrador definido en `.env`, el catálogo y el horario.
+
+## Variables de entorno principales
+
+Todas las variables están documentadas en `.env.example`.
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `APP_ENV` | Entorno de ejecución (`local`, `testing`, `production`) | `local` |
+| `APP_URL` | URL pública del backend | `http://localhost:8000` |
+| `FRONTEND_URL` | Origen permitido del frontend (CORS) | `http://localhost:5173` |
+| `DB_CONNECTION` | Motor de base de datos | `pgsql` |
+| `DB_DATABASE` | Nombre de la base de datos | `tesis` |
+| `SANCTUM_EXPIRATION` | Minutos de vigencia del token Bearer | `480` (8 h) |
+| `PASSWORD_STRICT` | Activa reglas estrictas de contraseña | `true` |
+| `CONSULTORIO_DURACION_CITA` | Duración de cada cita en minutos | `30` |
+| `CONSULTORIO_NOMBRE` | Encabezado del recibo | `Consultorio Dr. Freddy Pin P.` |
+| `CONSULTORIO_DIRECCION` | Dirección impresa en el recibo | — |
+| `CONSULTORIO_TELEFONO` | Teléfono impreso en el recibo | — |
+| `CONSULTORIO_RUC` | RUC impreso en el recibo | — |
+| `ADMIN_NOMBRE` | Nombre del administrador inicial | `Administrador` |
+| `ADMIN_EMAIL` | Correo del administrador inicial (obligatorio en producción) | — |
+| `ADMIN_PASSWORD` | Contraseña del administrador inicial (obligatorio en producción) | — |
+| `MAIL_MAILER` | Driver de correo (por defecto `log`) | `log` |
+
+## Roles y permisos
+
+El backend es la fuente de verdad de la autorización; el frontend solo oculta la interfaz no permitida.
+
+- **Admin:** gestión de usuarios, horarios, bloqueos, tipos de consulta, tablero, reportes y auditoría.
+- **Médico:** historia clínica, consultas, embarazos y controles prenatales, estados de citas, reportes clínicos y disponibilidad.
+- **Secretaria:** pacientes, agenda y citas, pagos, recibos, cierre de caja y reportes de pacientes/citas sin montos.
+
+Las restricciones se aplican con middleware de rol, policies y Form Requests.
+
+## Pruebas y calidad de código
+
+La suite usa **Pest** y base de datos PostgreSQL `tesis_test` (configurada en `phpunit.xml`).
+
+```powershell
+# Ejecutar todas las pruebas
+php artisan test --compact
+
+# Ejecutar un archivo o filtro específico
+php artisan test --compact tests/Feature/DatabaseSeederTest.php
+php artisan test --compact --filter="creates the staff accounts"
+
+# Formatear código modificado con Pint
+vendor/bin/pint --dirty --format agent
+```
+
+> `phpunit.xml` fija `PASSWORD_STRICT=false` para que las pruebas no dependan del `.env` local; los casos de validación estricta se cubren configurando el valor dentro del test.
+
+## Colección Bruno
+
+La carpeta `bruno/` contiene peticiones listas para probar el contrato REST (auth, pacientes, citas, pagos, usuarios, horarios, reportes, etc.).
+
+1. Abrir la carpeta `bruno/` en Bruno.
+2. Seleccionar el entorno `local` (`bruno/environments/local.bru`).
+3. Ejecutar los request de login por rol para guardar los tokens (`token_admin`, `token_medico`, `token_secretaria`).
+
+## Tareas programadas y despliegue en producción
+
+Tareas registradas en `routes/console.php` (ver `php artisan schedule:list`):
+
+| Frecuencia | Comando | Propósito |
+|---|---|---|
+| Diaria | `sanctum:prune-expired --hours=24` | Purgar tokens vencidos |
+| Diaria | `model:prune` (`Notification`) | Eliminar notificaciones de más de 90 días |
+| Diaria 07:00 | `pregnancies:notify-without-closure` | Avisar embarazos sin cierre |
+
+Pasos de despliegue:
+
+```bash
+# 1. Configurar .env de producción (APP_ENV=production, APP_DEBUG=false, etc.)
+# 2. Instalar dependencias optimizadas
+composer install --no-dev --optimize-autoloader
+
+# 3. Migrar y sembrar datos de producción
+php artisan migrate --force
+php artisan db:seed --force
+
+# 4. Generar cachés
+php artisan optimize
+
+# 5. Cron del usuario del servicio (una sola línea)
+# * * * * * cd /ruta/al/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Requisitos de producción:
+
+- Variables obligatorias: `APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL`, `DB_*`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `CONSULTORIO_NOMBRE`.
+- En Linux, restringir el acceso al archivo de entorno: `chmod 600 .env`.
+- Servir bajo HTTPS y configurar respaldo periódico de la base de datos (al menos diario).
+- El recibo imprime vacíos los campos `CONSULTORIO_DIRECCION`, `CONSULTORIO_TELEFONO` y `CONSULTORIO_RUC` hasta que se definan.
+
+## Alcance y trabajo futuro
+
+Este backend **no** implementa facturación electrónica con el SRI, cobros en línea o con tarjeta, portal de pacientes, recordatorios automáticos por WhatsApp/SMS/correo, telemedicina, integración HL7/FHIR, inventario, nómina, contabilidad ni soporte para varios consultorios o médicos. Son líneas de trabajo futuro del proyecto de tesis.
+
+## Documentación relacionada
+
+- **Frontend:** [`../frontend/README.md`](../frontend/README.md)
+- **Contrato de API:** `.claude/docs/API.md`
+- **Documentación de tesis:** `docs/tesis/` (diagramas en PlantUML, PNG y SVG; casos de prueba por RF; diccionario de datos; métricas)
+- **Guía de instalación del entorno:** `C:\Users\HP\Documents\Guia-Setup-Tesis-Laravel-Frontend-Windows.md`
+- **Convenciones para asistentes de código:** `AGENTS.md`, `CLAUDE.md`
