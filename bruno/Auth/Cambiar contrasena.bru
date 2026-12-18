@@ -12,9 +12,9 @@ put {
 
 body:json {
   {
-    "current_password": "password",
-    "password": "password-nueva",
-    "password_confirmation": "password-nueva"
+    "current_password": "{{password_admin}}",
+    "password": "Nueva-193$",
+    "password_confirmation": "Nueva-193$"
   }
 }
 
@@ -25,7 +25,8 @@ tests {
 }
 
 docs {
-  Cierra las otras sesiones del usuario. Vuelva a poner `password` después de probarlo.
+  Cierra las otras sesiones del usuario. Con `PASSWORD_STRICT=true` la nueva contraseña necesita mayúscula,
+  minúscula, número y símbolo; por eso este flujo usa `Nueva-193$`. Después ejecute "Restaurar contraseña de prueba".
 }
 
 auth:bearer {

@@ -120,8 +120,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | When enabled, passwords need upper and lower case letters, a number and
-    | a symbol (besides 8 characters). Disabled during development so test
-    | accounts can keep simple passwords. Keep VITE_PASSWORD_STRICT in sync.
+    | a symbol (besides 8 characters). The test suite pins it to false in
+    | phpunit.xml so tests do not depend on the local .env. Keep
+    | VITE_PASSWORD_STRICT in the frontend in sync.
     |
     */
 

@@ -8,10 +8,10 @@ use Laravel\Sanctum\Sanctum;
 describe('login', function () {
     it('returns a bearer token that expires in 8 hours for valid credentials', function () {
         $this->freezeTime();
-        $user = User::factory()->medico()->create(['email' => 'medico@consultorio.test']);
+        $user = User::factory()->medico()->create(['email' => 'medico@consultorio.com']);
 
         $response = $this->postJson('/api/login', [
-            'email' => 'medico@consultorio.test',
+            'email' => 'medico@consultorio.com',
             'password' => 'password',
         ]);
 
@@ -26,17 +26,17 @@ describe('login', function () {
     });
 
     it('returns 422 with a spanish message for a wrong password', function () {
-        User::factory()->create(['email' => 'secretaria@consultorio.test']);
+        User::factory()->create(['email' => 'secretaria@consultorio.com']);
 
-        $this->postJson('/api/login', ['email' => 'secretaria@consultorio.test', 'password' => 'incorrecta'])
+        $this->postJson('/api/login', ['email' => 'secretaria@consultorio.com', 'password' => 'incorrecta'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['email' => 'Estas credenciales no coinciden con nuestros registros.']);
     });
 
     it('returns 422 for an inactive user with valid credentials', function () {
-        User::factory()->inactivo()->create(['email' => 'inactivo@consultorio.test']);
+        User::factory()->inactivo()->create(['email' => 'inactivo@consultorio.com']);
 
-        $this->postJson('/api/login', ['email' => 'inactivo@consultorio.test', 'password' => 'password'])
+        $this->postJson('/api/login', ['email' => 'inactivo@consultorio.com', 'password' => 'password'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
     });
@@ -48,8 +48,8 @@ describe('login', function () {
     });
 
     it('returns 429 after five failed attempts in one minute', function () {
-        User::factory()->create(['email' => 'secretaria@consultorio.test']);
-        $credentials = ['email' => 'secretaria@consultorio.test', 'password' => 'incorrecta'];
+        User::factory()->create(['email' => 'secretaria@consultorio.com']);
+        $credentials = ['email' => 'secretaria@consultorio.com', 'password' => 'incorrecta'];
 
         foreach (range(1, 5) as $attempt) {
             $this->postJson('/api/login', $credentials)->assertUnprocessable();
@@ -180,7 +180,7 @@ describe('password', function () {
 
 describe('profile', function () {
     it('lets any user change their own name and phone', function () {
-        $user = User::factory()->secretaria()->create(['email' => 'yo@consultorio.test']);
+        $user = User::factory()->secretaria()->create(['email' => 'yo@consultorio.com']);
         Sanctum::actingAs($user);
 
         $this->putJson('/api/me', ['nombre' => 'María José Vera', 'telefono' => '0998887766'])
@@ -192,20 +192,20 @@ describe('profile', function () {
     });
 
     it('ignores fields other than name and phone', function () {
-        $user = User::factory()->secretaria()->create(['email' => 'yo@consultorio.test']);
+        $user = User::factory()->secretaria()->create(['email' => 'yo@consultorio.com']);
         Sanctum::actingAs($user);
 
         $this->putJson('/api/me', [
             'nombre' => 'Yo',
             'telefono' => '0998887766',
             'rol' => 'admin',
-            'email' => 'otro@consultorio.test',
+            'email' => 'otro@consultorio.com',
             'activo' => false,
         ])->assertOk();
 
         $user->refresh();
         expect($user->rol)->toBe(UserRole::Secretaria)
-            ->and($user->email)->toBe('yo@consultorio.test')
+            ->and($user->email)->toBe('yo@consultorio.com')
             ->and($user->activo)->toBeTrue();
     });
 

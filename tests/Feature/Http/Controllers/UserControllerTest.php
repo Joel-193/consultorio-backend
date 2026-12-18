@@ -35,10 +35,10 @@ describe('index', function () {
 
     it('filters users by search on name or email', function () {
         // Nombre fijo: el de la fábrica es aleatorio y podría contener «Pérez».
-        $this->admin->update(['nombre' => 'Admin', 'email' => 'admin@consultorio.test']);
-        User::factory()->create(['nombre' => 'Laura Pérez', 'email' => 'laura@consultorio.test']);
-        User::factory()->create(['nombre' => 'Carlos Ruiz', 'email' => 'cperez@consultorio.test']);
-        User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.test']);
+        $this->admin->update(['nombre' => 'Admin', 'email' => 'admin@consultorio.com']);
+        User::factory()->create(['nombre' => 'Laura Pérez', 'email' => 'laura@consultorio.com']);
+        User::factory()->create(['nombre' => 'Carlos Ruiz', 'email' => 'cperez@consultorio.com']);
+        User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.com']);
         Sanctum::actingAs($this->admin);
 
         $response = $this->getJson('/api/users?search=laura')->assertOk();
@@ -49,10 +49,10 @@ describe('index', function () {
     });
 
     it('ignores accents in the search, in both directions', function () {
-        $this->admin->update(['nombre' => 'Admin', 'email' => 'admin@consultorio.test']);
-        User::factory()->create(['nombre' => 'Laura Pérez', 'email' => 'laura@consultorio.test']);
-        User::factory()->create(['nombre' => 'Rosa Perez', 'email' => 'rosa@consultorio.test']);
-        User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.test']);
+        $this->admin->update(['nombre' => 'Admin', 'email' => 'admin@consultorio.com']);
+        User::factory()->create(['nombre' => 'Laura Pérez', 'email' => 'laura@consultorio.com']);
+        User::factory()->create(['nombre' => 'Rosa Perez', 'email' => 'rosa@consultorio.com']);
+        User::factory()->create(['nombre' => 'Otro', 'email' => 'otro@consultorio.com']);
         Sanctum::actingAs($this->admin);
 
         foreach (['perez', 'PÉREZ', 'pérez'] as $search) {
@@ -102,28 +102,28 @@ describe('store', function () {
 
         $this->postJson('/api/users', [
             'nombre' => 'Nueva Secretaria',
-            'email' => 'nueva@consultorio.test',
+            'email' => 'nueva@consultorio.com',
             'password' => 'secreta123',
             'rol' => 'secretaria',
             'telefono' => '0991234567',
         ])
             ->assertCreated()
             ->assertJsonPath('data.telefono', '0991234567')
-            ->assertJsonPath('data.email', 'nueva@consultorio.test')
+            ->assertJsonPath('data.email', 'nueva@consultorio.com')
             ->assertJsonPath('data.activo', true);
 
-        $user = User::firstWhere('email', 'nueva@consultorio.test');
+        $user = User::firstWhere('email', 'nueva@consultorio.com');
         expect($user->rol)->toBe(UserRole::Secretaria)
             ->and(Hash::check('secreta123', $user->password))->toBeTrue();
     });
 
     it('returns 422 for an unknown role or a duplicated email', function () {
-        User::factory()->create(['email' => 'repetido@consultorio.test']);
+        User::factory()->create(['email' => 'repetido@consultorio.com']);
         Sanctum::actingAs($this->admin);
 
         $this->postJson('/api/users', [
             'nombre' => 'Alguien',
-            'email' => 'repetido@consultorio.test',
+            'email' => 'repetido@consultorio.com',
             'password' => 'secreta123',
             'rol' => 'enfermera',
         ])
@@ -145,7 +145,7 @@ describe('store', function () {
 
         $response = $this->postJson('/api/users', [
             'nombre' => 'Nuevo Médico',
-            'email' => 'nuevo@consultorio.test',
+            'email' => 'nuevo@consultorio.com',
             'password' => $password,
             'rol' => 'medico',
             'telefono' => '0987654321',
@@ -164,7 +164,7 @@ describe('store', function () {
 
         $this->postJson('/api/users', [
             'nombre' => 'Nuevo',
-            'email' => 'nuevo@consultorio.test',
+            'email' => 'nuevo@consultorio.com',
             'password' => 'secreta123',
             'rol' => 'secretaria',
             'telefono' => $telefono,
@@ -178,12 +178,12 @@ describe('store', function () {
 
         $this->postJson('/api/users', [
             'nombre' => 'Intruso',
-            'email' => 'intruso@consultorio.test',
+            'email' => 'intruso@consultorio.com',
             'password' => 'secreta123',
             'rol' => 'admin',
         ])->assertForbidden();
 
-        $this->assertDatabaseMissing('users', ['email' => 'intruso@consultorio.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'intruso@consultorio.com']);
     });
 });
 

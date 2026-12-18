@@ -4,6 +4,11 @@ meta {
   seq: 9
 }
 
+docs {
+  Con `PASSWORD_STRICT=true` no se puede volver por API a la contraseña simple `$admin-193`; este flujo deja
+  la del admin en `Admin-193$`. Para volver a `$admin-193`, ejecute `php artisan migrate:fresh --seed`.
+}
+
 put {
   url: {{baseUrl}}/me/password
   body: json
@@ -16,9 +21,9 @@ auth:bearer {
 
 body:json {
   {
-    "current_password": "password-nueva",
-    "password": "password",
-    "password_confirmation": "password"
+    "current_password": "Nueva-193$",
+    "password": "Admin-193$",
+    "password_confirmation": "Admin-193$"
   }
 }
 

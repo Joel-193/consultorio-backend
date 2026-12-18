@@ -16,7 +16,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Fictitious pregnancy scenarios to see the closure rules and the "pregnancy without
- * closure" notification working in development (log in as medico@consultorio.test).
+ * closure" notification working in development (log in as medico@consultorio.com).
  * Only DatabaseSeeder calls it in local/testing; it can also be run on its own:
  *
  * php artisan db:seed --class=PregnancyScenarioSeeder

@@ -46,7 +46,8 @@ docs {
   1. Seleccione el environment **local** y ejecute `php artisan serve`.
   2. Ejecute los **Auth/Login**: cada rol guarda su token en `token_admin`, `token_medico` o `token_secretaria`,
      y cada petición usa el token del rol que indica la tabla de permisos de API.md.
-  3. Usuarios de prueba (seeder): admin, medico y secretaria `@consultorio.test`, clave `password`.
+  3. Usuarios de prueba (seeder): `admin@consultorio.com` / `$admin-193`, `medico@consultorio.com` / `$medico-193`,
+     `secretaria@consultorio.com` / `$secretaria-193`.
 
   Permisos: usuarios → admin; pacientes → secretaria (lectura médico);
   historia clínica → solo médico; citas → secretaria (lectura y estado: médico);

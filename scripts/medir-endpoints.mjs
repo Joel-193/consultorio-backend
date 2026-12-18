@@ -12,11 +12,11 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const manana = new Date(hoy.getTime() + 24 * 60 * 60 * 1000);
 const fechaCita = iso(manana.getUTCDay() === 0 ? new Date(manana.getTime() + 86400000) : manana);
 
-async function login(email) {
+async function login(email, password) {
     const res = await fetch(`${base}/login`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: 'password' }),
+        body: JSON.stringify({ email, password }),
     });
     if (res.status !== 200) throw new Error(`login ${email}: ${res.status}`);
     return (await res.json()).token;
@@ -35,8 +35,8 @@ const endpoints = [
 ];
 
 const tokens = {
-    secretaria: await login('secretaria@consultorio.test'),
-    admin: await login('admin@consultorio.test'),
+    secretaria: await login('secretaria@consultorio.com', '$secretaria-193'),
+    admin: await login('admin@consultorio.com', '$admin-193'),
 };
 
 function percentil(valores, p) {

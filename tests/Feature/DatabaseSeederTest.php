@@ -29,11 +29,17 @@ beforeEach(function () {
 });
 
 it('creates the staff accounts, and only the active ones can log in', function () {
-    foreach ([UserSeeder::ADMIN, UserSeeder::MEDICO, UserSeeder::SECRETARIA] as $email) {
-        $this->postJson('/api/login', ['email' => $email, 'password' => 'password'])->assertOk();
+    $credentials = [
+        UserSeeder::ADMIN => '$admin-193',
+        UserSeeder::MEDICO => '$medico-193',
+        UserSeeder::SECRETARIA => '$secretaria-193',
+    ];
+
+    foreach ($credentials as $email => $password) {
+        $this->postJson('/api/login', ['email' => $email, 'password' => $password])->assertOk();
     }
 
-    $this->postJson('/api/login', ['email' => 'anterior@consultorio.test', 'password' => 'password'])->assertUnprocessable();
+    $this->postJson('/api/login', ['email' => 'anterior@consultorio.com', 'password' => '$secretaria-193'])->assertUnprocessable();
 });
 
 it('creates 30 patients with a clinical history and one deleted patient', function () {
